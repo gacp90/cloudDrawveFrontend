@@ -35,6 +35,11 @@ export interface _botones{
     _id?: string
 }
 
+export interface _config{
+    amountSeleted: boolean,
+    dateSeleted: boolean
+}
+
 export class Rifa{
 
     constructor(
@@ -64,7 +69,8 @@ export class Rifa{
         public portada: _img,
         public _id?: string,
         public rifid?: string,
-
+        public config?: _config,
+        public statsTickets?: any
     ){}
 
 }

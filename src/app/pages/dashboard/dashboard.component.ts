@@ -58,7 +58,7 @@ export class DashboardComponent implements OnInit {
     
 
     this.rifasService.loadRifas(this.query)
-        .subscribe( ({rifas, total}) => {  
+        .subscribe( ({rifas, total}) => {          
           
           // COMPROBAR SI EXISTEN RESULTADOS
           if (rifas.length === 0) {

@@ -1,3 +1,4 @@
+import { Client } from "./clientes.model";
 import { Rifa } from "./rifas.model";
 import { Ruta } from "./rutas.model";
 import { User } from "./users.model";
@@ -15,6 +16,17 @@ export interface _pagos{
     fecha?: Date,
     name?: string,
     _id?: string
+}
+
+export interface _particion{
+    cliente: Client,
+    nombre: string,
+    cedula: string,
+    telefono: string,
+    codigo: string,
+    montoAsignado: number,
+    totalPagado: number,
+    estadoDeuda: string
 }
 
 export class Ticket{
@@ -38,11 +50,13 @@ export class Ticket{
         public ganador: boolean,
         public select: boolean,
         public img: any[],
+        public compradores?: _particion[],
+        public compartido?: boolean,
         public totalPagado?: number,
         public _id?: string,
         public tid?: string,
         public cliente?: string,
-
+        public cobrador?: User,
     ){}
 
 }

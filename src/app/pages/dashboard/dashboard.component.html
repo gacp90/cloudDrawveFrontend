@@ -1,88 +1,145 @@
 <div class="row">
     <div class="col-12">
-        <div class="card">
-            <div class="card-body">
-                <div class="d-flex flex-wrap justify-content-between gap-2 mb-3">
-                    <h4 class="card-title">Rifas</h4>
-                    <button *ngIf="user.role === 'ADMIN'" type="button" class="btn btn-primary" data-toggle="modal" data-target="#createRifa">
-                        Crear Rifa
-                    </button>
-                </div>
+        
+        <!-- ENCABEZADO Y FILTROS LIMPÍOS (Sin tarjeta pesada de fondo) -->
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+            <h3 class="fw-bold mb-0 text-dark" style="letter-spacing: -0.5px;">Mis Rifas</h3>
+            
+            <div class="d-flex gap-3 align-items-center">
+                <select class="form-control form-control-sm border-0 shadow-sm rounded-pill px-3" #estado (change)="changeEstado(estado.value)" style="width: auto; background-color: #f8f9fa;">
+                    <option value="Abierta" selected>Abiertas</option>
+                    <option value="Cerrada">Cerradas</option>
+                </select>
+                
+                <select class="form-control form-control-sm border-0 shadow-sm rounded-pill px-3" [value]="query.hasta" #mostrar (change)="limiteChange(mostrar.value)" style="width: auto; background-color: #f8f9fa;">
+                    <option value="10">10</option>
+                    <option value="25">25</option>
+                    <option value="50">50</option>
+                    <option value="100">100</option>
+                </select>
 
-                <div class="d-flex justify-content-between flex-wrap ">
-
-                    <div class="form-group">
-                        <label for="mostrar">Status </label>
-                        <select class="form-control" name="" id="" #estado (change)="changeEstado(estado.value)">
-                            <option value="Abierta" selected >Abierta</option>
-                            <option value="Cerrada">Cerrada</option>
-                        </select>
-
-                    </div>
-
-                    <div class="form-group">
-                        <label for="mostrar">View: </label>
-                        <select class="form-control" name="" id="" [value]="query.hasta" #mostrar (change)="limiteChange(mostrar.value)">
-                            <option value="10">10</option>
-                            <option value="25">25</option>
-                            <option value="50">50</option>
-                            <option value="100">100</option>
-                            <option value="250">250</option>
-                            <option value="500">500</option>
-                        </select>
-                    </div>
-                </div>
-
-                <div class="table-responsive">
-                    <table id="demo-foo-addrow" class="table table-hover no-wrap contact-list" data-page-size="10">
-                        <thead>
-                            <tr>
-                                <th>Rifa</th>
-                                <th>Monto</th>
-                                <th>Lotria</th>
-                                <th>Fecha</th>
-                                <th>Status</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-
-                            <tr *ngIf="rifas.length === 0">
-                                <td colspan="6"> No existen registros de rifas... </td>
-                            </tr>
-
-                            <tr *ngFor="let rifa of rifas">
-                                <td>
-                                    <a [routerLink]="['/dashboard/rifa', rifa.rifid]">
-                                        {{ rifa.name }}
-                                    </a>
-                                </td>
-                                <td>
-                                    {{ rifa.monto}}
-                                </td>
-                                <td>{{ rifa.loteria }}</td>
-                                <td>{{ rifa.fecha | date:'short' }}</td>
-                                <td>
-                                    <span class="label " [ngClass]="{'label-warning': rifa.estado === 'Pendiente', 'label-primary': rifa.estado === 'Activa', 'label-success': rifa.estado === 'Finalizada'}"> {{ rifa.estado }} </span>
-                                </td>
-                            </tr>
-                        </tbody>
-                        <tfoot>
-                            <tr>
-
-                                <td colspan="8">
-
-                                    <div class="btn-group" role="group" aria-label="First group">
-                                        <button [disabled]="query.desde === 0" (click)="cambiarPagina(query.hasta * -1)" type="button" class="btn btn-dark text-white">Atras</button>
-                                        <button [disabled]="( query.desde + query.hasta ) >= total" (click)="cambiarPagina(query.hasta)" type="button" class="btn btn-dark text-white">Siguiente</button>
-                                    </div>
-
-                                </td>
-                            </tr>
-                        </tfoot>
-                    </table>
-                </div>
+                <button *ngIf="user.role === 'ADMIN'" type="button" class="btn btn-primary rounded-pill px-4 shadow-sm" data-toggle="modal" data-target="#createRifa">
+                    <i class="ti-plus me-1"></i> Crear Rifa
+                </button>
             </div>
         </div>
+
+        <!-- GRID DE TARJETAS MINIMALISTAS TIPO WRAPPIXEL -->
+        <div class="row">
+            
+            <!-- ESTADO VACÍO -->
+            <div class="col-12" *ngIf="rifas.length === 0">
+                <div class="text-center py-5 mt-5">
+                    <div class="d-inline-flex align-items-center justify-content-center bg-light rounded-circle mb-3" style="width: 100px; height: 100px;">
+                        <i class="ti-face-sad display-4 text-muted opacity-50"></i>
+                    </div>
+                    <h4 class="text-muted fw-normal">No existen registros con estos filtros</h4>
+                </div>
+            </div>
+
+            <!-- TARJETAS DE RIFAS -->
+            <!-- 3 columnas en PC grande (col-xl-4), 2 en Laptop (col-md-6), 1 en móvil (col-12) -->
+             <div class="col-xl-3 col-md-4 col-sm-6 col-12 mb-4 " *ngFor="let rifa of rifas">
+                <div class="card h-100 border-0 bg-white shadow" style="border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.05); overflow: hidden; transition: transform 0.2s;">
+                    
+                    <a [routerLink]="['/dashboard/rifa', rifa.rifid]" class="d-block w-100" style="height: 240px; background-color: #f4f5f7; text-decoration: none;">
+                        
+                        <img *ngIf="rifa.portada" 
+                             [src]="rifa.portada.img | imagen: 'portada'" 
+                             class="w-100 h-100" 
+                             style="object-fit: cover; object-position: center top;" 
+                             alt="Portada">
+                             
+                        <div *ngIf="!rifa.portada" class="w-100 h-100 d-flex flex-column justify-content-center align-items-center" style="background-color: #eef2f6; color: #94a3b8;">
+                            <i class="ti-image mb-2" style="font-size: 2.5rem;"></i>
+                            <span class="small fw-semibold">Sin portada</span>
+                        </div>
+                    </a>
+
+                    <div class="card-body p-4 d-flex flex-column" style="margin-top: 0 !important; background: #fff;">
+                        
+                        <div class="mb-2 d-flex gap-2 flex-wrap justify-content-between align-items-center">
+                            <span class="badge fw-bold" 
+                                  style="border-radius: 6px; font-size: 0.65rem; padding: 5px 8px; letter-spacing: 0.5px;"
+                                  [ngClass]="{'bg-warning': rifa.estado === 'Pendiente', 'bg-primary': rifa.estado === 'Activa', 'bg-danger': rifa.estado === 'Cerrada' || rifa.estado === 'Finalizada'}">
+                                <i class="ti-bolt me-1" *ngIf="rifa.estado === 'Activa'"></i>
+                                <i class="ti-time me-1" *ngIf="rifa.estado === 'Pendiente'"></i>
+                                <i class="ti-lock me-1" *ngIf="rifa.estado === 'Cerrada' || rifa.estado === 'Finalizada'"></i>
+                                {{ rifa.estado | uppercase }}
+                            </span>
+                            <span class="badge fw-bold" 
+                                  style="border-radius: 6px; font-size: 0.65rem; padding: 5px 8px; letter-spacing: 0.5px;"
+                                  [ngClass]="{'bg-danger': !rifa.abierta, 'bg-success': rifa.abierta}">
+                                <span *ngIf="rifa.abierta">Abierta</span>
+                                <span *ngIf="!rifa.abierta">Cerrada</span>
+
+                            </span>
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-start mb-1 gap-2">
+                            <a [routerLink]="['/dashboard/rifa', rifa.rifid]" class="text-dark text-decoration-none text-truncate flex-grow-1">
+                                <h5 class="fw-bold mb-0 text-truncate" style="font-size: 1.15rem; letter-spacing: -0.3px;">{{ rifa.name }}</h5>
+                            </a>
+                            <span class="badge fw-bolder px-2 py-1" style="background-color: #f3e8ff; color: #7c3aed; font-size: 0.9rem; border-radius: 6px;">
+                                {{ rifa.monto | currency }}
+                            </span>
+                        </div>
+                        
+                        <p class="text-muted mb-4 text-truncate" style="font-size: 0.8rem; font-weight: 500;">
+                            {{ rifa.fecha | date:'d MMM yyyy' }} &bull; <span class="text-danger opacity-75">{{ rifa.loteria }}</span>
+                        </p>
+
+                        <div *ngIf="user.role != 'STAFF'" class="mb-4">
+                            <span class="text-muted text-uppercase d-block mb-1" style="font-size: 0.65rem; font-weight: 700; letter-spacing: 1px;">Recaudado</span>
+                            <h3 class="fw-bolder text-dark mb-1" style="letter-spacing: -0.5px;">{{ rifa.statsTickets?.RecaudadoTotal || 0 | currency }} <span class="fs-6 fw-normal text-muted">USD</span></h3>
+                            
+                            <div class="d-flex flex-wrap gap-3" style="font-size: 0.75rem;">
+                                <span style="color: #10b981; font-weight: 600;"><i class="ti-check me-1"></i> {{ rifa.statsTickets?.RecaudadoPagado || 0 | currency }} Pag.</span>
+                                <span style="color: #f59e0b; font-weight: 600;"><i class="ti-time me-1"></i> {{ rifa.statsTickets?.RecaudadoApartado || 0 | currency }} Apar.</span>
+                            </div>
+                        </div>
+
+                        <div class="mt-auto pt-4 border-top">
+                            <div class="row text-center g-0">
+                                <div class="col-3">
+                                    <h5 class="fw-bolder mb-0 text-dark">{{ rifa.statsTickets?.Disponible || 0 | number }}</h5>
+                                    <small class="text-muted d-block mt-1" style="font-size: 0.65rem; font-weight: 500;">DISP.</small>
+                                </div>
+                                <div class="col-3" style="border-left: 1px solid #f1f3f5;">
+                                    <h5 class="fw-bolder mb-0 text-dark">{{ rifa.statsTickets?.Apartado || 0 | number }}</h5>
+                                    <small class="text-muted d-block mt-1" style="font-size: 0.65rem; font-weight: 500;">APAR.</small>
+                                </div>
+                                <div class="col-3" style="border-left: 1px solid #f1f3f5;">
+                                    <h5 class="fw-bolder mb-0 text-dark">{{ rifa.statsTickets?.Pagado || 0 | number }}</h5>
+                                    <small class="text-muted d-block mt-1" style="font-size: 0.65rem; font-weight: 500;">PAGOS</small>
+                                </div>
+                                <div class="col-3" style="border-left: 1px solid #f1f3f5;">
+                                    <h5 class="fw-bolder mb-0 text-danger">{{ rifa.rezagados || 0 | number }}</h5>
+                                    <small class="text-muted d-block mt-1" style="font-size: 0.65rem; font-weight: 500;">REZAG.</small>
+                                </div>
+                            </div>
+                        </div>
+                        
+                    </div>
+                </div>
+            </div>
+            
+
+        </div> <!-- Fin Row Grid -->
+
+        <!-- PAGINACIÓN -->
+        <div class="d-flex justify-content-center mt-3 mb-5">
+            <div class="btn-group shadow-sm bg-white" style="border-radius: 30px; overflow: hidden; border: 1px solid #e2e8f0;">
+                <button [disabled]="query.desde === 0" (click)="cambiarPagina(query.hasta * -1)" type="button" class="btn btn-white px-4 py-2 text-dark border-0 fw-semibold" style="background: transparent;">
+                    <i class="ti-arrow-left me-1"></i> Atrás
+                </button>
+                <div class="border-start my-2"></div>
+                <button [disabled]="( query.desde + query.hasta ) >= total" (click)="cambiarPagina(query.hasta)" type="button" class="btn btn-white px-4 py-2 text-dark border-0 fw-semibold" style="background: transparent;">
+                    Siguiente <i class="ti-arrow-right ms-1"></i>
+                </button>
+            </div>
+        </div>
+
     </div>
 </div>
 

@@ -245,7 +245,6 @@ export class RifaComponent implements OnInit {
     this.searchIC.nativeElement.value = '';
     this.listClients = [],
 
-
     this.ticketUpdate.setValue({
       tid: this.ticketSelected.tid!,
       nombre: client.nombre,
@@ -256,6 +255,7 @@ export class RifaComponent implements OnInit {
       estado: this.ticketSelected.estado,
       nota: this.ticketSelected.nota || '',
       vendedor: this.user.uid!,
+      cobrador: (!this.ticketSelected.cobrador)? this.user.uid! :this.ticketSelected.cobrador._id! || this.ticketSelected.cobrador.uid! ,
       monto: this.ticketSelected.monto,
       disponible: false,
       cliente: client.cid!
@@ -281,6 +281,7 @@ export class RifaComponent implements OnInit {
       estado: 'Disponible',
       nota: '',
       vendedor: this.user.uid!,
+      cobrador: this.user.uid!,
       monto: this.rifa.monto,
       disponible: false,
       cliente: client.cid!
@@ -422,7 +423,7 @@ export class RifaComponent implements OnInit {
   loadRifa(id: string){
 
     this.rifasService.loadRifaID(id)
-        .subscribe( ({rifa}) => {  
+        .subscribe( ({rifa}) => {
 
           this.rifa = rifa;
           this.query.rifa = rifa.rifid!;
@@ -438,8 +439,6 @@ export class RifaComponent implements OnInit {
           if(this.user.role === 'SUPER' && this.user.admin._id === this.rifa.admin.uid){
             this.permisos = true;
           }
-
-          console.log('Permiso: ', this.permisos);
 
           this.loadTickets();
           // LOAD VENDEDORES
@@ -457,7 +456,11 @@ export class RifaComponent implements OnInit {
             visible: this.rifa.visible,
             lista: this.rifa.lista,
             min: this.rifa.min,
-            max: this.rifa.max
+            max: this.rifa.max,
+            config: {
+              amountSeleted: this.rifa.config?.amountSeleted || false,
+              dateSeleted: this.rifa.config?.dateSeleted || false
+            }
           })
 
           this.loadGanador();
@@ -514,6 +517,10 @@ export class RifaComponent implements OnInit {
     lista: true,
     min: [1, [Validators.min(1)]],
     max: 50,
+    config: this.fb.group({
+      amountSeleted: [false],
+      dateSeleted: [false]
+    })
   })
 
   update(){
@@ -536,6 +543,7 @@ export class RifaComponent implements OnInit {
           this.rifa.loteria = rifa.loteria;
           this.rifa.lista = rifa.lista;
           this.rifa.descripcion = rifa.descripcion;
+          this.rifa.config = rifa.config;
           
           Swal.fire('Estupendo', 'Se ha actualizado la rifa exitosamente', 'success');
 
@@ -662,7 +670,7 @@ export class RifaComponent implements OnInit {
     this.totalPaid = 0;
     
     this.ticketsService.loadTicketID(ticket.tid!)
-    .subscribe( ({ticket}) => {
+    .subscribe( ({ticket}) => {          
       
           this.ticketSelected = ticket;
           this.paymentsTicket = ticket.pagos;
@@ -673,7 +681,7 @@ export class RifaComponent implements OnInit {
             }            
           }
 
-          this.totalPaid = ticket.totalPagado!;
+          this.totalPaid += ticket.totalPagado!;
 
           let hora = new Date(this.rifa.fecha).getHours();
           let forma = 'AM';
@@ -709,14 +717,15 @@ export class RifaComponent implements OnInit {
               nombre: ticket.nombre,
               telefono: ticket.telefono,
               cedula: ticket.cedula,
-              direccion: ticket.direccion,
+              direccion: ticket.direccion || '',
               ruta: (ticket.ruta)? ticket.ruta._id!:'',
               estado: ticket.estado,
               nota: ticket.nota || '',
               vendedor: this.user.uid!,
               monto: ticket.monto,
               disponible: false,
-              cliente: (ticket.cliente)? ticket.cliente: null
+              cliente: (ticket.cliente)? ticket.cliente: null,
+              cobrador: (ticket.cobrador)? ticket.cobrador! : ticket.vendedor._id! || ticket.vendedor.uid!
             })
   
             
@@ -741,9 +750,10 @@ export class RifaComponent implements OnInit {
     estado: 'Disponible',
     nota: '',
     vendedor: '',
-    monto: 0,
+    monto: ['', [Validators.required]],
     disponible: false,
-    cliente: null 
+    cliente: null,
+    cobrador: 'null'
   })
 
   
@@ -767,6 +777,18 @@ export class RifaComponent implements OnInit {
       return;
     }
 
+    if (this.ticketUpdate.value.monto < 0) {
+      this.ticketUpdate.value.disponible = false;
+      Swal.fire('Atención', 'El monto debe ser un valor positivo', 'success');
+      return;
+    }
+
+    if (this.ticketUpdate.value.cobrador === 'null') {
+      this.ticketUpdate.value.disponible = false;
+      Swal.fire('Atención', 'Debes de seleccionar un cobrador', 'success');
+      return;
+    }
+
     let formData: any = {
       ticketIds: [this.ticketUpdate.value.tid],
       nombre: this.ticketUpdate.value.nombre,
@@ -779,11 +801,12 @@ export class RifaComponent implements OnInit {
       vendedor: this.ticketUpdate.value.vendedor,
       monto: this.ticketUpdate.value.monto,
       cliente: this.ticketUpdate.value.cliente,
-      rifa: this.rifa.rifid || this.rifa._id
+      rifa: this.rifa.rifid || this.rifa._id,
+      cobrador: this.ticketUpdate.value.cobrador
     }
     
     this.ticketsService.reserveTickets(formData).subscribe({
-      next: (resp: any) => {
+      next: (resp: any) => {        
 
         // 2. Evaluamos si el único ticket enviado cayó en exitosos o fallidos
         if (resp.exitosos && resp.exitosos.length > 0) {
@@ -793,7 +816,7 @@ export class RifaComponent implements OnInit {
           this.tickets.map((tic) => {
             if (tic.tid === ticketReservado.id) {
               tic.estado = ticketReservado.estado;
-              tic.nombre = formData.cliente.nombre; 
+              tic.nombre = formData.nombre; 
             }
           });
 
@@ -801,7 +824,7 @@ export class RifaComponent implements OnInit {
 
           // Reconstruimos el ticket seleccionado para el mensaje de WhatsApp
           this.ticketSelected = { 
-            ...this.ticketUpdate.value, 
+            ...this.ticketUpdate.value,
             numero: ticketReservado.numero,
             estado: ticketReservado.estado
           };
@@ -858,6 +881,11 @@ export class RifaComponent implements OnInit {
     
     if (this.ticketUpdate.value.ruta === '') {
       Swal.fire('Atención', 'Debes de seleccionar una ruta', 'success');
+      return;
+    }
+
+    if (this.ticketUpdate.value.cobrador === 'null') {
+      Swal.fire('Atención', 'Debes de seleccionar un cobrador', 'success');
       return;
     }
     
@@ -1109,12 +1137,14 @@ export class RifaComponent implements OnInit {
       ruta: this.ticketUpdate.value.ruta,
       monto: this.ticketUpdate.value.monto,
       nota: this.ticketUpdate.value.nota,
-      estado: this.ticketUpdate.value.estado
+      estado: this.ticketUpdate.value.estado,
+      cobrador: this.ticketUpdate.value.cobrador
     };
 
     // 3. Una sola petición HTTP al backend
     this.ticketsService.reserveTickets(payload).subscribe({
       next: (resp: any) => {
+
         // Actualizamos el estado local (UI) solo de los tickets exitosos
         if (resp.exitosos && resp.exitosos.length > 0) {
           resp.exitosos.forEach((exitoso: any) => {
@@ -1123,8 +1153,8 @@ export class RifaComponent implements OnInit {
               this.tickets[index].estado = exitoso.estado;
               this.tickets[index].disponible = false;
               // Si necesitas actualizar el nombre en la tabla visualmente:
-              if (payload.cliente && payload.cliente.nombre) {
-                this.tickets[index].nombre = payload.cliente.nombre;
+              if (payload.cliente && payload.nombre) {
+                this.tickets[index].nombre = payload.nombre;
               }
             }
           });
@@ -1369,6 +1399,22 @@ export class RifaComponent implements OnInit {
     }
 
     this.query.vendedor = vendedor;
+    this.loadTickets();
+
+  }
+
+  /** ================================================================
+   *   FILTRAR POR COBRADOR
+  ==================================================================== */
+  filterCobrador(cobrador: string){
+
+    if (cobrador === 'Todos') {
+      delete this.query.cobrador;
+      this.loadTickets();
+      return;
+    }
+
+    this.query.cobrador = cobrador;
     this.loadTickets();
 
   }
@@ -4323,7 +4369,8 @@ export class RifaComponent implements OnInit {
     descripcion: '',
     monto: null,
     tasa: null,
-    equivalencia: null
+    equivalencia: null,
+    fecha: null
   };
 
   seleccionarMetodo(): void {
@@ -4367,8 +4414,8 @@ export class RifaComponent implements OnInit {
   }
 
   addPaidNew(): void { 
-    
-    const deuda = this.ticketSelected.monto - this.ticketSelected.totalPagado!;
+
+    const deuda = this.ticketSelected.monto! - this.ticketSelected.totalPagado!;
     
     if (this.nuevoPago.equivalencia > (deuda + 0.05)) {
         Swal.fire('Error', `El abono supera la deuda restante de $${deuda.toFixed(2)}`, 'error');
@@ -4380,41 +4427,55 @@ export class RifaComponent implements OnInit {
         return; 
     }
 
-    // Ya no tomamos la tasa del 'metodoData', sino la que el usuario dejó en el input
     const metodoData: any = this.metodos.find( m => m._id! || m.metid! === this.nuevoPago.metodoId );
 
-    const payload = {
-      pagos: [
-        {
+    // Estructuramos el pago base
+    const pagoObject: any = {
           descripcion: this.nuevoPago.descripcion,
           nombre: metodoData.nombre,
           cuenta: metodoData.cuenta,
-          
-          // Enviamos los valores manipulables del formulario
           tasa: this.nuevoPago.tasa,
           monto: this.nuevoPago.monto,
           equivalencia: this.nuevoPago.equivalencia,
-          
           ticket: this.ticketSelected._id! || this.ticketSelected.tid!,
           ruta: this.ticketSelected.ruta._id || this.ticketSelected.ruta.ruid,
           method: metodoData._id || metodoData.metid,
           rifa: this.ticketSelected.rifa,
           cliente: this.ticketSelected.cliente
+    };
+    
+    // Si el config está habilitado y escribieron una fecha, la agregamos al objeto
+    if (this.rifa.config?.dateSeleted && this.nuevoPago.fecha) {
+      if (this.nuevoPago.fecha) {
+          const fechaIngresada = new Date(this.nuevoPago.fecha);
+          const fechaActual = new Date();
+          if (fechaIngresada > fechaActual) {
+              Swal.fire('Atención', 'La fecha del pago no puede ser mayor a la fecha y hora actual', 'warning');
+              return; // Bloquea la petición
+          }
+          pagoObject.fecha = fechaIngresada;
+      }else {
+            Swal.fire('Atención', 'Debes seleccionar la fecha del pago', 'warning');
+            return;
         }
-      ]
-    };    
+    }
+
+    const payload = {
+      pagos: [ pagoObject ]
+    };
 
     this.paymentsService.createPayment(payload)
       .subscribe(({ok, msg, pagos, resumenTickets}) => {
       // Manejo de errores y reseteo del formulario...
       
-      this.ticketSelected.totalPagado = resumenTickets[0].totalPagado;
       this.ticketSelected.estado = resumenTickets[0].estado;
+
+      this.ticketSelected.totalPagado = resumenTickets[0].totalPagado;
 
       this.totalPaid = this.ticketSelected.totalPagado!;
 
       // Reseteamos incluyendo la tasa
-      this.nuevoPago = { metodoId: '', descripcion: '', monto: null, tasa: null, equivalencia: null };
+      this.nuevoPago = { metodoId: '', descripcion: '', monto: null, tasa: null, equivalencia: null, fecha: null };
       
       this.cargarPagosDelTicket(this.ticketSelected.tid!);
       Swal.fire('Guardado', 'El pago ha sido registrado', 'success');
@@ -4458,6 +4519,299 @@ export class RifaComponent implements OnInit {
       }
     });
   }
+
+  /** ================================================================
+   *   BUSQUEDAS
+  ==================================================================== */
+  nuevaBusquedaMulti(termino: string) {
+    // Si ya había un cliente seleccionado y el cajero vuelve a teclear, limpiamos la ficha
+    if (this.clienteMulti) {
+        this.limpiarMultiAbono();
+    }
+    
+    // Ejecutamos tu función de búsqueda normal
+    this.searchClients(termino);
+  }
   
+
+  /** ================================================================
+   *   PAGO GLOBAL DE CLIENTE
+  ==================================================================== */
+  public clienteMulti: any = null;
+  public ticketsCliente: any[] = [];
+  public deudaTotal: number = 0;
+  public abonoGlobal: any = null;
+  public abonoRestante: number = 0;
+  public loadingDeudas: boolean = false;
+
+  // 1. Al seleccionar el cliente en el buscador
+  seleccionarClienteMulti(cliente: any) {
+    this.clienteMulti = cliente;
+    this.listClients = []; // Ocultamos el dropdown de búsqueda
+    this.loadingDeudas = true; // Encendemos el loading
+
+    // Armamos el query para pedirle al backend SOLO los tickets de este cliente en ESTA rifa
+    const queryBackend = {
+        rifa: this.rifa._id || this.rifa.rifid,
+        cliente: cliente._id || cliente.cid,
+        estado: { $ne: 'Pagado' }
+    };
+
+    // 🚨 ATENCIÓN: Reemplaza "this.ticketsService.getTickets" por el método real 
+    // que usas para buscar tickets en tu API (el mismo que usa tu loadTickets).
+    this.ticketsService.loadTickets(queryBackend)
+    
+      .subscribe({
+        next: ({tickets}) =>{
+          this.ticketsCliente = tickets.filter((t: any) => 
+              t.estado !== 'Pagado' && 
+              (t.monto - (t.totalPagado || 0)) > 0
+          ).map((t: any) => ({
+              ...t,
+              deuda: t.monto - (t.totalPagado || 0),
+              abonoAplicado: null // Inicializamos el input individual vacío
+          }));
+
+          // 2. Calculamos la deuda general real
+          this.deudaTotal = this.ticketsCliente.reduce((acc: number, t: any) => acc + t.deuda, 0);
+
+          this.loadingDeudas = false; // Apagamos el loading
+
+          // 3. Pequeña validación de experiencia de usuario
+          if(this.ticketsCliente.length === 0) {
+              Swal.fire('Solvente', 'Este cliente no tiene deudas pendientes en esta rifa.', 'info');
+          }
+        },
+        error: (err) => {
+          console.error('Error al cargar tickets del cliente:', err);
+          Swal.fire('Error', 'No se pudieron cargar los tickets del cliente.', 'error');
+          this.loadingDeudas = false;
+        }
+      });
+  }
+
+  // 2. Lógica en cascada: Se ejecuta cuando escriben en el input "Monto a Repartir"
+  // Lógica Matemática: Reparto Equitativo
+  repartirAbonoEquitativo() {
+    if (!this.abonoGlobal || this.abonoGlobal <= 0) {
+        this.ticketsCliente.forEach(t => t.abonoAplicado = null);
+        this.abonoRestante = 0;
+        return;
+    }
+
+    // Tope: No dejar que el cajero ponga más dinero que la deuda total
+    if (this.abonoGlobal > this.deudaTotal) {
+        this.abonoGlobal = this.deudaTotal;
+    }
+
+    let montoPorAsignar = this.abonoGlobal;
+
+    // Reiniciamos todos a 0 temporalmente
+    this.ticketsCliente.forEach(t => t.abonoAplicado = 0);
+
+    // 1. Ordenamos de menor deuda a mayor deuda.
+    // Esto asegura que si a un ticket le sobra plata de su porción, se la pase a los más grandes.
+    let ticketsOrdenados = this.ticketsCliente
+        .map((t, index) => ({ index, deuda: t.deuda }))
+        .sort((a, b) => a.deuda - b.deuda);
+
+    let ticketsRestantes = this.ticketsCliente.length;
+
+    // 2. Repartición dinámica
+    for (let item of ticketsOrdenados) {
+        // La porción justa es el dinero que queda entre los tickets que faltan
+        let abonoJusto = montoPorAsignar / ticketsRestantes;
+        let ticketReal = this.ticketsCliente[item.index];
+
+        if (abonoJusto >= ticketReal.deuda) {
+            // Si le toca más de lo que debe, solo cobramos su deuda exacta
+            ticketReal.abonoAplicado = ticketReal.deuda;
+            montoPorAsignar -= ticketReal.deuda;
+        } else {
+            // Si la deuda es grande, le ponemos su porción justa
+            ticketReal.abonoAplicado = abonoJusto;
+            montoPorAsignar -= abonoJusto;
+        }
+        ticketsRestantes--;
+    }
+
+    // 3. Formateamos a 2 decimales para la UI
+    this.ticketsCliente.forEach(t => {
+        if (t.abonoAplicado === 0) {
+            t.abonoAplicado = null;
+        } else {
+            t.abonoAplicado = parseFloat(t.abonoAplicado.toFixed(2));
+        }
+    });
+
+    // Limpiamos los decimales microscópicos de Javascript
+    this.abonoRestante = Math.max(0, parseFloat(montoPorAsignar.toFixed(2)));
+  }
+
+  public nuevoAbonoMulti: any = {
+      metodoId: '',
+      descripcion: '',
+      monto: null,
+      tasa: null,
+      equivalencia: null
+  };
+
+  // 1. Cuando seleccionan el "Banco" en el select
+  seleccionarMetodoMulti() {
+      // Busca el método en tu lista de métodos
+      const metodoSeleccionado = this.metodos.find(m => (m._id || m.metid) === this.nuevoAbonoMulti.metodoId);
+      if (metodoSeleccionado) {
+          this.nuevoAbonoMulti.tasa = metodoSeleccionado.tasa;
+          this.calcularDesdeMontoMulti();
+      }
+  }
+
+  // 2. Si el cajero escribe el monto en Moneda Local (Ej. Bolívares)
+  calcularDesdeMontoMulti() {
+      if (this.nuevoAbonoMulti.monto >= 0 && this.nuevoAbonoMulti.tasa > 0) {
+          this.nuevoAbonoMulti.equivalencia = parseFloat((this.nuevoAbonoMulti.monto / this.nuevoAbonoMulti.tasa).toFixed(2));
+      } else {
+          this.nuevoAbonoMulti.equivalencia = null;
+      }
+      
+      // Sincronizamos la variable global y ejecutamos el reparto
+      this.abonoGlobal = this.nuevoAbonoMulti.equivalencia;
+      this.repartirAbonoEquitativo();
+  }
+
+  // 3. Si el cajero escribe directo en la casilla de Dólares (USD)
+  calcularDesdeEquivalenciaMulti() {
+      if (this.nuevoAbonoMulti.equivalencia >= 0 && this.nuevoAbonoMulti.tasa > 0) {
+          this.nuevoAbonoMulti.monto = parseFloat((this.nuevoAbonoMulti.equivalencia * this.nuevoAbonoMulti.tasa).toFixed(2));
+      } else {
+          this.nuevoAbonoMulti.monto = null;
+      }
+      
+      this.abonoGlobal = this.nuevoAbonoMulti.equivalencia;
+      this.repartirAbonoEquitativo();
+  }
+
+  // 4. MODIFICADO: Cuando el cajero ajusta manualmente un ticket en la tabla
+  recalcularGlobalDesdeManual(index: number) {
+      const ticket = this.ticketsCliente[index];
+      
+      if (ticket.abonoAplicado > ticket.deuda) {
+          ticket.abonoAplicado = ticket.deuda;
+      } else if (ticket.abonoAplicado < 0) {
+          ticket.abonoAplicado = null;
+      }
+
+      this.abonoGlobal = this.ticketsCliente.reduce((acc, t) => acc + (t.abonoAplicado || 0), 0);
+      this.abonoGlobal = parseFloat(this.abonoGlobal.toFixed(2));
+      
+      // SINCRONIZACIÓN INVERSA: Actualizamos el panel multimoneda
+      this.nuevoAbonoMulti.equivalencia = this.abonoGlobal;
+      if (this.nuevoAbonoMulti.tasa > 0) {
+          this.nuevoAbonoMulti.monto = parseFloat((this.nuevoAbonoMulti.equivalencia * this.nuevoAbonoMulti.tasa).toFixed(2));
+      }
+  }
+
+  // 4. Limpieza del modal
+  limpiarMultiAbono() {
+    this.clienteMulti = null;
+    this.ticketsCliente = [];
+    this.deudaTotal = 0;
+    this.abonoGlobal = null;
+    this.abonoRestante = 0;
+    this.nuevoAbonoMulti = { metodoId: '', descripcion: '', monto: null, tasa: null, equivalencia: null };
+  }
+
+  // 5. Preparar el guardado
+  procesarAbonoMultiple() {
+    // 1. Filtramos solo los tickets a los que se les asignó dinero real
+    const ticketsAPagar = this.ticketsCliente.filter(t => (t.abonoAplicado || 0) > 0);
+    
+    if (ticketsAPagar.length === 0) {
+        Swal.fire('Atención', 'No has asignado ningún monto a los tickets.', 'warning');
+        return;
+    }
+
+    if (this.nuevoAbonoMulti.descripcion.trim().length === 0) {
+        Swal.fire('Atención', 'La descripción o referencia es obligatoria', 'warning');
+        return; 
+    }
+
+    // 2. Extraemos la data del método de pago
+    const metodoData: any = this.metodos.find(m => (m._id || m.metid) === this.nuevoAbonoMulti.metodoId);
+
+    // 3. Validación de Fecha (igual a tu lógica original)
+    let fechaIngresada: any = null;
+    /* if (this.rifa.config?.dateSeleted) {
+        if (this.nuevoAbonoMulti.fecha) {
+            fechaIngresada = new Date(this.nuevoAbonoMulti.fecha);
+            const fechaActual = new Date();
+            if (fechaIngresada > fechaActual) {
+                Swal.fire('Atención', 'La fecha del pago no puede ser mayor a la fecha y hora actual', 'warning');
+                return;
+            }
+        } else {
+            Swal.fire('Atención', 'Debes seleccionar la fecha del pago', 'warning');
+            return;
+        }
+    } */
+
+    // 4. Mapeamos los tickets para construir el array de objetos "pagoObject"
+    const arrayDePagos = ticketsAPagar.map(ticket => {
+        const pagoObject: any = {
+            descripcion: this.nuevoAbonoMulti.descripcion,
+            nombre: metodoData.nombre,
+            cuenta: metodoData.cuenta,
+            tasa: this.nuevoAbonoMulti.tasa,
+            // Calculamos el monto local específico para esta porción de USD
+            monto: parseFloat((ticket.abonoAplicado * this.nuevoAbonoMulti.tasa).toFixed(2)),
+            equivalencia: ticket.abonoAplicado,
+            ticket: ticket._id || ticket.tid,
+            ruta: ticket.ruta._id || ticket.ruta.ruid,
+            method: metodoData._id || metodoData.metid,
+            rifa: ticket.rifa || this.rifa._id || this.rifa.rifid,
+            cliente: ticket.cliente
+        };
+
+        if (fechaIngresada) {
+            pagoObject.fecha = fechaIngresada;
+        }
+
+        return pagoObject;
+    });
+
+    // 5. Estructuramos el Payload final que tu backend espera
+    const payload = {
+        pagos: arrayDePagos
+    };
+
+    // 6. Mostramos el loading para evitar doble clic
+    Swal.fire({
+        title: 'Procesando Abonos...',
+        html: `Registrando pagos para <b>${ticketsAPagar.length}</b> tickets.`,
+        allowOutsideClick: false,
+        didOpen: () => {
+            Swal.showLoading();
+        }
+    });
+
+    // 7. Disparamos la única petición al backend
+    this.paymentsService.createPayment(payload)
+    .subscribe(({ok, msg, pagos, resumenTickets}) => {
+        
+        Swal.fire('Guardado', 'Los pagos masivos han sido registrados', 'success');
+        
+        // Cerramos el modal
+        
+        // Limpiamos los datos del modal
+        this.limpiarMultiAbono();
+
+        // Asegúrate de usar el método que recarga tus estadísticas y tickets visuales
+        this.loadTickets(); 
+        
+    }, (err) => {
+        console.error('Error en pagos múltiples:', err);
+        Swal.fire('Error', err.error?.msg || 'Hubo un error procesando el pago', 'error');
+    });
+  }
 
 }
