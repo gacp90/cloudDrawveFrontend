@@ -1,6 +1,6 @@
 <div class="row">
     <div class="col-12">
-        <div class="card">
+        <div class="card border-card">
             <div class="card-body">
                 <h4 class="card-title"><span class="lstick"></span> Filtros de Búsqueda</h4>
                 <h6 class="card-subtitle">Utilice las siguientes opciones para auditar los pagos recibidos</h6>
@@ -81,8 +81,53 @@
         </div>
     </div>
 
+    <div class="col-12 mb-2" *ngIf="resumen && resumen.granTotalOperaciones > 0">
+        <div class="card border-0 bg-white animate__animated animate__fadeIn border-card">
+            <div class="card-body p-4">
+                <div class="row align-items-center">
+                    
+                    <div class="col-lg-4 col-md-5 mb-4 mb-md-0 text-center text-md-left" style="border-right: 1px solid #f1f5f9;">
+                        <span class="text-muted small font-weight-bold text-uppercase d-block mb-1" style="letter-spacing: 1px;">Recaudación Filtrada</span>
+                        <h2 class="font-weight-bolder text-dark mb-2" style="font-size: 2.8rem; letter-spacing: -1.5px;">
+                            {{ resumen.granTotalUSD | currency }}
+                        </h2>
+                        <span class="badge px-3 py-2 font-weight-bold" style="background-color: #f1f5f9; color: #64748b; border-radius: 8px; font-size: 0.85rem;">
+                            <i class="ti-receipt mr-1"></i> {{ resumen.granTotalOperaciones }} pagos procesados
+                        </span>
+                    </div>
+
+                    <div class="col-lg-8 col-md-7 pl-md-4" style="min-width: 0;">
+                        <span class="text-muted small font-weight-bold text-uppercase d-block mb-3 text-center text-md-left" style="letter-spacing: 1px;">Desglose por Banco / Método</span>
+                        
+                        <div class="d-flex" 
+                             style="gap: 15px; overflow-x: auto; flex-wrap: nowrap; padding-bottom: 8px; scrollbar-width: thin;">
+                            
+                            <div class="px-4 py-2 text-center text-md-left flex-shrink-0" 
+                                 style="background-color: #f8fafc; border-radius: 12px; border: 1px solid #e2e8f0; min-width: 140px;" 
+                                 *ngFor="let metodo of resumen.porMetodo">
+                                
+                                <div class="text-muted font-weight-bold text-truncate mb-1" style="font-size: 0.8rem; max-width: 150px;" [title]="metodo._id">
+                                    {{ metodo._id }}
+                                </div>
+                                <div class="text-success font-weight-bolder mb-0" style="font-size: 1.25rem; letter-spacing: -0.5px;">
+                                    {{ metodo.totalUSD | currency }}
+                                </div>
+                                
+                                <div class="text-muted font-weight-medium mt-1" style="font-size: 0.75rem;" *ngIf="metodo.totalMonedaLocal > 0 && metodo.totalMonedaLocal !== metodo.totalUSD">
+                                    {{ metodo.totalMonedaLocal | number:'1.2-2' }} Local
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+
     <div class="col-12">
-        <div class="card">
+        <div class="card border-card">
             <div class="card-body">
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <h4 class="card-title mb-0">Resultados ({{ totalRegistros }})</h4>
@@ -175,4 +220,6 @@
             </div>
         </div>
     </div>
+
+    
 </div>

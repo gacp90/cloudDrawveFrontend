@@ -681,7 +681,8 @@ export class RifaComponent implements OnInit {
             }            
           }
 
-          this.totalPaid += ticket.totalPagado!;
+          this.totalPaid = ticket.totalPagado!;
+
 
           let hora = new Date(this.rifa.fecha).getHours();
           let forma = 'AM';
@@ -812,11 +813,15 @@ export class RifaComponent implements OnInit {
         if (resp.exitosos && resp.exitosos.length > 0) {
           const ticketReservado = resp.exitosos[0];
 
+          console.log(ticketReservado);
+          
+
           // Actualizamos la tabla visual
           this.tickets.map((tic) => {
             if (tic.tid === ticketReservado.id) {
               tic.estado = ticketReservado.estado;
-              tic.nombre = formData.nombre; 
+              tic.nombre = formData.nombre;
+              tic.fecha = ticketReservado.fecha;
             }
           });
 
@@ -826,7 +831,8 @@ export class RifaComponent implements OnInit {
           this.ticketSelected = { 
             ...this.ticketUpdate.value,
             numero: ticketReservado.numero,
-            estado: ticketReservado.estado
+            estado: ticketReservado.estado,
+            fecha: ticketReservado.fecha,
           };
 
           // Formateo seguro de hora AM/PM
@@ -1302,6 +1308,8 @@ export class RifaComponent implements OnInit {
       confirmButtonText: "Si, eliminar!"
     }).then((result) => {
       if (result.isConfirmed) {
+
+        let reduceMonto = this.paymentsTicket[i].monto;
         
         this.paymentsTicket.splice(i, 1);
         this.totalPaid = 0;
@@ -1309,10 +1317,11 @@ export class RifaComponent implements OnInit {
           for (const paid of this.paymentsTicket) {
             this.totalPaid += paid.monto;
           }            
-        }
-
+        }        
+        
         let campos: any = {
-          pagos: this.paymentsTicket
+          pagos: this.paymentsTicket,
+          totalPagado: this.ticketSelected.totalPagado! - reduceMonto
         }
 
         if (this.totalPaid >= this.ticketSelected.monto) {
@@ -1329,14 +1338,14 @@ export class RifaComponent implements OnInit {
           Swal.fire('Estupendo', 'Se ha agregado el pago exitosamente!', 'success');
 
           this.paymentsTicket = [];
-          this.totalPaid = 0;
+          this.totalPaid = ticket.totalPagado!;
 
-          this.paymentsTicket = ticket.pagos;
+          /* this.paymentsTicket = ticket.pagos;
           if (this.paymentsTicket.length > 0) {
             for (const paid of this.paymentsTicket) {
               this.totalPaid += paid.monto;
             }            
-          }
+          } */
 
           this.tickets.map( (tic) => {
             if (tic.tid === ticket.tid) {
@@ -4398,7 +4407,8 @@ export class RifaComponent implements OnInit {
     this.pagosDelTicket = [];
     const query = { 
         ticket: ticketId,
-        estado: ['Pendiente', 'Confirmado'] 
+        estado: ['Pendiente', 'Confirmado'],
+        sort: { fecha: 1 }
     };
 
     this.paymentsService.loadPayments(query).subscribe((res: any) => {      
@@ -4466,16 +4476,24 @@ export class RifaComponent implements OnInit {
 
     this.paymentsService.createPayment(payload)
       .subscribe(({ok, msg, pagos, resumenTickets}) => {
-      // Manejo de errores y reseteo del formulario...
+      // Manejo de errores y reseteo del formulario...      
       
       this.ticketSelected.estado = resumenTickets[0].estado;
 
-      this.ticketSelected.totalPagado = resumenTickets[0].totalPagado;
+      this.ticketSelected.totalPagado = resumenTickets[0].totalAbonado;
 
       this.totalPaid = this.ticketSelected.totalPagado!;
 
       // Reseteamos incluyendo la tasa
       this.nuevoPago = { metodoId: '', descripcion: '', monto: null, tasa: null, equivalencia: null, fecha: null };
+
+      let hora = new Date(this.rifa.fecha).getHours();
+      let forma = 'AM'
+      if (hora > 12) {
+        hora -= 12;
+        forma = 'PM';
+      }
+      this.ticketWhatsapp = `Hola, *${this.ticketSelected.nombre}* \n${this.rifa.admin.empresa} \n ${this.rifa.name} \n*Ticket:* ${this.ticketSelected.numero} \n*Valor:* $${this.ticketSelected.monto} \n*Pagado:* $${this.totalPaid} \n*Resta:* $${this.ticketSelected.monto - this.totalPaid} \n*Agencia:* ${this.rifa.loteria} \n*Fecha:* ${new Date(this.rifa.fecha).getDate()}/${new Date(this.rifa.fecha).getMonth()+1}/${new Date(this.rifa.fecha).getFullYear()} ${hora}:${new Date(this.rifa.fecha).getMinutes()} ${forma}  `;
       
       this.cargarPagosDelTicket(this.ticketSelected.tid!);
       Swal.fire('Guardado', 'El pago ha sido registrado', 'success');

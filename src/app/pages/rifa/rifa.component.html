@@ -712,7 +712,16 @@
                                 <ng-container *ngIf="permisos || ticketSelected.disponible || (ticketSelected.vendedor && user.role === 'STAFF' && user.uid === ticketSelected.vendedor._id)">
                                 <h3 class="fw-bold mt-4">Agregar Pago (Multimoneda)</h3>
 
-                                <div class="row align-items-center">
+                                <div *ngIf="metodos.length === 0" class="alert alert-warning" role="alert">
+                                    <h4 class="alert-heading">Información</h4>
+                                    <p>Debes de agregar todos los metodos de pago que usas tanto en efectivo como digital o bancarios.</p>
+                                    <hr>
+                                    <p class="mb-0">Asegúrate de agregar la tasa de cambio de referencia segun sea el caso y si la rifa es en USD y el metodo de pago es USD la tasa puede ser 1</p> 
+                                </div>
+
+                                <a *ngIf="metodos.length === 0" routerLink="/dashboard/metodos" class="btn btn-outline-primary" data-dismiss="modal">Crear Metodo de pago</a>
+
+                                <div *ngIf="metodos && metodos.length > 0" class="row align-items-center">
                                     <div class="col-md-6 form-group mb-3">
                                         <select class="form-control" [(ngModel)]="nuevoPago.metodoId" (change)="seleccionarMetodo()">
                                             <option value="" disabled selected>Seleccione Método de Pago</option>
@@ -936,6 +945,13 @@
                                                             <li class="list-group-item text-negro-imp py-1"> Loteria: {{ rifa.loteria }}</li>
                                                             <li class="list-group-item text-negro-imp py-1"> {{ ticketSelected.nombre }} </li>
                                                             <li class="list-group-item text-negro-imp py-1"> {{ ticketSelected.telefono }} </li>
+                                                            
+                                                            <li *ngIf="ticketSelected.fecha" class="list-group-item text-negro-imp py-1"> <span class="fw-bold text-negro">Reservado:</span> {{ ticketSelected.fecha | date:'d/M/yy, h:mm a' }} </li>
+                                                            <!-- paymentsTicket -->
+                                                             <li class="list-group-item text-negro-imp py-1" *ngFor="let pago of paymentsTicket">
+                                                                <span class="fw-bold text-negro">{{ pago.descripcion }}</span> - <span class="text-negro"> {{ pago.fecha | date:'d/M/yy, h:mm a' }} </span> 
+                                                                <span>  {{ pago.monto | currency }} </span> 
+                                                            </li>
                                                             <li class="list-group-item text-negro-imp py-1" *ngFor="let pago of pagosDelTicket">
                                                                 <span class="fw-bold text-negro">{{ pago.descripcion }}</span> - <span class="text-negro"> {{ pago.fecha | date:'d/M/yy, h:mm a' }} </span> 
                                                                 <span *ngIf="pago.tasa !== 1"> - {{ pago.monto | currency }} {{pago.method.moneda}} </span> <span> - {{pago.equivalencia | currency}} </span> 

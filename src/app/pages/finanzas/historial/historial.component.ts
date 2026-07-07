@@ -74,6 +74,7 @@ export class HistorialComponent implements OnInit {
     
   }
 
+  public resumen: any = null;
   cargarPagos() {
     // 1. Limpiar campos vacíos del payload para no enviar basura a Node.js
     const payloadQuery: any = {};
@@ -87,8 +88,8 @@ export class HistorialComponent implements OnInit {
     // 2. Llamada a tu servicio
     this.paymentsService.loadPayments(payloadQuery)
       .subscribe({
-        next: ({pagos, total}) =>{
-
+        next: ({pagos, total, resumen}) =>{          
+          resumen ? this.resumen = resumen : this.resumen = null;
           this.pagosList = pagos;
           this.totalRegistros = total;
         },

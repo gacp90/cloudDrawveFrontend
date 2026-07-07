@@ -57,6 +57,7 @@ export class Ticket{
         public tid?: string,
         public cliente?: string,
         public cobrador?: User,
+        public fecha?: Date,
     ){}
 
 }

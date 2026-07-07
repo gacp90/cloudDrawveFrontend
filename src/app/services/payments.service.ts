@@ -36,7 +36,7 @@ export class PaymentsService {
    *  LOAD
   ==================================================================== */
   loadPayments(query: any){
-    return this.http.post<{ok: boolean, pagos: Payment[], total: number}>( `${base_url}/payments/query`, query, this.headers );
+    return this.http.post<{ok: boolean, pagos: Payment[], total: number, resumen: any}>( `${base_url}/payments/query`, query, this.headers );
   }
 
   /** ================================================================
@@ -52,7 +52,7 @@ export class PaymentsService {
    *  CREATE 
   ==================================================================== */
   createPayment(formData: any){
-    return this.http.post<{ok: boolean, msg: string, pagos: Payment[], resumenTickets: Ticket[]}>(`${base_url}/payments`, formData, this.headers);
+    return this.http.post<{ok: boolean, msg: string, pagos: Payment[], resumenTickets: any[]}>(`${base_url}/payments`, formData, this.headers);
   }
 
   /** ================================================================
