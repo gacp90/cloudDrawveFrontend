@@ -47,6 +47,7 @@
                             <option value="Confirmado">Confirmado</option>
                             <option value="Anulado">Anulado</option>
                             <option value="Rechazado">Rechazado</option>
+                            <option value="Rezagado">Rezagado</option>
                         </select>
                     </div>
 
@@ -192,6 +193,7 @@
                                     <span class="badge" 
                                           [ngClass]="{'badge-warning': pago.estado === 'Pendiente', 
                                                      'badge-success': pago.estado === 'Confirmado',
+                                                     'badge-info': pago.estado === 'Rezagado',
                                                      'badge-danger': pago.estado === 'Anulado' || pago.estado === 'Rechazado'}">
                                         {{ pago.estado }}
                                     </span>
@@ -201,7 +203,7 @@
                                         <button *ngIf="pago.estado === 'Pendiente'" (click)="confirmarIndividual(pago.payid || pago._id)" class="btn btn-sm btn-success text-white" title="Confirmar Pago">
                                             <i class="ti-check"></i>
                                         </button>
-                                        <button *ngIf="pago.estado !== 'Anulado' && pago.estado !== 'Rechazado'" (click)="anularPago(pago)" class="btn btn-sm btn-danger text-white" title="Anular o Rechazar">
+                                        <button *ngIf="pago.estado !== 'Anulado' && pago.estado !== 'Rechazado' && pago.estado !== 'Rezagado'" (click)="anularPago(pago)" class="btn btn-sm btn-danger text-white" title="Anular o Rechazar">
                                             <i class="ti-close"></i>
                                         </button>
                                     </div>

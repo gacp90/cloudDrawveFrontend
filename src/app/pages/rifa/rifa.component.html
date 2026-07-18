@@ -808,7 +808,7 @@
                                                     <tr *ngFor="let paid of pagosDelTicket">
                                                         <td colspan="2">
                                                             <button *ngIf="(user.role !== 'STAFF' || user.uid === ticketSelected.vendedor._id) && paid.estado !== 'Anulado'" 
-                                                                    (click)="cancelarPagoAction(paid._id)" 
+                                                                    (click)="cancelarPagoAction(paid.payid || paid._id)" 
                                                                     type="button" 
                                                                     class="btn btn-sm btn-icon btn-pure btn-outline text-danger"
                                                                     title="Anular / Rechazar Pago">

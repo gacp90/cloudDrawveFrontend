@@ -161,7 +161,8 @@ export class RifaComponent implements OnInit {
 
     let query: any = {
       desde: 0,
-      hasta: 50
+      hasta: 50,
+      status: true
     }
 
     if (busqueda.length < 2 || busqueda.length === 0) {
@@ -668,6 +669,7 @@ export class RifaComponent implements OnInit {
     this.loadingTicket = true;
     this.paymentsTicket = [];
     this.totalPaid = 0;
+    this.pagosDelTicket = [];
     
     this.ticketsService.loadTicketID(ticket.tid!)
     .subscribe( ({ticket}) => {          
@@ -699,6 +701,12 @@ export class RifaComponent implements OnInit {
           this.ticketWhatsapp = `Hola, *${this.ticketSelected.nombre}* \n${this.rifa.admin.empresa} \n ${this.rifa.name} \n*Ticket:* ${this.ticketSelected.numero} \n*Valor:* $${this.ticketSelected.monto} \n*Pagado:* $${this.totalPaid} \n*Resta:* $${this.ticketSelected.monto - this.totalPaid} \n*Agencia:* ${this.rifa.loteria} \n*Fecha:* ${new Date(this.rifa.fecha).getDate()}/${new Date(this.rifa.fecha).getMonth()+1}/${new Date(this.rifa.fecha).getFullYear()} ${hora}:${new Date(this.rifa.fecha).getMinutes()} ${forma}  `;
           // this.ticketWhatsapp = `Hola, *${this.ticketSelected.nombre}* \n${this.rifa.admin.empresa} \n*Premio:* ${this.rifa.name} \n*Numero:* ${this.ticketSelected.numero} \n*Valor:* $${this.ticketSelected.monto} \n*Pagado:* $${this.totalPaid} \n*Resta:* $${this.ticketSelected.monto - this.totalPaid} \n*Loteria:* ${this.rifa.loteria} \n*Fecha:* ${new Date(this.rifa.fecha).getDate()}/${new Date(this.rifa.fecha).getMonth()+1}/${new Date(this.rifa.fecha).getFullYear()} ${hora}:${new Date(this.rifa.fecha).getMinutes()} ${forma}  \n\n Ticket ${this.ticketSelected.estado}, para estar enterado de nuestros sorteos, sigue nuestro canal de Whatsapp e Instagram abajo de dejo los links suerte. \n\n **Instagram** \nhttps://instagram.com/r_aurinegros \n\n **Whatsapp** \n https://whatsapp.com/channel/0029VbAM4QN5fM5hiVUOgQ0N`;
           
+          this.tickets.map((tic) => {
+            if (tic.tid === (this.ticketSelected.tid || this.ticketSelected._id)) {
+              tic.estado = this.ticketSelected.estado;
+            }
+          });
+
           setTimeout( () =>{
 
             if (ticket.disponible) {
@@ -731,6 +739,8 @@ export class RifaComponent implements OnInit {
   
             
           },1000 )
+
+          
 
 
         })
@@ -811,10 +821,7 @@ export class RifaComponent implements OnInit {
 
         // 2. Evaluamos si el único ticket enviado cayó en exitosos o fallidos
         if (resp.exitosos && resp.exitosos.length > 0) {
-          const ticketReservado = resp.exitosos[0];
-
-          console.log(ticketReservado);
-          
+          const ticketReservado = resp.exitosos[0];          
 
           // Actualizamos la tabla visual
           this.tickets.map((tic) => {
@@ -1052,6 +1059,7 @@ export class RifaComponent implements OnInit {
               this.paymentsTicket = [];
               this.totalPaid = ticket.totalPagado!;
               this.rifa.rezagados = rezagados;
+              this.pagosDelTicket = [];
 
               this.ticketUpdate.reset({
                 tid: ticket.tid!,
@@ -1322,6 +1330,10 @@ export class RifaComponent implements OnInit {
         let campos: any = {
           pagos: this.paymentsTicket,
           totalPagado: this.ticketSelected.totalPagado! - reduceMonto
+        }
+
+        if (campos.totalPagado < 0) {
+          campos.totalPagado = 0;
         }
 
         if (this.totalPaid >= this.ticketSelected.monto) {
@@ -2994,154 +3006,169 @@ export class RifaComponent implements OnInit {
   /** ================================================================
    *   EXPORTAR EXCEL
   ==================================================================== */
-  exportar(){
+  exportar() {
+    Swal.fire({ title: 'Generando Excel...', text: 'Procesando filtros, por favor espere', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
 
-    let tickets: any[] = [];
+    // Armamos el payload con el query actual que tienes en el componente
+    let payload = {
+        query: this.query,
+    };
 
-    for (const ticket of this.tickets) {
+    payload.query.rifa = this.rifa.rifid || this.rifa._id;
 
-      
-      let tick: any = {
-        Numero: ticket.numero,
-        Monto: ticket.monto,
-        Nombres: ticket.nombre || '',
-        Cedula: ticket.cedula || '',
-        Telefono: ticket.telefono || '',
-        Direccion: ticket.direccion || '',
-        Estado: ticket.estado
-      }
+    // Llamamos al servicio (Asegúrate de que use un .post() en tu service.ts)
+    this.ticketsService.exportarTicketsExcel(payload).subscribe((resp: any) => {
+        Swal.close();
+        const ticketsBD = resp.tickets;
+        let ticketsExport: any[] = [];
 
-      if (ticket.ruta) {
-        tick.Ruta = ticket.ruta.name;
-      }
+        // ... Mismo ciclo for que te di en la respuesta anterior para armar el Excel ...
+        for (const ticket of ticketsBD) {
+            let tick: any = {
+                Numero: ticket.numero,
+                Monto: ticket.monto,
+                Nombres: ticket.nombre || '',
+                Cedula: ticket.cedula || '',
+                Telefono: ticket.telefono || '',
+                Direccion: ticket.direccion || '',
+                Estado: ticket.estado,
+                Ruta: ticket.ruta ? ticket.ruta.name : '',
+                Vendedor: ticket.vendedor ? ticket.vendedor.name : '',
+                TotalAbonado: ticket.totalPagado || 0 
+            };
 
-      if (ticket.vendedor) {
-        tick.Vendedor = ticket.vendedor.name;
-      }
-
-      // CARGAR ABONOS DE CADA TICKET
-      tick.Abonado = 0;
-      if (ticket.pagos.length > 0) {
-
-        for (let i = 0; i < ticket.pagos.length; i++) {
-          const pago = ticket.pagos[i]; 
-          tick.Abonado += pago.monto;         
-          tick[`Pago${i+1}`] = `${pago.monto}`;
-          tick[`Fecha${i+1}`] = `${new Date(pago.fecha!).getDate()}/${new Date(pago.fecha!).getMonth()+1}/${new Date(pago.fecha!).getFullYear()}`;
+            if (ticket.historialPagos && ticket.historialPagos.length > 0) {
+                for (let i = 0; i < ticket.historialPagos.length; i++) {
+                    const pago = ticket.historialPagos[i]; 
+                    tick[`Pago${i+1}_USD`] = pago.equivalencia || pago.monto;
+                    tick[`Fecha${i+1}`] = new Date(pago.fecha).toLocaleDateString();
+                }
+            }     
+            
+            ticketsExport.push(tick);
         }
+
+        const ws = XLSX.utils.json_to_sheet(ticketsExport);
+        Object.keys(ws).forEach(cell => {
+            if (cell.startsWith('A') && cell !== 'A1') { ws[cell].t = 's'; ws[cell].z = '@'; }
+        });
+          
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Tickets_Filtrados");
+        XLSX.writeFile(wb, `Reporte_Tickets.xls`);
+
+    }, (err) => {
+        Swal.fire('Error', err.error.msg, 'error');
+        console.log(err);
         
-      }     
-      
-      tickets.push(tick)
-
-    }
-
-    /* generate a worksheet */
-    var ws = XLSX.utils.json_to_sheet(tickets);
-
-    // ✅ Aplica tipo texto a todas las celdas de la columna A (excepto encabezado)
-    Object.keys(ws).forEach(cell => {
-      if (cell.startsWith('A') && cell !== 'A1') {
-        ws[cell].t = 's';  // tipo: string
-        ws[cell].z = '@';  // formato: texto
-      }
     });
-      
-    /* add to workbook */
-    var wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "Tickets");
-
-    /* title */
-    let title = `${this.rifa.name}.xls`;
-
-    /* write workbook and force a download */
-    XLSX.writeFile(wb, title);
-
-
   }
 
   exportarAgrupado() {
-  let agrupado: { [telefono: string]: any } = {};
-  let maxPagos = 0;
+    // Es buena práctica poner un loading, procesar Excel puede congelar la pantalla un segundo
+    Swal.fire({ title: 'Agrupando Datos...', text: 'Por favor espere', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
 
-  for (const ticket of this.tickets) {
-    const telefono = ticket.telefono?.trim()?.replace(/\s/g, '') || 'SinTeléfono';
+    let agrupado: { [telefono: string]: any } = {};
+    let maxPagos = 0;
 
-    if (!agrupado[telefono]) {
-      agrupado[telefono] = {
-        Nombres: String(ticket.nombre || ''),
-        Cedula: String(ticket.cedula || ''),
-        Telefono: String(ticket.telefono || ''),
-        Direccion: String(ticket.direccion || ''),
-        Números: [],
-        Estados: new Set(),
-        MontoTotal: 0,
-        Abonado: 0,
-        Pagos: [],
-        Ruta: String(ticket.ruta?.name || ''),
-        Vendedor: String(ticket.vendedor?.name || '')
-      };
-    }
-
-    agrupado[telefono].Números.push(`#${ticket.numero}`);
-    agrupado[telefono].Estados.add(ticket.estado);
-    agrupado[telefono].MontoTotal += Number(ticket.monto || 0);
-
-    if (ticket.pagos?.length) {
-      for (const pago of ticket.pagos) {
-        const monto = Number(pago.monto || 0);
-        const fecha = pago.fecha ? new Date(pago.fecha).toLocaleDateString() : '';
-        agrupado[telefono].Abonado += monto;
-        agrupado[telefono].Pagos.push({ monto: String(monto), fecha: String(fecha) });
-      }
-    }
-
-    // Actualizar el máximo número de pagos
-    maxPagos = Math.max(maxPagos, agrupado[telefono].Pagos.length);
-  }
-
-  const resultado: any[] = [];
-
-  Object.values(agrupado).forEach((cliente: any) => {
-    const row: any = {
-      Nombres: cliente.Nombres,
-      Cedula: cliente.Cedula,
-      Telefono: cliente.Telefono,
-      Direccion: cliente.Direccion,
-      CantidadTickets: cliente.Números.length, 
-      Números: cliente.Números.join(', '),
-      Estado: Array.from(cliente.Estados).join(', '),
-      MontoTotal: Number(cliente.MontoTotal || 0),
-      Abonado: Number(cliente.Abonado || 0),
-      Ruta: cliente.Ruta,
-      Vendedor: cliente.Vendedor
+    let payload = {
+        query: this.query, 
     };
+    payload.query.rifa = this.rifa.rifid || this.rifa._id;
 
-    // Rellenar todos los pagos hasta maxPagos
-    for (let i = 0; i < maxPagos; i++) {
-      const pago = cliente.Pagos[i];
-      row[`Pago${i + 1}`] = pago ? pago.monto : '';
-      row[`Fecha${i + 1}`] = pago ? pago.fecha : '';
-    }
+    this.ticketsService.exportarTicketsExcel(payload).subscribe((resp: any) => {
+        Swal.close();
+        const ticketsBD = resp.tickets;
+        
+        for (const ticket of ticketsBD) {
+            const telefono = ticket.telefono?.trim()?.replace(/\s/g, '') || 'SinTeléfono';
 
-    resultado.push(row);
-  });
+            if (!agrupado[telefono]) {
+                agrupado[telefono] = {
+                    Nombres: String(ticket.nombre || ''),
+                    Cedula: String(ticket.cedula || ''),
+                    Telefono: String(ticket.telefono || ''),
+                    Direccion: String(ticket.direccion || ''),
+                    Números: [],
+                    Estados: new Set(),
+                    MontoTotal: 0,
+                    Abonado: 0,
+                    Pagos: [],
+                    Ruta: String(ticket.ruta?.name || ''),
+                    Vendedor: String(ticket.vendedor?.name || '')
+                };
+            }
 
-  const ws = XLSX.utils.json_to_sheet(resultado);
+            agrupado[telefono].Números.push(`#${ticket.numero}`);
+            agrupado[telefono].Estados.add(ticket.estado);
+            agrupado[telefono].MontoTotal += Number(ticket.monto || 0);
 
-  Object.keys(ws).forEach(cell => {
-    if ((cell.startsWith('C') || cell.startsWith('B')) && cell !== 'C1' && cell !== 'B1') {
-      ws[cell].t = 's';
-      ws[cell].z = '@';
-    }
-  });
+            // 🔥 CORRECCIÓN 1: Sumamos directamente el totalPagado que viene de la BD
+            agrupado[telefono].Abonado += Number(ticket.totalPagado || 0);
 
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, 'Clientes');
+            // 🔥 CORRECCIÓN 2: Iteramos sobre "historialPagos" (que trae los viejos + nuevos)
+            if (ticket.historialPagos?.length) {
+                for (const pago of ticket.historialPagos) {
+                    
+                    // 🔥 CORRECCIÓN 3: Priorizamos la equivalencia (USD)
+                    const monto = Number(pago.equivalencia || pago.monto || 0);
+                    const fecha = pago.fecha ? new Date(pago.fecha).toLocaleDateString() : '';
+                    
+                    agrupado[telefono].Pagos.push({ monto: String(monto), fecha: String(fecha) });
+                }
+            }
 
-  const title = `${this.rifa.name}_agrupado.xls`;
-  XLSX.writeFile(wb, title);
-}
+            // Actualizar el máximo número de pagos
+            maxPagos = Math.max(maxPagos, agrupado[telefono].Pagos.length);
+        }
+
+        const resultado: any[] = [];
+
+        Object.values(agrupado).forEach((cliente: any) => {
+            const row: any = {
+                Nombres: cliente.Nombres,
+                Cedula: cliente.Cedula,
+                Telefono: cliente.Telefono,
+                Direccion: cliente.Direccion,
+                CantidadTickets: cliente.Números.length, 
+                Números: cliente.Números.join(', '),
+                Estado: Array.from(cliente.Estados).join(', '),
+                MontoTotal: Number(cliente.MontoTotal || 0),
+                Abonado: Number(cliente.Abonado || 0),
+                Ruta: cliente.Ruta,
+                Vendedor: cliente.Vendedor
+            };
+
+            // Rellenar todos los pagos hasta maxPagos
+            for (let i = 0; i < maxPagos; i++) {
+                const pago = cliente.Pagos[i];
+                row[`Pago${i + 1}_USD`] = pago ? pago.monto : '';
+                row[`Fecha${i + 1}`] = pago ? pago.fecha : '';
+            }
+
+            resultado.push(row);
+        });
+
+        const ws = XLSX.utils.json_to_sheet(resultado);
+
+        Object.keys(ws).forEach(cell => {
+            if ((cell.startsWith('C') || cell.startsWith('B')) && cell !== 'C1' && cell !== 'B1') {
+                ws[cell].t = 's';
+                ws[cell].z = '@';
+            }
+        });
+
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'Clientes');
+
+        const title = `${this.rifa.name}_agrupado.xls`;
+        XLSX.writeFile(wb, title);
+
+    }, (err) => {
+        Swal.fire('Error', err.error?.msg || 'Error al exportar los datos', 'error');
+        console.log(err);
+    });
+  }
 
 
 //   exportarAgrupado() {
@@ -4396,6 +4423,9 @@ export class RifaComponent implements OnInit {
   calcularDesdeMonto(): void {
     if (this.nuevoPago.monto && this.nuevoPago.tasa && this.nuevoPago.tasa > 0) {
       // Monto / Tasa = Dólares
+
+      console.log(this.nuevoPago.monto, this.nuevoPago.tasa);
+      
       this.nuevoPago.equivalencia = Number((this.nuevoPago.monto / this.nuevoPago.tasa).toFixed(2));
     } else {
       this.nuevoPago.equivalencia = null;
@@ -4476,12 +4506,10 @@ export class RifaComponent implements OnInit {
 
     this.paymentsService.createPayment(payload)
       .subscribe(({ok, msg, pagos, resumenTickets}) => {
-      // Manejo de errores y reseteo del formulario...      
+      // Manejo de errores y reseteo del formulario... 
       
-      this.ticketSelected.estado = resumenTickets[0].estado;
-
+      this.ticketSelected.estado = resumenTickets[0].estadoActual;
       this.ticketSelected.totalPagado = resumenTickets[0].totalAbonado;
-
       this.totalPaid = this.ticketSelected.totalPagado!;
 
       // Reseteamos incluyendo la tasa
@@ -4496,6 +4524,13 @@ export class RifaComponent implements OnInit {
       this.ticketWhatsapp = `Hola, *${this.ticketSelected.nombre}* \n${this.rifa.admin.empresa} \n ${this.rifa.name} \n*Ticket:* ${this.ticketSelected.numero} \n*Valor:* $${this.ticketSelected.monto} \n*Pagado:* $${this.totalPaid} \n*Resta:* $${this.ticketSelected.monto - this.totalPaid} \n*Agencia:* ${this.rifa.loteria} \n*Fecha:* ${new Date(this.rifa.fecha).getDate()}/${new Date(this.rifa.fecha).getMonth()+1}/${new Date(this.rifa.fecha).getFullYear()} ${hora}:${new Date(this.rifa.fecha).getMinutes()} ${forma}  `;
       
       this.cargarPagosDelTicket(this.ticketSelected.tid!);
+
+      this.tickets.map((tic) => {
+        if (tic.tid === (this.ticketSelected.tid || this.ticketSelected._id)) {
+          tic.estado = this.ticketSelected.estado;
+        }
+      });
+
       Swal.fire('Guardado', 'El pago ha sido registrado', 'success');
 
     }, (err) => {
@@ -4518,18 +4553,13 @@ export class RifaComponent implements OnInit {
         
         // Llamamos al nuevo endpoint de Node.js
         this.paymentsService.cancelPayment(pagoId, { estadoCancelacion: 'Anulado' })
-          .subscribe((res: any) => {
+          .subscribe((res: any) => {            
             
             Swal.fire('Anulado', 'El pago fue revertido con éxito.', 'success');
             
-            // Recargamos los datos para recalcular la caché en la UI
-            this.cargarPagosDelTicket(this.ticketSelected.tid!);
-            
             // Tienes que actualizar el ticket localmente o hacer un fetch del ticket nuevamente
             // para que refleje el nuevo 'totalPagado'
-            this.ticketsService.loadTicketID(this.ticketSelected.tid!).subscribe((t:any) => {
-               this.ticketSelected = t.ticket;
-            });
+            this.selectTicket(this.ticketSelected);
 
         }, (err) => {
            Swal.fire('Error', err.error.msg, 'error');

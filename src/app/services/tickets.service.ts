@@ -123,11 +123,19 @@ export class TicketsService {
   }
 
   /** ================================================================
-   *  CLEAR TICKET
+    EXPORTAR PDF
   ==================================================================== */
   exportarTicketsPDF(rifaId: string, filtros: any): Observable<Blob> {
     // LA CLAVE: responseType 'blob'
     return this.http.post(`${base_url}/tickets/pdf/${rifaId}`, filtros, { responseType: 'blob' });
+  }
+
+  /** ================================================================
+   *  EXPORTAR EXCEL
+  ==================================================================== */
+  exportarTicketsExcel(filtros: any) {
+    // LA CLAVE: responseType 'blob'
+    return this.http.post(`${base_url}/tickets/exportar/excel`, filtros, this.headers);
   }
 
 }

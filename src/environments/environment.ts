@@ -75,9 +75,9 @@
 export const environment = {
   production: false,
   wp_url: 'https://wpdemo.rifari.com/api',
-  base_url: 'https://admin.rifasmcg.com/api',
-  local_url: 'https://admin.rifasmcg.com',
-  client: true,
+  base_url: 'http://localhost:3000/api',
+  local_url: 'http://localhost:4200',
+  client: false,
   app: false
 };
 
