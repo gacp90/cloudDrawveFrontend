@@ -8,6 +8,8 @@ import { RutasService } from 'src/app/services/rutas.service';
 import { UsersService } from 'src/app/services/users.service';
 import Swal from 'sweetalert2';
 
+import { environment } from '../../../../environments/environment';
+
 @Component({
   selector: 'app-historial',
   templateUrl: './historial.component.html',
@@ -17,7 +19,7 @@ export class HistorialComponent implements OnInit {
 
   public pagosList: any[] = [];
   public totalRegistros: number = 0;
-  public base_url = 'AQUI_TU_URL_DE_ENTORNO'; // environment.base_url
+  public base_url = environment.base_url; // environment.base_url
 
   // Listas para llenar los <select>
   public rifasList: any[] = [];
@@ -34,7 +36,7 @@ export class HistorialComponent implements OnInit {
     vendedor: '',
     ruta: '',
     method: '',
-    estado: '',
+    estado: 'Pendiente',
     fechaInicio: '',
     fechaFin: ''
   };
@@ -85,6 +87,17 @@ export class HistorialComponent implements OnInit {
       }
     });
 
+    if (this.filtros.fechaInicio && this.filtros.fechaFin) {
+          
+        // Al concatenar 'T00:00:00', JavaScript asume automáticamente 
+        // la zona horaria del país donde está físicamente el usuario abriendo la app.
+        const startDate = new Date(`${this.filtros.fechaInicio}T00:00:00`);
+        const endDate = new Date(`${this.filtros.fechaFin}T23:59:59.999`);
+        // .toISOString() traduce esa hora local al estándar universal UTC
+        payloadQuery.fechaInicio = startDate.toISOString();
+        payloadQuery.fechaFin = endDate.toISOString();
+    }    
+
     // 2. Llamada a tu servicio
     this.paymentsService.loadPayments(payloadQuery)
       .subscribe({
@@ -92,6 +105,9 @@ export class HistorialComponent implements OnInit {
           resumen ? this.resumen = resumen : this.resumen = null;
           this.pagosList = pagos;
           this.totalRegistros = total;
+
+          console.log(pagos);
+          
         },
         error: (error: any) =>{
           console.log(error);
@@ -178,6 +194,9 @@ export class HistorialComponent implements OnInit {
       cancelButtonText: 'Cancelar'
     }).then((result) => {
       if (result.isConfirmed) {
+
+        console.log(this.pagosSeleccionados);
+        
         
         this.paymentsService.updatePaymentLote(this.pagosSeleccionados).subscribe((res: any) => {
           Swal.fire('¡Confirmados!', res.msg, 'success');

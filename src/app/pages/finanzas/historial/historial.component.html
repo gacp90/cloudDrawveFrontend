@@ -180,7 +180,8 @@
                                 <td>{{ pago.cliente?.nombre || 'Sin registrar' }}</td>
                                 <td>
                                     <div>{{ pago.method?.nombre || 'N/A' }}</div>
-                                    <small class="text-muted">{{ pago.descripcion }}</small>
+                                    <small class="text-muted">{{ pago.descripcion }}</small> 
+                                    <p *ngIf="pago.referencia" class="text-muted mb-0 p-0">{{ pago.referencia }}</p>
                                 </td>
                                 <td>{{ pago.monto | number }} <small>{{pago.method.moneda}}</small></td>
                                 <td class="font-weight-bold text-success">{{ pago.equivalencia | currency:'USD' }}</td>
@@ -207,6 +208,10 @@
                                             <i class="ti-close"></i>
                                         </button>
                                     </div>
+
+                                    <a *ngIf="pago.img" href="{{base_url}}/uploads/payments/{{pago.img}}" target="_blank">
+                                        <img src="{{base_url}}/uploads/payments/{{pago.img}}" alt="user" width="40" class="img-circle" />
+                                    </a>
                                 </td>
                             </tr>
                         </tbody>

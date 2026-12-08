@@ -475,6 +475,26 @@
                         <p class="text-center fs-2">Cargando...</p>
                     </div>
 
+                    <ng-container *ngIf="ticketSelected">
+                        <div *ngIf="ticketsCliente.length > 1 && ticketSelected.estado !== 'Disponible'" 
+                            class="alert alert-info d-flex align-items-center justify-content-between py-2 px-3 mt-3 mb-2 rounded-3">
+                            <div>
+                                <i class="mdi mdi-ticket-account me-2 fs-5"></i>
+                                <span class="fw-bold">Este cliente tiene {{ ticketsCliente.length }} tickets</span>
+                                <small class="d-block text-muted">
+                                    {{ verTodosTickets ? 'Mostrando cuenta consolidada (' + numerosMostrar + ')' : 'Mostrando solo el ticket #' + ticketSelected.numero }}
+                                </small>
+                            </div>
+                            <div class="form-check form-switch mb-0">
+                                <input class="form-check-input" type="checkbox" role="switch" id="switchTodosTickets"
+                                    [(ngModel)]="verTodosTickets" (change)="actualizarVistaTicket()" style="cursor: pointer; transform: scale(1.3);">
+                                <label class="form-check-label fw-bold ms-2" for="switchTodosTickets" style="cursor: pointer;">
+                                    Unificar todos
+                                </label>
+                            </div>
+                        </div>
+                    </ng-container>
+
                     <ng-container *ngIf="!loadingTicket">
 
                         <ul class="nav nav-tabs customtab" role="tablist">
@@ -757,7 +777,7 @@
                                     
                                     <div class="col-md-12 form-group mb-3 mt-2">
                                         <button (click)="addPaidNew()" 
-                                                [disabled]="ticketSelected.estado === 'Pagado' || nuevoPago.equivalencia <= 0 || !nuevoPago.metodoId || nuevoPago.tasa <= 0" 
+                                                [disabled]="btnpaid || ticketSelected.estado === 'Pagado' || nuevoPago.equivalencia <= 0 || !nuevoPago.metodoId || nuevoPago.tasa <= 0" 
                                                 type="button" 
                                                 class="btn btn-info waves-effect btn-block w-100">
                                             Registrar Abono
@@ -930,33 +950,49 @@
     
                                                     <div id="captureImprimir">
                                                         <p class="fs-4 fw-bold mb-3 text-center text-negro"> {{ rifa.admin.empresa }} </p>
-                                                        <h5 class="fs-1 text-center text-negro mb-2"> #{{ ticketSelected.numero }} </h5>
-                                                        <p  class="mb-0 text-center" style="border-top: 1px solid #000!important; border-bottom: 1px solid #000!important;"> 
-                                                            <span class="text-negro fw-bold">
-                                                                {{ ticketSelected.estado }} 
-                                                            </span> 
+                                                        
+                                                        <!-- Si son varios tickets, ajustamos un poco el tamaño de fuente para que quepan bien -->
+                                                        <h5 class="text-center text-negro mb-2 " [ngClass]="verTodosTickets ? 'fs-4 fw-bold' : 'fs-1'" style="line-height: 1;">
+                                                            {{ numerosMostrar }}
+                                                        </h5>
+                                                        
+                                                        <p class="mb-0 text-center" style="border-top: 1px solid #000!important; border-bottom: 1px solid #000!important;"> 
+                                                            <span class="fw-bold fs-4 estado-ticket"
+                                                                [ngClass]="{
+                                                                    'text-negro': imprimiendo,
+                                                                    'text-warning': !imprimiendo && (estadoMostrar === 'Apartado' || estadoMostrar === 'Abonado'),
+                                                                    'text-danger': !imprimiendo && estadoMostrar === 'Pagado'
+                                                                }">
+                                                                {{ estadoMostrar }}
+                                                            </span>
                                                         </p>
                                                         <p class="fs-6 fw-bold text-negro mb-0"> {{ rifa.name }} </p>
-    
+
                                                         <ul class="list-group list-group-flush">
-                                                            <li class="list-group-item text-negro-imp py-1"> Valor del ticket: {{ ticketSelected.monto! | currency }} </li>
+                                                            <li class="list-group-item text-negro-imp py-1">
+                                                                {{ verTodosTickets ? 'Valor total (' + ticketsCliente.length + ' tickets):' : 'Valor del ticket:' }} {{ montoMostrar | currency }}
+                                                            </li>
                                                             <li class="list-group-item text-negro-imp py-1"> Fecha: {{ rifa.fecha | date: ' d, MMM, y' }}</li>
                                                             <li class="list-group-item text-negro-imp py-1"> Hora: {{ rifa.fecha | date: 'h:mm a' }}</li>
                                                             <li class="list-group-item text-negro-imp py-1"> Loteria: {{ rifa.loteria }}</li>
                                                             <li class="list-group-item text-negro-imp py-1"> {{ ticketSelected.nombre }} </li>
                                                             <li class="list-group-item text-negro-imp py-1"> {{ ticketSelected.telefono }} </li>
                                                             
-                                                            <li *ngIf="ticketSelected.fecha" class="list-group-item text-negro-imp py-1"> <span class="fw-bold text-negro">Reservado:</span> {{ ticketSelected.fecha | date:'d/M/yy, h:mm a' }} </li>
-                                                            <!-- paymentsTicket -->
-                                                             <li class="list-group-item text-negro-imp py-1" *ngFor="let pago of paymentsTicket">
+                                                            <li *ngIf="ticketSelected.fecha" class="list-group-item text-negro-imp py-1">
+                                                                <span class="fw-bold text-negro">Reservado:</span> {{ ticketSelected.fecha | date:'d/M/yy, h:mm a' }}
+                                                            </li>
+
+                                                            <li class="list-group-item text-negro-imp py-1" *ngFor="let pago of paymentsTicket">
                                                                 <span class="fw-bold text-negro">{{ pago.descripcion }}</span> - <span class="text-negro"> {{ pago.fecha | date:'d/M/yy, h:mm a' }} </span> 
-                                                                <span>  {{ pago.monto | currency }} </span> 
+                                                                <span> {{ pago.monto | currency }} </span> 
                                                             </li>
                                                             <li class="list-group-item text-negro-imp py-1" *ngFor="let pago of pagosDelTicket">
                                                                 <span class="fw-bold text-negro">{{ pago.descripcion }}</span> - <span class="text-negro"> {{ pago.fecha | date:'d/M/yy, h:mm a' }} </span> 
-                                                                <span *ngIf="pago.tasa !== 1"> - {{ pago.monto | currency }} {{pago.method.moneda}} </span> <span> - {{pago.equivalencia | currency}} </span> 
+                                                                <span *ngIf="pago.tasa !== 1"> - {{ pago.monto | currency }} {{pago.method?.moneda}} </span> <span> - {{pago.equivalencia | currency}} </span> 
                                                             </li>
-                                                            <li class="list-group-item text-negro-imp py-1"> <span class="fw-bold text-negro">resta: {{ (ticketSelected.monto! - totalPaid!) | currency }} </span> </li>
+                                                            <li class="list-group-item text-negro-imp py-1">
+                                                                <span class="fw-bold text-negro">resta: {{ (montoMostrar - totalPaid!) | currency }} </span>
+                                                            </li>
                                                         </ul>
                                                     </div>
                                                 </div>
@@ -1695,6 +1731,15 @@
                                 <div class="box bg-dark text-center">
                                     <h2 class="font-light text-white"> {{ totalMovimiento | currency }} </h2>
                                     <h6 class="text-white">Total Egresos</h6>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div *ngIf="permisos" class="col-md-6 col-lg-3 col-xlg-3 pointer">
+                            <div class="card">
+                                <div class="box bg-info text-center">
+                                    <h2 class="font-light text-white"> {{ totalDescuento | currency }} </h2>
+                                    <h6 class="text-white">Total Descuentos</h6>
                                 </div>
                             </div>
                         </div>
@@ -2516,7 +2561,7 @@
 
                         <div class="form-group mb-0">
                             <label for="statusSS" class="me-2">Estado: </label>
-                            <select class="form-control" name="statusSS" id="statusSS" #statusS (change)="statusChangePasarela(statusS.value)">
+                            <select class="form-control" name="statusSS" id="statusSS" [value]="queryV.estado"  #statusS (change)="statusChangePasarela(statusS.value)">
                                 <option value="Todos">Todos</option>
                                 <option value="Pagado">Pagado</option>
                                 <option value="Pendiente">Pendiente</option>
@@ -2559,6 +2604,7 @@
 
                             <div class="col-md-2 text-center">
                             <span class="text-success fw-bold">${{ venta.monto | number }}</span>
+                            <span class="d-block text-muted" style="font-size: 0.75rem;">{{ venta.fecha | date:'short' }}</span>
                             </div>
 
                             <div class="col-md-2 text-center">
@@ -2650,6 +2696,11 @@ MODAL TEMPLATES API
         </div>
 
         <div *ngIf="templateSelectedApi" class="mt-4">
+
+            <div class="alert" [ngClass]="{'alert-primary': templateSelectedApi.category === 'UTILITY', 'alert-warning': templateSelectedApi.category === 'MARKETING'  }"  role="alert">
+                <h4 class="alert-heading mb-0"> {{ templateSelectedApi.category }} </h4>
+            </div>
+
           <label class="font-weight-bold text-muted small">VISTA PREVIA:</label>
           
           <div class="p-3 rounded bg-light border" style="border-left: 5px solid #25D366 !important;">

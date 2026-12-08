@@ -39,11 +39,6 @@
   client: true,
   app: false
 
-  base_url: 'https://admin.rifasjgh.com/api',
-  local_url: 'https://admin.rifasjgh.com',
-  client: true,
-  app: false
-
   base_url: 'https://admin.rifaswilengel.com/api',
   local_url: 'https://admin.rifaswilengel.com',
   client: true,
@@ -60,13 +55,28 @@
   client: false,
   app: false
 
+  base_url: 'https://admin.franrifas.com/api',
+  local_url: 'https://admin.franrifas.com',
+  client: true,
+  app: false
+
+  base_url: 'https://admin.mancheese.com/api',
+  local_url: 'https://admin.mancheese.com',
+  client: true,
+  app: false
+
+  base_url: 'https://admin.mcgvzla.com/api',
+  local_url: 'https://admin.mcgvzla.com',
+  client: true,
+  app: false
+
   base_url: 'http://localhost:3000/api',
   local_url: 'http://localhost:4200',
   client: false,
   app: false
 
-  base_url: 'https://srcapacheros.rifari.com/api',
-  local_url: 'https://srcapacheros.rifari.com',
+  base_url: 'https://rifasdeirene.rifari.com/api',
+  local_url: 'https://rifasdeirene.rifari.com',
   client: true,
   app: false
 
@@ -75,9 +85,9 @@
 export const environment = {
   production: false,
   wp_url: 'https://wpdemo.rifari.com/api',
-  base_url: 'http://localhost:3000/api',
-  local_url: 'http://localhost:4200',
-  client: false,
+  base_url: 'https://admin.mcgvzla.com/api',
+  local_url: 'https://admin.mcgvzla.com',
+  client: true,
   app: false
 };
 

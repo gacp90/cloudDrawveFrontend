@@ -4,6 +4,7 @@ import { Ticket } from '../models/ticket.model';
 
 import { environment } from '../../environments/environment';
 import { Observable } from 'rxjs';
+import { Payment } from '../models/payments.model';
 const base_url = environment.base_url;
 
 @Injectable({
@@ -49,7 +50,7 @@ export class TicketsService {
    *  LOAD TICKET ID
   ==================================================================== */
   loadTicketID(id: string){
-    return this.http.get<{ok: boolean, ticket: Ticket}>( `${base_url}/tickets/${id}`, this.headers );
+    return this.http.get<{ok: boolean, ticket: Ticket, ticketsCliente: Ticket[], pagosCliente: Payment[]}>( `${base_url}/tickets/${id}`, this.headers );
   }
   
   /** ================================================================
@@ -63,7 +64,7 @@ export class TicketsService {
    *  LOAD TICKET ID
   ==================================================================== */
   loadIngresosTickets(rifa: string){
-    return this.http.get<{ok: boolean, apartados: Ticket[], pagados: Ticket[], totalApartado: number, totalPagado: number, pendientes: Ticket[], totalPendiente: number}>( `${base_url}/tickets/ingresos/${rifa}`, this.headers );
+    return this.http.get<{ok: boolean, apartados: Ticket[], pagados: Ticket[], totalApartado: number, totalPagado: number, pendientes: Ticket[], totalPendiente: number, totalDescuento: number}>( `${base_url}/tickets/ingresos/${rifa}`, this.headers );
   }
 
   /** ================================================================

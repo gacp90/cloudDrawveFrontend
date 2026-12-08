@@ -95,73 +95,77 @@ export class WhatsappSettingsComponent implements OnInit {
       const payloadMeta = JSON.parse(event.data);
       
       if (payloadMeta.type === 'WA_EMBEDDED_SIGNUP') {
-        console.log('Progreso del registro: ', payloadMeta);
+        console.log('Progreso del registro v4: ', payloadMeta);
         
-        // ¡LA PIEZA CLAVE!: Si el evento es FINISH, guardamos los IDs FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING
-        if (payloadMeta.event === 'FINISH' || payloadMeta.event === 'FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING' && payloadMeta.data) {
-          this.wabaIdRecibido = payloadMeta.data.waba_id;
-          this.telefonoIdRecibido = payloadMeta.data.phone_number_id;
+        // Paréntesis corregidos para evaluar los eventos de cierre con payloadMeta.data
+        if (
+          (payloadMeta.event === 'FINISH' || 
+           payloadMeta.event === 'FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING' ||
+           payloadMeta.event === 'FINISH_ONLY_WABA') && 
+          payloadMeta.data
+        ) {
+          this.wabaIdRecibido = payloadMeta.data.waba_id || '';
+          this.telefonoIdRecibido = payloadMeta.data.phone_number_id || '';
           if (payloadMeta.data.business_id) {
-            this.business_id = payloadMeta.data.business_id
+            this.business_id = payloadMeta.data.business_id;
           }
-          console.log('✅ IDs capturados exitosamente en Angular');
+          console.log('✅ IDs capturados exitosamente en Angular:', payloadMeta.data);
+        } else if (payloadMeta.event === 'CANCEL') {
+          console.warn('⚠️ El usuario cerró o canceló en el paso:', payloadMeta.data?.current_step);
+        } else if (payloadMeta.event === 'ERROR') {
+          console.error('❌ Error reportado por el popup de Meta:', payloadMeta.data?.error_message);
         }
-
-      } else if (payloadMeta.type === 'WA_SIGNUP_SUCCESS') {
-        console.log('Registro exitoso: ', payloadMeta);
-      }else{
-        console.log('Que fue lo q paso: ', payloadMeta);
-        
       }
-      
     } catch (e) {
-      // Ignoramos si no es JSON
+      // Ignoramos si el mensaje del iframe no es un JSON válido
     }
   }
 
   // 3. Ejecutar la ventana emergente con todas las banderas
   launchWhatsAppSignup() {
-    FB.login((response: any) => {
+    // Limpiamos los IDs en memoria antes de abrir la ventana
+    this.wabaIdRecibido = '';
+    this.telefonoIdRecibido = '';
+    this.business_id = '';
 
-      console.log('respuesta de FB: ', response);
-      
+    FB.login((response: any) => {
+      console.log('Respuesta de FB.login:', response);
 
       if (response.authResponse) {
-
         const codigoMeta = response.authResponse.code;
 
-        // Armamos el Body con el Code y los IDs que atrapó el HostListener
+        // Validación de seguridad: verificar que el flujo v4 terminó y entregó los IDs
+        if (!this.wabaIdRecibido || !this.telefonoIdRecibido) {
+          Swal.fire({
+            icon: 'warning',
+            title: 'Registro incompleto',
+            text: 'Se autorizó Facebook, pero no se completó la selección del número de WhatsApp.',
+          });
+          return;
+        }
+
         const payloadBackend = {
           code: codigoMeta,
           wabaId: this.wabaIdRecibido,
           phoneNumberId: this.telefonoIdRecibido,
-          business_id: (this.business_id.length > 0)? this.business_id: ''
+          business_id: this.business_id.length > 0 ? this.business_id : ''
         };
 
-        console.log('Payload para wp:', payloadBackend);
-        
+        console.log('Payload para rifari-wp:', payloadBackend);
 
-        // Disparamos la petición a tu endpoint
         this.whatsappService.checkTokenAndRegister(payloadBackend)
           .subscribe({
             next: (respuestaBackend: any) => {
-              
               console.log('¡Microservicio respondió con éxito!', respuestaBackend);
       
-              // 1. Extraemos los datos del canal devuelto por NestJS
               const canal = respuestaBackend.data;
               const internalApiKey = canal.internalApiKey;
 
-              // 2. Disparamos la actualización hacia tu Backend Principal de Rifari
-              this.usersService.updateUser({internalApiKey: internalApiKey, gsm: true}, this.user.uid!).subscribe({
-                next: (userUpdateResponse: any) => {
-                  
-                  // 3. Actualizamos el estado global de la app en Angular (Memoria/LocalStorage)
-                  // Esto asume que tienes un método similar en tu servicio de auth
+              this.usersService.updateUser({ internalApiKey: internalApiKey, gsm: true }, this.user.uid!).subscribe({
+                next: () => {
                   this.usersService.user.internalApiKey = internalApiKey;
                   this.user.internalApiKey = internalApiKey;
 
-                  // 4. Lanzamos la alerta de éxito final
                   Swal.fire({
                     icon: 'success',
                     title: '¡Vinculación exitosa!',
@@ -170,7 +174,6 @@ export class WhatsappSettingsComponent implements OnInit {
                   });
 
                   this.loadHealt();
-
                 },
                 error: (errMainBackend) => {
                   console.error('Error al actualizar el usuario en Rifari:', errMainBackend);
@@ -181,7 +184,6 @@ export class WhatsappSettingsComponent implements OnInit {
                   });
                 }
               });
-
             },
             error: (err) => {
               console.error('Error en NestJS:', err);
@@ -202,15 +204,14 @@ export class WhatsappSettingsComponent implements OnInit {
         });
       }
     }, {
-      // AQUÍ ESTÁ TU ID DE CONFIGURACIÓN REAL
       config_id: '1290484799111322', 
       response_type: 'code',
       override_default_response_type: true,
-      "extras": {
-          setup: {},
-          "featureType": "whatsapp_business_app_onboarding", // set to 'whatsapp_business_app_onboarding'
-          "sessionInfoVersion": "3"
-        }
+      extras: {
+        setup: {},
+        featureType: 'whatsapp_business_app_onboarding',
+        sessionInfoVersion: '3' // Mantiene el formato JSON compatible con payloadMeta.data en coexistencia
+      }
     });
   }
 
@@ -328,7 +329,11 @@ export class WhatsappSettingsComponent implements OnInit {
       },
       error: (err) => {
         console.error('Error al generar checkout', err);
-        Swal.fire('Error', 'No se pudo conectar con la pasarela de pagos.', 'error');
+        if (err.error && err.error.msg) {
+          Swal.fire('Error', err.error.msg, 'error');
+        } else {
+          Swal.fire('Error', 'No se pudo conectar con la pasarela de pagos.', 'error');
+        }
         this.cargandoPago = false;
       }
     });

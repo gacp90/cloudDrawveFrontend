@@ -664,19 +664,146 @@ export class RifaComponent implements OnInit {
   public loadingTicket: boolean = false;
   public ticketSelected!: Ticket;
   public ticketWhatsapp: string = '';
-  selectTicket(ticket: Ticket){
+
+  // Variables nuevas para controlar el modo Individual vs Consolidado
+  verTodosTickets: boolean = false;
+  todosLosPagosCliente: any[] = [];
+  numerosMostrar: string = '';
+  montoMostrar: number = 0;
+  estadoMostrar: string = '';
+
+  selectTicket(ticket: Ticket) {
+    this.loadingTicket = true;
+    this.paymentsTicket = [];
+    this.totalPaid = 0;
+    this.pagosDelTicket = [];
+    this.ticketsCliente = [];
+    this.todosLosPagosCliente = [];
+    this.verTodosTickets = false; // Por defecto abre en vista unitaria
+
+    this.ticketsService.loadTicketID(ticket.tid!)
+      .subscribe(({ ticket, ticketsCliente, pagosCliente }: any) => {          
+      
+        this.ticketSelected = ticket;
+        this.ticketsCliente = ticketsCliente || [];
+        this.todosLosPagosCliente = pagosCliente || [];
+
+        // Calculamos la vista inicial (Unitaria)
+        this.actualizarVistaTicket();
+        
+        this.tickets.map((tic) => {
+          if (tic.tid === (this.ticketSelected.tid || this.ticketSelected._id)) {
+            tic.estado = this.ticketSelected.estado;
+          }
+        });
+
+        setTimeout(() => {
+          if (ticket.disponible) {
+            this.ticketUpdate.reset({
+              tid: ticket.tid!,
+              estado: 'Disponible',
+              vendedor: this.user.uid!,
+              disponible: true
+            });
+            this.loadingTicket = false;
+            return;
+          }
+
+          this.loadingTicket = false;
+          this.ticketUpdate.setValue({
+            tid: ticket.tid!,
+            nombre: ticket.nombre,
+            telefono: ticket.telefono,
+            cedula: ticket.cedula,
+            direccion: ticket.direccion || '',
+            ruta: (ticket.ruta) ? ticket.ruta._id! : '',
+            estado: ticket.estado,
+            nota: ticket.nota || '',
+            vendedor: this.user.uid!,
+            monto: ticket.monto,
+            disponible: false,
+            cliente: (ticket.cliente) ? ticket.cliente : null,
+            cobrador: (ticket.cobrador) ? ticket.cobrador! : ticket.vendedor._id! || ticket.vendedor.uid!
+          });
+        }, 1000);
+
+      });
+  }
+
+  // Función que se ejecuta al cargar y cada vez que el usuario cambia el Toggle
+  actualizarVistaTicket() {
+    const idActual = this.ticketSelected.tid || this.ticketSelected._id;
+
+    if (this.verTodosTickets && this.ticketsCliente.length > 1) {
+      // ==========================================
+      // MODO CONSOLIDADO: TODOS LOS TICKETS
+      // ==========================================
+      this.numerosMostrar = this.ticketsCliente.map(t => `#${t.numero}`).join(', ');
+      this.montoMostrar = this.ticketsCliente.reduce((acc, t) => acc + (t.monto || 0), 0);
+      this.totalPaid = this.ticketsCliente.reduce((acc, t) => acc + (t.totalPagado || 0), 0);
+      
+      // Mostramos todos los pagos de todos sus tickets
+      this.pagosDelTicket = this.todosLosPagosCliente;
+      this.paymentsTicket = []; // Limpiamos legacy o puedes concatenarlos si aún hay viejos
+
+      // Si todos están pagados dice Pagado, si alguno debe dice Abonado/Pendiente
+      const restaTotal = this.montoMostrar - this.totalPaid;
+      this.estadoMostrar = restaTotal <= 0 ? 'Pagado' : 'Abonado';
+
+    } else {
+      // ==========================================
+      // MODO UNITARIO: SOLO EL TICKET SELECCIONADO
+      // ==========================================
+      this.numerosMostrar = `#${this.ticketSelected.numero}`;
+      this.montoMostrar = this.ticketSelected.monto || 0;
+      this.totalPaid = this.ticketSelected.totalPagado || 0;
+      this.estadoMostrar = this.ticketSelected.estado;
+      this.paymentsTicket = this.ticketSelected.pagos || [];
+
+      // Filtramos en memoria solo los pagos que pertenecen a este ticket
+      if (this.todosLosPagosCliente.length > 0) {
+        this.pagosDelTicket = this.todosLosPagosCliente.filter(
+          p => (p.ticket?._id || p.ticket) === idActual
+        );
+      } else if (this.ticketSelected.estado !== 'Disponible') {
+        // Respaldo por si aún no actualizas el backend con pagosCliente
+        this.cargarPagosDelTicket(idActual!);
+      }
+    }
+
+    // Reconstruimos el mensaje de WhatsApp con los valores calculados
+    let hora = new Date(this.rifa.fecha).getHours();
+    let forma = 'AM';
+    if (hora > 12) {
+      hora -= 12;
+      forma = 'PM';
+    }
+    const minutos = new Date(this.rifa.fecha).getMinutes().toString().padStart(2, '0');
+    const etiquetaTicket = (this.verTodosTickets && this.ticketsCliente.length > 1) 
+      ? `*Tickets (${this.ticketsCliente.length}):*` 
+      : `*Ticket:*`;
+
+    this.ticketWhatsapp = `Hola, *${this.ticketSelected.nombre}* \n${this.rifa.admin.empresa} \n${this.rifa.name} \n${etiquetaTicket} ${this.numerosMostrar} \n*Valor Total:* $${this.montoMostrar.toFixed(2)} \n*Pagado:* $${this.totalPaid.toFixed(2)} \n*Resta:* $${(this.montoMostrar - this.totalPaid).toFixed(2)} \n*Agencia:* ${this.rifa.loteria} \n*Fecha:* ${new Date(this.rifa.fecha).getDate()}/${new Date(this.rifa.fecha).getMonth() + 1}/${new Date(this.rifa.fecha).getFullYear()} ${hora}:${minutos} ${forma}`;
+  }
+
+
+
+  selectTicket2(ticket: Ticket){
 
     this.loadingTicket = true;
     this.paymentsTicket = [];
     this.totalPaid = 0;
     this.pagosDelTicket = [];
-    
+    this.ticketsCliente = [];
+
     this.ticketsService.loadTicketID(ticket.tid!)
-    .subscribe( ({ticket}) => {          
+    .subscribe( ({ticket, ticketsCliente, pagosCliente}) => {          
       
           this.ticketSelected = ticket;
           this.paymentsTicket = ticket.pagos;
-          
+          this.ticketsCliente = ticketsCliente;
+          this.pagosDelTicket = pagosCliente;
+
           if (this.paymentsTicket.length > 0) {
             for (const paid of this.paymentsTicket) {
               this.totalPaid += paid.monto;
@@ -1445,7 +1572,8 @@ export class RifaComponent implements OnInit {
   ==================================================================== */
   filterRezagados(){
 
-    this.query.pagos = { $size: 0 };
+    this.query.pagos = { $size: 0 }; // PAGOS ANTIGUOS
+    this.query.totalPagado = { $in: [0, null] }; // TOTAL PAGADO 0
     this.loadTickets();
 
   }
@@ -1488,8 +1616,11 @@ export class RifaComponent implements OnInit {
           return;
       }
 
-      // Consulta de rango nativa de MongoDB ($gte = mayor o igual, $lte = menor o igual)
-      this.query.totalPagado = { $gte: min, $lte: max };
+      if (min === 0) {
+          this.query.totalPagado = { $not: { $gte: max } };
+      } else {
+          this.query.totalPagado = { $gte: min, $lt: max };
+      }
 
       this.loadTickets();
   }
@@ -1949,6 +2080,7 @@ export class RifaComponent implements OnInit {
   public totalPendiente: number = 0;
   public totalPendienteCobrar: number = 0;
   public totalPagado: number = 0;
+  public totalDescuento: number = 0;
   loadIngresos(){
 
     this.loadingEgresos = true;
@@ -1958,16 +2090,18 @@ export class RifaComponent implements OnInit {
     this.totalPendiente = 0;
     this.totalPendienteCobrar = 0;
     this.totalPagado = 0;
+    this.totalDescuento = 0;
 
     this.ticketsService.loadIngresosTickets(this.rifa.rifid!)
-        .subscribe( ({apartados, pagados, totalApartado,totalPagado, pendientes}) => {
+        .subscribe( ({apartados, pagados, totalApartado,totalPagado, pendientes, totalDescuento}) => {
 
           this.apartadosIng = apartados;
           this.pagadosIng = pagados;
           this.totalApartado = totalApartado;
           this.totalPagado = totalPagado;
-          this.pendientes = pendientes;          
-          
+          this.pendientes = pendientes;
+          this.totalDescuento = totalDescuento;
+
           for (const tick of pendientes) {
 
             for (const paid of tick.pagos) {
@@ -2212,10 +2346,10 @@ export class RifaComponent implements OnInit {
     if (pago.estado === 'Confirmado' || pago.estado === 'Pagado') {
 
       // this.wmwb = `Hola ${pago.nombre}, hemos confirmado exitosamente la compra de ${ (pago.tickets.length > 1)? 'tus tickets': 'tu ticket' } @number , con el metodo de pago ${pago.metodoname}, referencia ${pago.referencia}, gracias por tu compra`
-      this.wmwb = `Hola ${pago.nombre}, hemos confirmado exitosamente la compra de ${ (pago.tickets.length > 1)? 'tus tickets': 'tu ticket' } @number , con el metodo de pago ${pago.metodoname}, referencia ${pago.referencia}, gracias por tu compra`
+      this.wmwb = `Hola ${pago.nombre}, hemos confirmado exitosamente la compra de ${ (pago.tickets.length > 1)? 'tus stickers': 'tu sticker' } @number , con el metodo de pago ${pago.metodoname}, referencia ${pago.referencia}, gracias por tu compra`
       
     }else{
-      this.wmwb = `Hola ${pago.nombre}, No hemos podido confirmar la compra de ${ (pago.tickets.length > 1)? 'tus tickets': 'tu ticket' } @number, con el metodo de pago ${pago.metodoname}, referencia ${pago.referencia}, porfavor vuelve a enviarnos los datos por este medio`
+      this.wmwb = `Hola ${pago.nombre}, No hemos podido confirmar la compra de ${ (pago.tickets.length > 1)? 'tus stickers': 'tu sticker' } @number, con el metodo de pago ${pago.metodoname}, referencia ${pago.referencia}, porfavor vuelve a enviarnos los datos por este medio`
     }
 
     this.wmwb = this.wmwb.replace(/@number/g, numeros);
@@ -2286,38 +2420,42 @@ export class RifaComponent implements OnInit {
    /** ================================================================
    *   ENVAIR MENSAJE PAGOS WEB
   ==================================================================== */
-  sendWW(){
-    
-
-    this.whatsappService.sendMessage(this.user.uid!, {message: this.wmwb, number: this.wtwb.trim()}, this.user.wp!)
-          .subscribe( ({ok, msg}) => {
-                this.sendM = false;
-  
-                const Toast = Swal.mixin({
-                  toast: true,
-                  position: "top-end",
-                  showConfirmButton: false,
-                  timer: 2000,
-                  timerProgressBar: true,
-                  didOpen: (toast) => {
-                    toast.onmouseenter = Swal.stopTimer;
-                    toast.onmouseleave = Swal.resumeTimer;
-                  }
-                });
-  
-                Toast.fire({
-                  icon: "success",
-                  title: msg
-                });
-                
-              }, (err)=> {
-                console.log(err);
-                Swal.fire('Error', err.error.msg, 'error');            
-                this.sendM = false;
-              }) 
-    
-
+  sendWW() {
+  if (!this.wtwb) {
+    Swal.fire('Error', 'No hay un número de teléfono válido', 'warning');
+    return;
   }
+
+  // 1. Limpiar el número (eliminar espacios, guiones o signos +)
+  const cleanNumber = this.wtwb.replace(/\D/g, '');
+
+  // 2. Codificar el mensaje para formato URL
+  const encodedMessage = encodeURIComponent(this.wmwb || '');
+
+  // 3. Construir el enlace directo de WhatsApp
+  const whatsappUrl = `https://api.whatsapp.com/send?phone=${cleanNumber}&text=${encodedMessage}`;
+
+  // 4. Abrir en una pestaña nueva
+  window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
+
+  // 5. Notificación Toast de confirmación
+  const Toast = Swal.mixin({
+    toast: true,
+    position: 'top-end',
+    showConfirmButton: false,
+    timer: 2000,
+    timerProgressBar: true,
+    didOpen: (toast) => {
+      toast.onmouseenter = Swal.stopTimer;
+      toast.onmouseleave = Swal.resumeTimer;
+    }
+  });
+
+  Toast.fire({
+    icon: 'success',
+    title: 'Redirigiendo a WhatsApp...'
+  });
+}
 
   /** ================================================================
    *   CONFIRMAR PAGOS WEB
@@ -3517,7 +3655,11 @@ export class RifaComponent implements OnInit {
   ==================================================================== */
   @ViewChild('PrintTemplate') PrintTemplateTpl!: TemplateRef<any>;
   printTemplate() {
-    this.printerService.printDiv('PrintTemplateTpl');
+    this.imprimiendo = true;
+    setTimeout(() => {
+      this.printerService.printDiv('PrintTemplateTpl');
+      this.imprimiendo = false
+    }, 500);
   }
 
   /** ================================================================
@@ -3535,20 +3677,6 @@ export class RifaComponent implements OnInit {
     if (localStorage.getItem('typePrinter') === 'ESC') {
       this.printTicketImpresora(content);
     }else{
-      
-      // const lines = this.wrapText(content, 24); // asumiendo 32 caracteres por línea
-      // let y = 10;
-      // const commands = lines.map(line => {
-      //   const cmd = `TEXT 10,${y},"3",0,1,1,"${line}"`;
-      //   y += 30; // espacio entre líneas
-      //   return cmd;
-      // });
-
-      // const labelHeightDots = lines.length * 30;
-      // const labelHeightMM = Math.ceil(labelHeightDots / 8);
-
-      // const fullCommand = `SIZE 58 mm, ${labelHeightMM} mm\nOFFSET 0 \nDENSITY 10 \nSPEED 4 \nDIRECTION 1 \nREFERENCE 0,0\nCLS\n${commands.join('\n')}\nPRINT 1,1\n`;
-      
       // this.printTicketImpresora(fullCommand);  
       const comando = await this.generarComandoTSPL();
       this.printTicketImpresora(comando);  
@@ -3979,6 +4107,7 @@ export class RifaComponent implements OnInit {
   public queryV: any = {
     desde: 0,
     hasta: 50,
+    estado: 'Pagado',
     sort: {fecha: -1}
   };
 
@@ -3989,6 +4118,8 @@ export class RifaComponent implements OnInit {
     
     this.ventasService.loadVentasQuery(this.queryV)
     .subscribe( ({ventas, total}) => {
+          
+
           this.loadingComprasPasarelas = false;
           this.ventas = ventas; 
           this.ventas = ventas.map(v => ({ ...v, showTickets: false }));
@@ -4118,9 +4249,95 @@ export class RifaComponent implements OnInit {
     }
 
     if (venta.guia) {
-      window.open(venta.guia, '_blank');      
-    }   
+      window.open(venta.guia, '_blank');
+      window.open(venta.trackingUrl, '_blank');
+    }else{
+      this.mostrarDetalleEnvio(venta); 
+    }
 
+
+  }
+
+  mostrarDetalleEnvio(venta: any) {
+    const item = venta.item || {};
+    const esDonacion = venta.donar;
+    
+    // HTML estructurado para el modal de SweetAlert2
+    const htmlContent = `
+      <div style="text-align: left; font-size: 0.9rem; color: #e0e0e0;">
+        
+        <!-- DETALLES DEL PRODUCTO / ITEM -->
+        <div style="background: rgba(255, 255, 255, 0.05); border: 1px solid #444; border-radius: 8px; padding: 12px; margin-bottom: 12px;">
+          <div style="color: #f3b111; font-weight: bold; margin-bottom: 8px; font-size: 1rem; border-bottom: 1px solid #444; padding-bottom: 4px;">
+            📦 Detalle del Producto
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
+            <div><strong>Producto:</strong> ${item.name || 'N/A'}</div>
+            <div><strong>Cantidad:</strong> <span class="badge bg-warning text-dark font-monospace">${item.qty || 1} ud(s)</span></div>
+            <div><strong>Talla:</strong> ${item.size || 'N/A'}</div>
+            <div><strong>Color:</strong> ${item.color || 'N/A'}</div>
+            <div><strong>Precio Unit:</strong> $${(item.price || 0).toLocaleString()}</div>
+            <div><strong>Total:</strong> $${(venta.monto || 0).toLocaleString()}</div>
+          </div>
+        </div>
+
+        <!-- DETALLES DEL DESTINATARIO Y ENVÍO -->
+        <div style="background: rgba(255, 255, 255, 0.05); border: 1px solid #444; border-radius: 8px; padding: 12px; margin-bottom: 12px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #444; padding-bottom: 4px; margin-bottom: 8px;">
+            <span style="color: #f3b111; font-weight: bold; font-size: 1rem;">📍 Destino del Envío</span>
+            ${
+              esDonacion 
+              ? '<span style="background: #198754; color: white; padding: 2px 8px; border-radius: 4px; font-size: 0.75rem;">❤️ DONADO</span>'
+              : '<span style="background: #0d6efd; color: white; padding: 2px 8px; border-radius: 4px; font-size: 0.75rem;">🚚 PARA DESPACHO</span>'
+            }
+          </div>
+
+          ${
+            esDonacion 
+            ? '<p style="color: #98c379; margin: 0;">El cliente decidió <strong>donar</strong> este producto. No requiere despacho físico.</p>'
+            : `
+              <div style="line-height: 1.5;">
+                <div><strong>Destinatario:</strong> ${venta.nombre}</div>
+                <div><strong>Cédula / ID:</strong> ${venta.cedula}</div>
+                <div><strong>Teléfono:</strong> +${venta.codigo} ${venta.telefono}</div>
+                <div><strong>Correo:</strong> ${venta.correo}</div>
+                <div style="margin-top: 6px;"><strong>Ubicación:</strong> ${venta.ciudad}, ${venta.departamento} (${venta.pais})</div>
+                <div><strong>Dirección:</strong> ${venta.direccion}</div>
+                <div style="margin-top: 4px;"><strong>Estado Envío:</strong> <span style="color: #f3b111;">${venta.statusEnvio || 'Pendiente'}</span></div>
+              </div>
+            `
+          }
+        </div>
+
+        <!-- GUÍA DE TRANSPORTE SI YA EXISTE -->
+        ${
+          venta.guia 
+          ? `
+            <div style="text-align: center; margin-top: 8px;">
+              <a href="${venta.guia}" target="_blank" rel="noopener noreferrer" 
+                style="background: #f3b111; color: #000; padding: 8px 16px; border-radius: 6px; text-decoration: none; font-weight: bold; display: inline-block;">
+                📄 Ver Guía Skydropx en PDF
+              </a>
+            </div>
+          ` 
+          : ''
+        }
+
+      </div>
+    `;
+
+    Swal.fire({
+      title: `<span style="color: #fff; font-size: 1.2rem;">Información de Compra y Despacho</span>`,
+      html: htmlContent,
+      background: '#1e1e1e',
+      showCloseButton: true,
+      showConfirmButton: true,
+      confirmButtonColor: '#f3b111',
+      confirmButtonText: '<span style="color: #000; font-weight: bold;">Cerrar</span>',
+      customClass: {
+        popup: 'border border-secondary shadow-lg'
+      }
+    });
   }
 
   /** ================================================================
@@ -4171,7 +4388,7 @@ export class RifaComponent implements OnInit {
     // 1. VALIDACIÓN DE CONTEXTO (MÓDULO RIFAS)
     // ==========================================
     // Aquí SÍ tenemos todas las variables disponibles
-    const variablesSoportadasAqui = ['name', 'number', 'proyecto'];
+    const variablesSoportadasAqui = ['name', 'number', 'saldo'];
     const mapeoPlantilla = this.templateSelectedApi.bodyVariablesMapping || [];
     
     const variablesFaltantes = mapeoPlantilla.filter((v: string) => !variablesSoportadasAqui.includes(v));
@@ -4191,6 +4408,9 @@ export class RifaComponent implements OnInit {
     // Usamos un Map para agrupar usando el teléfono limpio como llave (key)
     const ticketsAgrupados = new Map<string, any>();
     // Asumo que iteramos sobre this.tickets (ajusta las propiedades según tu modelo de Mongoose/Angular)
+
+    let saldo = 0;
+
     this.tickets.forEach(ticket => {
 
       if (ticket.disponible) {
@@ -4199,6 +4419,7 @@ export class RifaComponent implements OnInit {
 
       // Limpieza del número de teléfono
       const phone = ticket.telefono.trim().replace(/\s/g, '').replace(/[^\d]/g, '');
+      saldo += (ticket.monto - ticket.totalPagado! || 0)
       
       if (!phone) return; // Si no hay teléfono, lo saltamos
       // Si el teléfono ya existe en el grupo, le agregamos el ticket
@@ -4225,7 +4446,7 @@ export class RifaComponent implements OnInit {
       const parametrosDinamicos = mapeoPlantilla.map((variable: string) => {
         if (variable === 'name') return grupo.nombre;
         if (variable === 'number') return ticketsString; // Aquí inyectamos el string agrupado
-        if (variable === 'proyecto') return this.rifa.name; // El nombre de la rifa actual
+        if (variable === 'saldo') return `${saldo} $`; // Saldo Pendiente
         
         return ''; 
       }); 
@@ -4422,10 +4643,7 @@ export class RifaComponent implements OnInit {
 
   calcularDesdeMonto(): void {
     if (this.nuevoPago.monto && this.nuevoPago.tasa && this.nuevoPago.tasa > 0) {
-      // Monto / Tasa = Dólares
-
-      console.log(this.nuevoPago.monto, this.nuevoPago.tasa);
-      
+      // Monto / Tasa = Dólares      
       this.nuevoPago.equivalencia = Number((this.nuevoPago.monto / this.nuevoPago.tasa).toFixed(2));
     } else {
       this.nuevoPago.equivalencia = null;
@@ -4453,17 +4671,22 @@ export class RifaComponent implements OnInit {
     }
   }
 
+  public btnpaid: boolean = false;
+
   addPaidNew(): void { 
 
+    this.btnpaid = true;
     const deuda = this.ticketSelected.monto! - this.ticketSelected.totalPagado!;
     
     if (this.nuevoPago.equivalencia > (deuda + 0.05)) {
         Swal.fire('Error', `El abono supera la deuda restante de $${deuda.toFixed(2)}`, 'error');
+        this.btnpaid = false;
         return; 
     }
 
     if (this.nuevoPago.descripcion.trim().length === 0) {
         Swal.fire('Atención', 'La descripción o referencia es obligatoria', 'warning');
+        this.btnpaid = false;
         return; 
     }
 
@@ -4491,11 +4714,13 @@ export class RifaComponent implements OnInit {
           const fechaActual = new Date();
           if (fechaIngresada > fechaActual) {
               Swal.fire('Atención', 'La fecha del pago no puede ser mayor a la fecha y hora actual', 'warning');
+              this.btnpaid = false;
               return; // Bloquea la petición
           }
           pagoObject.fecha = fechaIngresada;
       }else {
             Swal.fire('Atención', 'Debes seleccionar la fecha del pago', 'warning');
+            this.btnpaid = false;
             return;
         }
     }
@@ -4511,6 +4736,7 @@ export class RifaComponent implements OnInit {
       this.ticketSelected.estado = resumenTickets[0].estadoActual;
       this.ticketSelected.totalPagado = resumenTickets[0].totalAbonado;
       this.totalPaid = this.ticketSelected.totalPagado!;
+      this.btnpaid = false;
 
       // Reseteamos incluyendo la tasa
       this.nuevoPago = { metodoId: '', descripcion: '', monto: null, tasa: null, equivalencia: null, fecha: null };
@@ -4534,6 +4760,7 @@ export class RifaComponent implements OnInit {
       Swal.fire('Guardado', 'El pago ha sido registrado', 'success');
 
     }, (err) => {
+      this.btnpaid = false;
       Swal.fire('Error', err.error.msg, 'error');
     });
   }
@@ -4611,14 +4838,15 @@ export class RifaComponent implements OnInit {
     
       .subscribe({
         next: ({tickets}) =>{
-          this.ticketsCliente = tickets.filter((t: any) => 
+
+          this.ticketsCliente = tickets.filter((t: Ticket) =>
               t.estado !== 'Pagado' && 
               (t.monto - (t.totalPagado || 0)) > 0
           ).map((t: any) => ({
               ...t,
               deuda: t.monto - (t.totalPagado || 0),
               abonoAplicado: null // Inicializamos el input individual vacío
-          }));
+          }));         
 
           // 2. Calculamos la deuda general real
           this.deudaTotal = this.ticketsCliente.reduce((acc: number, t: any) => acc + t.deuda, 0);

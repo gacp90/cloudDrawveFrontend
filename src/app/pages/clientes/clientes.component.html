@@ -507,6 +507,11 @@ MODAL TEMPLATES API
         </div>
 
         <div *ngIf="templateSelectedApi" class="mt-4">
+
+            <div class="alert" [ngClass]="{'alert-primary': templateSelectedApi.category === 'UTILITY', 'alert-warning': templateSelectedApi.category === 'MARKETING'  }"  role="alert">
+                <h4 class="alert-heading mb-0"> {{ templateSelectedApi.category }} </h4>
+            </div>
+
           <label class="font-weight-bold text-muted small">VISTA PREVIA:</label>
           
           <div class="p-3 rounded bg-light border" style="border-left: 5px solid #25D366 !important;">
