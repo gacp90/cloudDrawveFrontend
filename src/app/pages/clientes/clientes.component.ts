@@ -661,24 +661,70 @@ export class ClientesComponent implements OnInit {
   ]
 
   /** ======================================================================
-   * SEARCH
+   * SEARCH (DEBOUNCE + LIMPIEZA INSTANTÁNEA)
   ====================================================================== */
-  search(busqueda: string){
+  public searchTerm: string = '';
+  private searchTimer: any = null;
+  private lastAppliedSearch: string = '';
 
-    if (busqueda.length < 2 || busqueda.length === 0) {
-      delete this.query['$or'];
-    }else{
-      const regex = { $regex: busqueda, $options: 'i' }; // Construir regex      
+  search(busqueda: string, immediate: boolean = false){
+    this.searchTerm = busqueda || '';
+
+    if (this.searchTimer) {
+      clearTimeout(this.searchTimer);
+      this.searchTimer = null;
+    }
+
+    const execute = () => {
+      const clean = this.searchTerm.trim();
+
+      if (clean.length === 0) {
+        if (this.lastAppliedSearch === '' && !this.query['$or']) {
+          return;
+        }
+        delete this.query['$or'];
+        this.lastAppliedSearch = '';
+        this.query.desde = 0;
+        this.loadClients();
+        return;
+      }
+
+      if (clean.length < 2) {
+        if (this.lastAppliedSearch !== '') {
+          delete this.query['$or'];
+          this.lastAppliedSearch = '';
+          this.query.desde = 0;
+          this.loadClients();
+        }
+        return;
+      }
+
+      if (clean === this.lastAppliedSearch) {
+        return;
+      }
+
+      const escaped = clean.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const regex = { $regex: escaped, $options: 'i' };
       this.query.$or = [
         { telefono: regex },
         { nombre: regex },
         { correo: regex },
         { cedula: regex }
       ];
+      this.lastAppliedSearch = clean;
+      this.query.desde = 0;
+      this.loadClients();
+    };
+
+    if (immediate || this.searchTerm.trim().length === 0) {
+      execute();
+    } else {
+      this.searchTimer = setTimeout(execute, 400);
     }
+  }
 
-    this.loadClients();
-
+  clearSearch(){
+    this.search('', true);
   }
 
   /** ======================================================================

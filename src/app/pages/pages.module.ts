@@ -5,6 +5,8 @@ import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 
 import { SwiperModule } from 'swiper/angular';
 import { QRCodeModule } from 'angularx-qrcode';
+import { NgbModule } from '@ng-bootstrap/ng-bootstrap';
+import { ScrollingModule } from '@angular/cdk/scrolling';
 
 import { PipesModule } from '../pipes/pipes.module';
 
@@ -62,6 +64,8 @@ import { MetodosComponent } from './metodos/metodos.component';
     RouterModule,    
     FormsModule,
     SwiperModule,
+    NgbModule,
+    ScrollingModule,
     ReactiveFormsModule,
     PipesModule,
     QRCodeModule,

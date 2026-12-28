@@ -1,77 +1,33 @@
 <!doctype html>
-<html lang="es">
+<html lang="es" data-bs-theme="dark">
 
 <head>
-    <meta charset="utf-8">
-    <title>Cloud Rifari</title>
-    <base href="/">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta charset="utf-8">
+  <title>Cloud Rifari</title>
+  <base href="/">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
 
-    <!-- Favicon icon -->
-    <link rel="icon" type="image/png" sizes="16x16" href="./assets/images/users/16x16.ico">
-    <!-- Bootstrap Core CSS -->
-    <link href="./assets/plugins/bootstrap/css/bootstrap.css" rel="stylesheet">
-    <link rel="stylesheet" href="./assets/plugins/dropify/dist/css/dropify.min.css">
-    <!-- Custom CSS -->
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('app_theme');
+        var theme = (saved === 'light' || saved === 'dark') ? saved : 'dark';
+        document.documentElement.setAttribute('data-bs-theme', theme);
+        document.documentElement.style.colorScheme = theme;
+      } catch (e) {}
+    })();
+  </script>
 
-    <!-- Footable CSS -->
-    <!-- <link href="./assets/plugins/footable/css/footable.core.css" rel="stylesheet"> -->
-    <!-- <link href="./assets/plugins/bootstrap-select/bootstrap-select.min.css" rel="stylesheet" /> -->
-    <link href="./assets/css/pages/footable-page.css" rel="stylesheet">
-    <link href="./assets/plugins/typeahead.js-master/dist/typehead-min.css" rel="stylesheet">
+  <link rel="icon" type="image/png" sizes="16x16" href="./assets/images/16x16.ico">
 
-    <link href="./assets/css/style.css" rel="stylesheet">
-    <!-- You can change the theme colors from here -->
-    <link href="./assets/css/colors/default-dark.css" id="theme" rel="stylesheet">
-
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 </head>
 
-<body class="fix-header card-no-border fix-sidebar">
-
-    <!-- ============================================================== -->
-    <!-- Preloader - style you can find in spinners.css -->
-    <!-- ============================================================== -->
-    <div class="preloader">
-        <div class="loader">
-            <div class="loader__figure"></div>
-            <p class="loader__label">Cargando...</p>
-        </div>
-    </div>
-
-    <app-root></app-root>
-
-
-    <!-- ============================================================== -->
-    <!-- All Jquery -->
-    <!-- ============================================================== -->
-    <script src="./assets/plugins/jquery/jquery.min.js"></script>
-    <!-- Bootstrap tether Core JavaScript -->
-    <script src="./assets/plugins/bootstrap/js/popper.min.js"></script>
-    <script src="./assets/plugins/bootstrap/js/bootstrap.min.js"></script>
-    <!-- slimscrollbar scrollbar JavaScript -->
-    <script src="./assets/js/perfect-scrollbar.jquery.min.js"></script>
-    <!--Wave Effects -->
-    <script src="./assets/js/waves.js"></script>
-    <!--Menu sidebar -->
-    <script src="./assets/js/sidebarmenu.js"></script>
-    <!--stickey kit -->
-    <script src="./assets/plugins/sticky-kit-master/dist/sticky-kit.min.js"></script>
-    <script src="./assets/plugins/sparkline/jquery.sparkline.min.js"></script>
-    <!--Custom JavaScript -->
-    <script src="./assets/js/custom.js"></script>
-    <script src="./assets/js/chat.js"></script>
-    <!-- FOOTABLE -->
-    <!-- <script src="./assets/plugins/footable/js/footable.all.min.js"></script>
-    <script src="./assets/plugins/bootstrap-select/bootstrap-select.min.js" type="text/javascript"></script>
-    <script src="./assets/js/footable-init.js"></script> -->
-
-    <!-- ============================================================== -->
-    <!-- Style switcher -->
-    <!-- ============================================================== -->
-    <script src="./assets/plugins/styleswitcher/jQuery.style.switcher.js"></script>
-
-
-
+<body>
+  <app-root></app-root>
 </body>
 
 </html>

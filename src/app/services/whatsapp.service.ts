@@ -2,7 +2,7 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 
 import { environment } from '../../environments/environment';
-import { tap } from 'rxjs';
+import { BehaviorSubject, tap } from 'rxjs';
 import { UsersService } from './users.service';
 const wp_url = environment.wp_url;
 
@@ -20,6 +20,8 @@ export class WhatsappService {
   ) { }
 
   public channel: any;
+  private readonly channelSubject = new BehaviorSubject<any>(null);
+  public readonly channel$ = this.channelSubject.asObservable();
   
   /** ================================================================
    *  GENERATE QR
@@ -93,6 +95,7 @@ export class WhatsappService {
       .pipe(
         tap( (resp: any) => {
           this.channel = resp.data;
+          this.channelSubject.next(resp.data);
         })
       )
   }

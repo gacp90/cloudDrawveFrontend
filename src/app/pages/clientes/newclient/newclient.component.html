@@ -1,71 +1,68 @@
-<form class="form-horizontal form-material" autocomplete="off" [formGroup]="createForm" (ngSubmit)="create()">
-    <div class="form-group has-danger">
-        <div class="col-md-12">
-            <input formControlName="nombre" type="text" class="form-control" placeholder="Nombres">
-            <div *ngIf="validate('nombre')" class="form-control-feedback">
-                <small> El nombre es obligatorio </small>
-            </div>
-        </div>
+<form autocomplete="off" [formGroup]="createForm" (ngSubmit)="create()" novalidate>
+  <div class="mb-3">
+    <label class="form-label">Nombres *</label>
+    <input formControlName="nombre" type="text" class="form-control" [class.is-invalid]="validate('nombre')" placeholder="Nombre completo">
+    <div *ngIf="validate('nombre')" class="invalid-feedback d-block">El nombre es obligatorio.</div>
+  </div>
+
+  <div class="row g-3 mb-3">
+    <div class="col-sm-5">
+      <label class="form-label">Código de país *</label>
+      <select
+        #cs
+        formControlName="codigo"
+        class="form-select"
+        [ngClass]="{'is-invalid': cs.value === '' && formSubmit, 'is-valid': cs.value !== '' && formSubmit }">
+        <option value="">Seleccionar código</option>
+        <option *ngFor="let pais of paises" [value]="pais.phoneCode">
+          {{ pais.nameES }} (+{{ pais.phoneCode }})
+        </option>
+      </select>
+      <div id="codigo" *ngIf="cs.value === '' && formSubmit" class="invalid-feedback d-block">Este campo es obligatorio.</div>
     </div>
-    <div class="form-group has-danger">
-        <div class="col-md-12">
-            <label class="control-label">Codigo</label>
-            <select #cs formControlName="codigo" class="form-control custom-select" [ngClass]="{'is-invalid': cs.value === '' && formSubmit, 'is-valid': cs.value !== '' && formSubmit }">
-                <option value="">Seleccionar Codigo</option>
-                <option *ngFor="let pais of paises" [value]="pais.phoneCode">
-                    {{ pais.nameES }} (+{{ pais.phoneCode }})
-                </option>
-            </select>
-            <small id="codigo" *ngIf="cs.value === '' && formSubmit" class="text-danger">Este campo es obligatorio</small>
-        </div>
+
+    <div class="col-sm-7">
+      <label class="form-label">Teléfono *</label>
+      <input formControlName="telefono" type="tel" class="form-control tabular-nums" [class.is-invalid]="validate('telefono')" placeholder="4240000000">
+      <div class="form-text text-secondary">Sin guiones ni espacios (ej: 4240000000).</div>
+      <div *ngIf="validate('telefono')" class="invalid-feedback d-block">El teléfono es obligatorio.</div>
     </div>
-    <div class="form-group has-danger">
-        <div class="col-md-12">
-            <input formControlName="telefono" type="text" class="form-control" placeholder="telefono">
-            <small>Ejemplo sin guiones ni espacios 424000000</small>
-            <div *ngIf="validate('telefono')" class="form-control-feedback">
-                <small> El telefono es obligatorio </small>
-            </div>
-        </div>
+  </div>
+
+  <div class="row g-3 mb-3">
+    <div class="col-sm-6">
+      <label class="form-label">Cédula *</label>
+      <input formControlName="cedula" type="text" class="form-control tabular-nums" [class.is-invalid]="validate('cedula')" placeholder="Número de cédula">
+      <div *ngIf="validate('cedula')" class="invalid-feedback d-block">La cédula es obligatoria.</div>
     </div>
-    <div class="form-group has-danger">
-        <div class="col-md-12">
-            <input formControlName="cedula" type="text" class="form-control" placeholder="cedula">
-            <div *ngIf="validate('cedula')" class="form-control-feedback">
-                <small> El cedula es obligatorio </small>
-            </div>
-        </div>
+
+    <div class="col-sm-6">
+      <label class="form-label">Correo *</label>
+      <input formControlName="correo" type="email" class="form-control" [class.is-invalid]="validate('correo')" placeholder="correo@ejemplo.com">
+      <div *ngIf="validate('correo')" class="invalid-feedback d-block">El correo es obligatorio.</div>
     </div>
-    <div class="form-group has-danger">
-        <div class="col-md-12">
-            <input formControlName="direccion" type="text" class="form-control" placeholder="direccion">
-            <div *ngIf="validate('direccion')" class="form-control-feedback">
-                <small> El direccion es obligatorio </small>
-            </div>
-        </div>
+  </div>
+
+  <div class="mb-3">
+    <label class="form-label">Dirección *</label>
+    <input formControlName="direccion" type="text" class="form-control" [class.is-invalid]="validate('direccion')" placeholder="Dirección del cliente">
+    <div *ngIf="validate('direccion')" class="invalid-feedback d-block">La dirección es obligatoria.</div>
+  </div>
+
+  <div class="mb-4">
+    <label class="form-label">Ruta *</label>
+    <select formControlName="ruta" class="form-select">
+      <option value="">Seleccionar ruta</option>
+      <option *ngFor="let ruta of rutas" [value]="ruta.ruid">{{ ruta.name }}</option>
+    </select>
+    <div class="form-text text-secondary">
+      La ruta es obligatoria
+      <a *ngIf="rutas.length === 0" routerLink="/dashboard/rutas" data-bs-dismiss="modal" class="ms-1">ir a rutas</a>
     </div>
-    <div class="form-group has-danger">
-        <div class="col-md-12">
-            <input formControlName="correo" type="text" class="form-control" placeholder="correo">
-            <div *ngIf="validate('correo')" class="form-control-feedback">
-                <small> El correo es obligatorio </small>
-            </div>
-        </div>
-    </div>
-    <div class="form-group has-danger">
-        <div class="col-md-12">
-            <label class="control-label">Ruta</label>
-            <select formControlName="ruta" class="form-control custom-select">
-                <option value="">Seleccionar ruta</option>
-                <option *ngFor="let ruta of rutas" [value]="ruta.ruid">
-                    {{ ruta.name }}
-                </option>
-            </select>
-            <small class="text-muted">La ruta es obligatoria <a *ngIf="rutas.length === 0" routerLink="/dashboard/rutas" data-dismiss="modal">ir a rutas</a></small>
-        </div>
-    </div>
-    <button [disabled]="formSubmit" type="submit" class="btn btn-info waves-effect btn-block">
-        <span *ngIf="!formSubmit">Crear</span>
-        <span *ngIf="formSubmit">Creando...</span>
-    </button>
+  </div>
+
+  <button [disabled]="formSubmit" type="submit" class="btn btn-primary w-100">
+    <span *ngIf="!formSubmit">Crear cliente</span>
+    <span *ngIf="formSubmit"><span class="spinner-border spinner-border-sm me-2"></span>Creando...</span>
+  </button>
 </form>

@@ -1,99 +1,147 @@
-<div class="row">
-    <div class="col-12">
-        <div class="card">
-            <div class="card-body">
-                <h4 class="card-title">Lista de rutas</h4>
+<div class="app-table-card">
 
-                <div class="d-flex justify-content-between flex-wrap mt-1">
+    <!-- Cabecera -->
+    <div class="app-table-header">
+        <div>
+            <h4 class="app-table-title">
+                <i class="bi bi-signpost-split text-primary"></i>
+                <span>Lista de Rutas</span>
+                <span class="app-badge app-badge-neutral tabular-nums ms-1">{{ total }}</span>
+            </h4>
+            <p class="app-table-subtitle">Zonas y rutas de cobro asignadas a clientes y vendedores</p>
+        </div>
 
-                    <div class="my-2">
+        <button
+            type="button"
+            class="btn btn-primary d-inline-flex align-items-center gap-2"
+            data-bs-toggle="modal"
+            data-bs-target="#createRuta">
+            <i class="bi bi-plus-lg"></i>
+            <span>Crear Ruta</span>
+        </button>
+    </div>
 
-                        <label for="mostrar" class="me-2">Mostrar: </label>
-                        <select name="" id="" [value]="query.hasta" #mostrar (change)="limiteChange(mostrar.value)">
-                            <option value="10">10</option>
-                            <option value="25">25</option>
-                            <option value="50">50</option>
-                            <option value="100">100</option>
-                            <option value="250">250</option>
-                            <option value="500">500</option>
-                        </select>
-
-                    </div>
-
-                    <div>
-                        <button type="button" class="btn btn-primary" data-toggle="modal" data-target="#createRuta">
-                            Crear Ruta
-                        </button>
-
-                    </div>
-
-                </div>
-
-                <div class="table-responsive">
-                    <table id="demo-foo-addrow" class="table m-t-30 table-hover no-wrap contact-list" data-page-size="10">
-                        <thead>
-                            <tr>
-                                <th>Ruta</th>
-                                <th>Status</th>
-                                <th></th>
-                            </tr>
-                        </thead>
-                        <tbody>
-
-                            <tr *ngIf="rutas.length === 0">
-                                <td colspan="6"> No existen registros de rutas... </td>
-                            </tr>
-
-                            <tr *ngFor="let ruta of rutas">
-                                <td [style.color]="ruta.color ? ruta.color  : '#2d2d2d'"> {{ ruta.name }} </td>
-                                <td>
-                                    <button (click)="desactiveRuta(ruta)" *ngIf="ruta.status" type="button" class="btn btn-sm btn-success">Activa</button>
-                                    <button (click)="desactiveRuta(ruta)" *ngIf="ruta.status === false" type="button" class="btn btn-sm btn-danger">Desactiva</button>
-                                </td>
-                                <td>                                    
-                                    <button type="button" (click)="setForm(ruta)" class="btn btn-sm btn-icon btn-pure btn-outline delete-row-btn" data-toggle="modal" data-target="#updateRuta">
-                                        <i class="ti ti-pencil" aria-hidden="true"></i>
-                                    </button>
-                                </td>
-                            </tr>
-                        </tbody>
-                        <tfoot>
-                            <tr>
-
-                                <td colspan="8">
-
-                                    <div class="btn-group" role="group" aria-label="First group">
-                                        <button [disabled]="query.desde === 0" (click)="cambiarPagina(query.hasta * -1)" type="button" class="btn btn-dark text-white">Atras</button>
-                                        <button [disabled]="( query.desde + query.hasta ) >= total" (click)="cambiarPagina(query.hasta)" type="button" class="btn btn-dark text-white">Siguiente</button>
-                                    </div>
-
-                                </td>
-                            </tr>
-                        </tfoot>
-                    </table>
-                </div>
+    <!-- Barra de filtros -->
+    <div class="app-filter-bar">
+        <div class="row g-2 align-items-end">
+            <div class="col-12 col-sm-auto">
+                <label for="mostrarRutas" class="form-label mb-1">Mostrar</label>
+                <select
+                    class="form-select form-select-sm"
+                    name="mostrarRutas"
+                    id="mostrarRutas"
+                    [value]="query.hasta"
+                    #mostrar
+                    (change)="limiteChange(mostrar.value)">
+                    <option value="10">10 registros</option>
+                    <option value="25">25 registros</option>
+                    <option value="50">50 registros</option>
+                    <option value="100">100 registros</option>
+                    <option value="250">250 registros</option>
+                    <option value="500">500 registros</option>
+                </select>
             </div>
         </div>
     </div>
+
+    <!-- Tabla -->
+    <div class="table-responsive">
+        <table id="demo-foo-addrow" class="table app-data-table align-middle" data-page-size="10">
+            <thead>
+                <tr>
+                    <th class="ps-4">Ruta</th>
+                    <th class="text-center">Estado</th>
+                    <th class="text-end pe-4">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr *ngIf="rutas.length === 0">
+                    <td colspan="3" class="p-0">
+                        <div class="app-empty-state">
+                            <i class="bi bi-signpost-split"></i>
+                            <h6 class="mb-1">No existen registros de rutas</h6>
+                            <p class="small mb-0">Crea una ruta para organizar a tus clientes y cobradores.</p>
+                        </div>
+                    </td>
+                </tr>
+
+                <tr *ngFor="let ruta of rutas">
+                    <td class="ps-4">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="app-color-dot" [style.background-color]="ruta.color || '#3b82f6'"></span>
+                            <span class="app-cell-primary">{{ ruta.name }}</span>
+                        </div>
+                    </td>
+                    <td class="text-center">
+                        <button
+                            (click)="desactiveRuta(ruta)"
+                            type="button"
+                            class="app-badge app-status-toggle"
+                            [ngClass]="ruta.status ? 'app-badge-success' : 'app-badge-danger'"
+                            title="Cambiar estado">
+                            <span class="app-badge-dot"></span>
+                            <span>{{ ruta.status ? 'Activa' : 'Inactiva' }}</span>
+                        </button>
+                    </td>
+                    <td class="text-end pe-4">
+                        <button
+                            type="button"
+                            (click)="setForm(ruta)"
+                            class="app-row-action is-primary"
+                            data-bs-toggle="modal"
+                            data-bs-target="#updateRuta"
+                            title="Editar ruta"
+                            aria-label="Editar ruta">
+                            <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                        </button>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Pie de paginación -->
+    <div class="app-table-footer">
+        <span class="tabular-nums">Mostrando <strong>{{ rutas.length }}</strong> de <strong>{{ total }}</strong> rutas</span>
+        <div class="d-flex align-items-center gap-2">
+            <button
+                [disabled]="query.desde === 0"
+                (click)="cambiarPagina(query.hasta * -1)"
+                type="button"
+                class="btn btn-sm btn-default d-inline-flex align-items-center gap-1">
+                <i class="bi bi-chevron-left"></i>
+                <span>Anterior</span>
+            </button>
+            <button
+                [disabled]="(query.desde + query.hasta) >= total"
+                (click)="cambiarPagina(query.hasta)"
+                type="button"
+                class="btn btn-sm btn-default d-inline-flex align-items-center gap-1">
+                <span>Siguiente</span>
+                <i class="bi bi-chevron-right"></i>
+            </button>
+        </div>
+    </div>
+
 </div>
 
 <!-- ========================================================= 
 MODAL AGREGAR RUTAS
 ======================================================== -->
-<div id="createRuta" class="modal fade in" tabindex="-1" role="dialog" aria-labelledby="createRuta" aria-hidden="true" #modalNewUser>
+<div id="createRuta" class="modal fade" tabindex="-1" aria-labelledby="createRutaLabel" aria-hidden="true" #modalNewUser>
     <div class="modal-dialog">
         <div class="modal-content">
             <div class="modal-header">
-                <button type="button" class="close" data-dismiss="modal" aria-hidden="true">×</button>
-                <h4 class="modal-title" id="createRuta">Nueva Ruta</h4>
+                <h4 class="modal-title" id="createRutaLabel">Nueva Ruta</h4>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body">
 
-                <form class="form-horizontal form-material" autocomplete="off" [formGroup]="newRutaForm" (ngSubmit)="create()">
+                <form class="" autocomplete="off" [formGroup]="newRutaForm" (ngSubmit)="create()">
 
                     <div class="form-group has-danger">
 
-                        <div class="col-md-12 m-b-20">
+                        <div class="col-md-12 mb-3">
                             <input formControlName="name" type="text" class="form-control" placeholder="Nombre de la ruta">
                             <div *ngIf="validate('name')" class="form-control-feedback">
                                 <small> El nombre es obligatorio </small>
@@ -103,18 +151,18 @@ MODAL AGREGAR RUTAS
                     </div>
 
                     <div class="form-group">
-                        <div class="col-md-12 m-b-20">
+                        <div class="col-md-12 mb-3">
                             <label for="example-color-input" class="">Color del texto</label>
                             <input formControlName="color" class="form-control" type="color" id="example-color-input">
                         </div>
                     </div>
 
-                    <button type="submit" class="btn btn-info waves-effect btn-block">Crear</button>
+                    <button type="submit" class="btn btn-info w-100">Crear</button>
                 </form>
 
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-default waves-effect" data-dismiss="modal">Cerrar</button>
+                <button type="button" class="btn btn-default" data-bs-dismiss="modal">Cerrar</button>
             </div>
         </div>
         <!-- /.modal-content -->
@@ -125,20 +173,20 @@ MODAL AGREGAR RUTAS
 <!-- ========================================================= 
 MODAL ACTUALIAR RUTAS
 ======================================================== -->
-<div id="updateRuta" class="modal fade in" tabindex="-1" role="dialog" aria-labelledby="updateRuta" aria-hidden="true" #modalNewUser>
+<div id="updateRuta" class="modal fade" tabindex="-1" aria-labelledby="updateRutaLabel" aria-hidden="true" #modalNewUser>
     <div class="modal-dialog">
         <div class="modal-content">
             <div class="modal-header">
-                <button type="button" class="close" data-dismiss="modal" aria-hidden="true">×</button>
-                <h4 class="modal-title" id="updateRuta">Actualizar Ruta</h4>
+                <h4 class="modal-title" id="updateRutaLabel">Actualizar Ruta</h4>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body">
 
-                <form class="form-horizontal form-material" autocomplete="off" [formGroup]="updateForm" (ngSubmit)="update()">
+                <form class="" autocomplete="off" [formGroup]="updateForm" (ngSubmit)="update()">
 
                     <div class="form-group has-danger">
 
-                        <div class="col-md-12 m-b-20">
+                        <div class="col-md-12 mb-3">
                             <input formControlName="name" type="text" class="form-control" placeholder="Nombre de la ruta">
                             <div *ngIf="validate('name')" class="form-control-feedback">
                                 <small> El nombre es obligatorio </small>
@@ -148,18 +196,18 @@ MODAL ACTUALIAR RUTAS
                     </div>
 
                     <div class="form-group">
-                        <div class="col-md-12 m-b-20">
+                        <div class="col-md-12 mb-3">
                             <label for="example-color-input" class="">Color del texto</label>
                             <input formControlName="color" class="form-control" type="color" id="example-color-input">
                         </div>
                     </div>
 
-                    <button type="submit" class="btn btn-info waves-effect btn-block">Actualizar</button>
+                    <button type="submit" class="btn btn-info w-100">Actualizar</button>
                 </form>
 
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-default waves-effect" data-dismiss="modal">Cerrar</button>
+                <button type="button" class="btn btn-default" data-bs-dismiss="modal">Cerrar</button>
             </div>
         </div>
         <!-- /.modal-content -->

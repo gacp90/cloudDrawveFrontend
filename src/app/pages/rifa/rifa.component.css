@@ -128,3 +128,603 @@ MODAL VENTAS
     font-size: 0.85rem;
     font-weight: bold;
 }
+
+/* ===================================================
+   TARJETAS KPI DE TICKETS (TOTAL / DISP / APART / PAG)
+   =================================================== */
+.kpi-ticket-card {
+    --kpi-accent: var(--app-accent);
+    --kpi-soft: var(--app-accent-soft);
+
+    width: 100%;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 1rem 1.125rem;
+    border-radius: var(--app-radius-lg);
+    background-color: var(--app-bg-elevated);
+    border: 1px solid var(--app-border);
+    color: var(--app-text-primary);
+    cursor: pointer;
+    touch-action: manipulation;
+    user-select: none;
+    position: relative;
+    transition:
+        background-color 0.16s ease,
+        border-color 0.16s ease,
+        transform 0.14s ease,
+        box-shadow 0.16s ease;
+}
+
+.kpi-ticket-card:hover {
+    background-color: var(--app-bg-hover);
+    border-color: var(--app-border-strong);
+    transform: translateY(-1px);
+}
+
+.kpi-ticket-card:active {
+    transform: scale(0.985);
+}
+
+.kpi-ticket-card:focus-visible {
+    outline: 2px solid var(--kpi-accent);
+    outline-offset: 2px;
+}
+
+.kpi-ticket-card.is-active {
+    border-color: var(--kpi-accent);
+    background-color: var(--kpi-soft);
+    box-shadow: 0 0 0 1px var(--kpi-accent) inset;
+}
+
+.kpi-total {
+    --kpi-accent: #3b82f6;
+    --kpi-soft: rgba(59, 130, 246, 0.12);
+}
+
+.kpi-disponible {
+    --kpi-accent: #10b981;
+    --kpi-soft: rgba(16, 185, 129, 0.12);
+}
+
+.kpi-apartado {
+    --kpi-accent: #f59e0b;
+    --kpi-soft: rgba(245, 158, 11, 0.12);
+}
+
+.kpi-pagado {
+    --kpi-accent: #ef4444;
+    --kpi-soft: rgba(239, 68, 68, 0.12);
+}
+
+.kpi-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.kpi-label {
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--app-text-secondary);
+    letter-spacing: 0.01em;
+}
+
+.kpi-icon {
+    width: 2rem;
+    height: 2rem;
+    border-radius: var(--app-radius-sm);
+    background-color: var(--kpi-soft);
+    color: var(--kpi-accent);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.95rem;
+    flex-shrink: 0;
+}
+
+.kpi-value {
+    font-size: clamp(1.35rem, 2.2vw, 1.85rem);
+    font-weight: 700;
+    line-height: 1.15;
+    color: var(--app-text-primary);
+    letter-spacing: -0.02em;
+}
+
+.kpi-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-height: 1rem;
+}
+
+.kpi-hint {
+    font-size: 0.75rem;
+    color: var(--app-text-muted);
+}
+
+.kpi-active-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background-color: var(--kpi-accent);
+    flex-shrink: 0;
+}
+
+/* ===================================================
+   BOTTOM TOAST SUTIL DE CARGA (NO BLOQUEANTE)
+   =================================================== */
+.tickets-loading-toast {
+    position: fixed;
+    left: 50%;
+    bottom: max(1.25rem, env(safe-area-inset-bottom));
+    z-index: 1035;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.5rem 0.95rem;
+    border-radius: 999px;
+    background-color: var(--app-bg-elevated);
+    border: 1px solid var(--app-border-strong);
+    color: var(--app-text-primary);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    box-shadow: var(--app-shadow-md);
+    backdrop-filter: blur(10px);
+    pointer-events: none;
+    white-space: nowrap;
+    opacity: 0;
+    transform: translate(-50%, 10px);
+    transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.tickets-loading-toast.is-visible {
+    opacity: 1;
+    transform: translate(-50%, 0);
+}
+
+@media (max-width: 575.98px) {
+    .kpi-ticket-card {
+        padding: 0.85rem 0.9rem;
+        gap: 0.35rem;
+    }
+
+    .kpi-icon {
+        width: 1.75rem;
+        height: 1.75rem;
+        font-size: 0.85rem;
+    }
+}
+
+/* ===================================================
+   PORTADA E INFORMACIÓN PRINCIPAL DE LA RIFA
+   =================================================== */
+.rifa-cover-frame {
+    width: 195px;
+    max-width: 100%;
+    border-radius: var(--app-radius-lg);
+    overflow: hidden;
+    background-color: var(--app-bg-elevated);
+    border: 1px solid var(--app-border);
+    box-shadow: var(--app-shadow-sm);
+    aspect-ratio: 9 / 16;
+}
+
+@media (max-width: 767.98px) {
+    .rifa-cover-frame {
+        width: 210px;
+    }
+}
+
+.rifa-cover-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.rifa-status-badge {
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 0.35rem 0.65rem;
+}
+
+.rifa-status-badge.is-activa {
+    background-color: rgba(16, 185, 129, 0.14);
+    color: #10b981;
+}
+
+.rifa-status-badge.is-pendiente {
+    background-color: rgba(245, 158, 11, 0.16);
+    color: #f59e0b;
+}
+
+.rifa-status-badge.is-cerrada {
+    background-color: rgba(239, 68, 68, 0.14);
+    color: #ef4444;
+}
+
+.rifa-description {
+    line-height: 1.55;
+    white-space: pre-line;
+}
+
+.rifa-meta-tile {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    padding: 0.7rem 0.85rem;
+    border-radius: var(--app-radius-md);
+    background-color: var(--app-bg-elevated);
+    border: 1px solid var(--app-border);
+    height: 100%;
+}
+
+.rifa-meta-label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--app-text-muted);
+}
+
+.rifa-meta-value {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--app-text-primary);
+}
+
+.rifa-link-bar {
+    padding: 0.6rem 0.85rem;
+    border-radius: var(--app-radius-md);
+    background-color: var(--app-bg-elevated);
+    border: 1px solid var(--app-border);
+}
+
+.rifa-link-text {
+    color: var(--bs-link-color);
+}
+
+/* ===================================================
+   SWITCHES MODERNOS (BOOTSTRAP 5)
+   =================================================== */
+.rifa-switch-inline .form-check-input {
+    width: 2.5rem;
+    height: 1.3rem;
+}
+
+.rifa-switch-panel {
+    border: 1px solid var(--app-border);
+    border-radius: var(--app-radius-md);
+    background-color: var(--app-bg-elevated);
+    overflow: hidden;
+}
+
+.rifa-switch-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.75rem 0.95rem;
+    border-bottom: 1px solid var(--app-border);
+}
+
+.rifa-switch-panel > div:last-child .rifa-switch-row:last-child,
+.rifa-switch-panel > .rifa-switch-row:last-child {
+    border-bottom: 0;
+}
+
+.rifa-switch-title {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--app-text-primary);
+    display: block;
+}
+
+.rifa-switch-desc {
+    font-size: 0.75rem;
+    color: var(--app-text-muted);
+    line-height: 1.35;
+}
+
+.rifa-switch-row .form-check-input {
+    width: 2.5rem;
+    height: 1.3rem;
+    margin-top: 0;
+}
+
+/* ===================================================
+   TICKET DIGITAL SIEMPRE EN MODO CLARO (INDEPENDIENTE DEL TEMA)
+   =================================================== */
+.digital-ticket-wrapper {
+    border-radius: var(--app-radius-md);
+    overflow: hidden;
+    background-color: #ffffff !important;
+    color: #000000 !important;
+}
+
+.digital-ticket-card {
+    --bs-body-bg: #ffffff;
+    --bs-body-color: #000000;
+    --bs-card-bg: #ffffff;
+    --bs-card-color: #000000;
+    --bs-list-group-bg: #ffffff;
+    --bs-list-group-color: #000000;
+    --bs-list-group-border-color: #000000;
+    background-color: #ffffff !important;
+    color: #000000 !important;
+    border: 1px solid #e5e7eb !important;
+    box-shadow: none !important;
+}
+
+.digital-ticket-card .card-body {
+    background-color: #ffffff !important;
+    color: #000000 !important;
+}
+
+.digital-ticket-card .list-group,
+.digital-ticket-card .list-group-item {
+    background-color: #ffffff !important;
+    color: #000000 !important;
+}
+
+/* ===================================================
+   GRILLA VIRTUALIZADA DE TICKETS (CDK VIRTUAL SCROLL)
+   =================================================== */
+.tickets-virtual-viewport {
+    width: 100%;
+    border-radius: var(--app-radius-md);
+    border: 1px solid var(--app-border);
+    background-color: var(--app-bg-canvas);
+    padding: 0.4rem;
+    overflow-x: hidden;
+}
+
+.tickets-virtual-row {
+    display: grid;
+    gap: 0.45rem;
+    padding-bottom: 0.45rem;
+    box-sizing: border-box;
+}
+
+.ticket-cell {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    border: 0;
+    border-radius: var(--app-radius-md);
+    padding: 0.35rem 0.3rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.1rem;
+    cursor: pointer;
+    touch-action: manipulation;
+    user-select: none;
+    overflow: hidden;
+    transition: transform 0.12s ease, filter 0.14s ease, box-shadow 0.14s ease;
+}
+
+.ticket-cell:hover:not(:disabled) {
+    filter: brightness(1.06);
+    transform: translateY(-1px);
+}
+
+.ticket-cell:active:not(:disabled) {
+    transform: scale(0.97);
+}
+
+.ticket-cell:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.ticket-cell.is-selected {
+    box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px var(--app-accent);
+}
+
+/* Colores de estado conservados (Verde / Amarillo / Rojo) con texto blanco */
+.ticket-disponible {
+    background-color: #16a34a;
+    color: #ffffff;
+}
+
+.ticket-apartado {
+    background-color: #f59e0b;
+    color: #ffffff;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.22);
+}
+
+.ticket-pagado {
+    background-color: #dc2626;
+    color: #ffffff;
+}
+
+.ticket-number {
+    font-size: 1.45rem;
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -0.015em;
+}
+
+.ticket-number.is-long {
+    font-size: 1.15rem;
+}
+
+.ticket-holder {
+    width: 100%;
+    max-width: 100%;
+    font-size: 0.72rem;
+    font-weight: 500;
+    line-height: 1.2;
+    opacity: 0.92;
+    text-align: center;
+    padding-inline: 0.15rem;
+}
+
+.ticket-unpaid-badge {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background-color: #dc2626;
+    color: #ffffff;
+    font-size: 0.7rem;
+    font-weight: 700;
+    line-height: 16px;
+    text-align: center;
+}
+
+.ticket-selected-badge {
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    width: 18px;
+    height: 18px;
+    border-radius: 999px;
+    background-color: var(--app-accent);
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.7rem;
+}
+
+@media (max-width: 575.98px) {
+    .tickets-virtual-viewport {
+        padding: 0.3rem;
+    }
+
+    .tickets-virtual-row {
+        gap: 0.35rem;
+        padding-bottom: 0.35rem;
+    }
+
+    .ticket-cell {
+        border-radius: 0.5rem;
+        padding: 0.25rem 0.2rem;
+    }
+
+    .ticket-number {
+        font-size: 1.3rem;
+    }
+
+    .ticket-number.is-long {
+        font-size: 1.05rem;
+    }
+
+    .ticket-holder {
+        font-size: 0.68rem;
+    }
+}
+
+/* ===================================================
+   LISTA DE CLIENTES EN MODAL PAGO MÚLTIPLE
+   =================================================== */
+.multi-client-list {
+    border: 1px solid var(--app-border-strong);
+    border-radius: var(--app-radius-md);
+    background-color: var(--app-bg-elevated);
+    overflow: hidden;
+}
+
+.multi-client-list-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.5rem 0.85rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--app-text-secondary);
+    border-bottom: 1px solid var(--app-border);
+    background-color: rgba(255, 255, 255, 0.02);
+}
+
+.multi-client-items {
+    max-height: 290px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+}
+
+.multi-client-item {
+    width: 100%;
+    text-align: left;
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid var(--app-border);
+    padding: 0.75rem 0.85rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    color: var(--app-text-primary);
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background-color 0.14s ease;
+}
+
+.multi-client-item:last-child {
+    border-bottom: 0;
+}
+
+.multi-client-item:hover,
+.multi-client-item:focus-visible {
+    background-color: var(--app-bg-hover);
+    outline: none;
+}
+
+.multi-client-avatar {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background-color: var(--app-accent-soft);
+    color: var(--app-accent);
+    font-weight: 700;
+    font-size: 0.95rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.multi-client-name {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--app-text-primary);
+}
+
+.multi-client-route {
+    font-size: 0.7rem;
+    font-weight: 500;
+    background-color: rgba(16, 185, 129, 0.14);
+    color: #10b981;
+    padding: 0.25rem 0.55rem;
+}
+
+.multi-client-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.9rem;
+    font-size: 0.78rem;
+    color: var(--app-text-secondary);
+}
+
+.multi-client-address {
+    max-width: 100%;
+}
+
+.multi-client-empty {
+    text-align: center;
+    padding: 1.5rem 1rem;
+    border: 1px dashed var(--app-border-strong);
+    border-radius: var(--app-radius-md);
+    background-color: var(--app-bg-elevated);
+}

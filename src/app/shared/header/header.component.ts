@@ -1,7 +1,8 @@
-import { Component, OnInit } from '@angular/core';
-import { UsersService } from 'src/app/services/users.service';
-import { FormBuilder, Validators } from '@angular/forms';
+import { Component, DestroyRef, EventEmitter, Input, OnInit, Output, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { User } from 'src/app/models/users.model';
+import { ThemeService } from 'src/app/services/theme.service';
+import { UsersService } from 'src/app/services/users.service';
 import { WhatsappService } from 'src/app/services/whatsapp.service';
 
 @Component({
@@ -9,46 +10,49 @@ import { WhatsappService } from 'src/app/services/whatsapp.service';
   templateUrl: './header.component.html',
   styleUrls: ['./header.component.css']
 })
-export class HeaderComponent {
+export class HeaderComponent implements OnInit {
 
-  public user!: User;
+  private readonly destroyRef = inject(DestroyRef);
+
+  @Input() sidebarCollapsed = false;
+  @Output() toggleSidebar = new EventEmitter<void>();
+  @Output() toggleMobileSidebar = new EventEmitter<void>();
+
+  public user?: User;
   public channelHealth: any;
 
-  constructor(  private usersService: UsersService,
-                private whatssappService: WhatsappService
-  ){
-                  // CARGAR USER
-                  this.user = usersService.user;
-                  
-                                    
-                }
-
-  ngOnInit(): void { 
-
-    if (this.user.internalApiKey) {
-      setTimeout( ()=> {
-        this.channelHealth = this.whatssappService.channel;
-      }, 1000)
-      
-    }
-    
+  constructor(
+    private usersService: UsersService,
+    private whatssappService: WhatsappService,
+    public themeService: ThemeService
+  ) {
+    this.user = usersService.user;
   }
 
-  /** ==============================================================================
-   * LOGOUT
-  ================================================================================*/
+  ngOnInit(): void {
+    this.whatssappService.channel$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((channel) => {
+        if (channel) {
+          this.channelHealth = channel;
+        }
+      });
 
-  logout(){
+    if (this.whatssappService.channel) {
+      this.channelHealth = this.whatssappService.channel;
+    } else if (this.user?.internalApiKey) {
+      this.whatssappService.healt(this.user.internalApiKey).subscribe({
+        error: () => {}
+      });
+    }
+  }
+
+  toggleTheme(): void {
+    this.themeService.toggleTheme();
+  }
+
+  logout(): void {
     this.usersService.logout();
   }
-
-   /** ================================================================
-   *   TOTALIZAR METODOS DE PAGO
-  ==================================================================== */
-  sanitizeText(text: string) {
-    // return text.replace(/\n/g, '<br>');
-    ''
-  }
-  
 
 }

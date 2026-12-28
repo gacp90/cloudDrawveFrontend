@@ -1,232 +1,275 @@
-<div class="row">
-    <div class="col-12">
-        
-        <!-- ENCABEZADO Y FILTROS LIMPÍOS (Sin tarjeta pesada de fondo) -->
-        <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
-            <h3 class="fw-bold mb-0 text-dark" style="letter-spacing: -0.5px;">Mis Rifas</h3>
-            
-            <div class="d-flex gap-3 align-items-center">
-                <select class="form-control form-control-sm border-0 shadow-sm rounded-pill px-3" #estado (change)="changeEstado(estado.value)" style="width: auto; background-color: #f8f9fa;">
-                    <option value="Abierta" selected>Abiertas</option>
-                    <option value="Cerrada">Cerradas</option>
-                </select>
-                
-                <select class="form-control form-control-sm border-0 shadow-sm rounded-pill px-3" [value]="query.hasta" #mostrar (change)="limiteChange(mostrar.value)" style="width: auto; background-color: #f8f9fa;">
-                    <option value="10">10</option>
-                    <option value="25">25</option>
-                    <option value="50">50</option>
-                    <option value="100">100</option>
-                </select>
+<div class="d-flex flex-column gap-4">
 
-                <button *ngIf="user.role === 'ADMIN'" type="button" class="btn btn-primary rounded-pill px-4 shadow-sm" data-toggle="modal" data-target="#createRifa">
-                    <i class="ti-plus me-1"></i> Crear Rifa
-                </button>
-            </div>
-        </div>
-
-        <!-- GRID DE TARJETAS MINIMALISTAS TIPO WRAPPIXEL -->
-        <div class="row">
-            
-            <!-- ESTADO VACÍO -->
-            <div class="col-12" *ngIf="rifas.length === 0">
-                <div class="text-center py-5 mt-5">
-                    <div class="d-inline-flex align-items-center justify-content-center bg-light rounded-circle mb-3" style="width: 100px; height: 100px;">
-                        <i class="ti-face-sad display-4 text-muted opacity-50"></i>
-                    </div>
-                    <h4 class="text-muted fw-normal">No existen registros con estos filtros</h4>
-                </div>
-            </div>
-
-            <!-- TARJETAS DE RIFAS -->
-            <!-- 3 columnas en PC grande (col-xl-4), 2 en Laptop (col-md-6), 1 en móvil (col-12) -->
-             <div class="col-xl-3 col-md-4 col-sm-6 col-12 mb-4 " *ngFor="let rifa of rifas">
-                <div class="card h-100 border-0 bg-white shadow" style="border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.05); overflow: hidden; transition: transform 0.2s;">
-                    
-                    <a [routerLink]="['/dashboard/rifa', rifa.rifid]" class="d-block w-100" style="height: 240px; background-color: #f4f5f7; text-decoration: none;">
-                        
-                        <img *ngIf="rifa.portada" 
-                             [src]="rifa.portada.img | imagen: 'portada'" 
-                             class="w-100 h-100" 
-                             style="object-fit: cover; object-position: center top;" 
-                             alt="Portada">
-                             
-                        <div *ngIf="!rifa.portada" class="w-100 h-100 d-flex flex-column justify-content-center align-items-center" style="background-color: #eef2f6; color: #94a3b8;">
-                            <i class="ti-image mb-2" style="font-size: 2.5rem;"></i>
-                            <span class="small fw-semibold">Sin portada</span>
-                        </div>
-                    </a>
-
-                    <div class="card-body p-4 d-flex flex-column" style="margin-top: 0 !important; background: #fff;">
-                        
-                        <div class="mb-2 d-flex gap-2 flex-wrap justify-content-between align-items-center">
-                            <span class="badge fw-bold" 
-                                  style="border-radius: 6px; font-size: 0.65rem; padding: 5px 8px; letter-spacing: 0.5px;"
-                                  [ngClass]="{'bg-warning': rifa.estado === 'Pendiente', 'bg-primary': rifa.estado === 'Activa', 'bg-danger': rifa.estado === 'Cerrada' || rifa.estado === 'Finalizada'}">
-                                <i class="ti-bolt me-1" *ngIf="rifa.estado === 'Activa'"></i>
-                                <i class="ti-time me-1" *ngIf="rifa.estado === 'Pendiente'"></i>
-                                <i class="ti-lock me-1" *ngIf="rifa.estado === 'Cerrada' || rifa.estado === 'Finalizada'"></i>
-                                {{ rifa.estado | uppercase }}
-                            </span>
-                            <span class="badge fw-bold" 
-                                  style="border-radius: 6px; font-size: 0.65rem; padding: 5px 8px; letter-spacing: 0.5px;"
-                                  [ngClass]="{'bg-danger': !rifa.abierta, 'bg-success': rifa.abierta}">
-                                <span *ngIf="rifa.abierta">Abierta</span>
-                                <span *ngIf="!rifa.abierta">Cerrada</span>
-
-                            </span>
-                        </div>
-
-                        <div class="d-flex justify-content-between align-items-start mb-1 gap-2">
-                            <a [routerLink]="['/dashboard/rifa', rifa.rifid]" class="text-dark text-decoration-none text-truncate flex-grow-1">
-                                <h5 class="fw-bold mb-0 text-truncate" style="font-size: 1.15rem; letter-spacing: -0.3px;">{{ rifa.name }}</h5>
-                            </a>
-                            <span class="badge fw-bolder px-2 py-1" style="background-color: #f3e8ff; color: #7c3aed; font-size: 0.9rem; border-radius: 6px;">
-                                {{ rifa.monto | currency }}
-                            </span>
-                        </div>
-                        
-                        <p class="text-muted mb-4 text-truncate" style="font-size: 0.8rem; font-weight: 500;">
-                            {{ rifa.fecha | date:'d MMM yyyy' }} &bull; <span class="text-danger opacity-75">{{ rifa.loteria }}</span>
-                        </p>
-
-                        <div *ngIf="user.role != 'STAFF'" class="mb-4">
-                            <span class="text-muted text-uppercase d-block mb-1" style="font-size: 0.65rem; font-weight: 700; letter-spacing: 1px;">Recaudado</span>
-                            <h3 class="fw-bolder text-dark mb-1" style="letter-spacing: -0.5px;">{{ rifa.statsTickets?.RecaudadoTotal || 0 | currency }} <span class="fs-6 fw-normal text-muted">USD</span></h3>
-                            
-                            <div class="d-flex flex-wrap gap-3" style="font-size: 0.75rem;">
-                                <span style="color: #10b981; font-weight: 600;"><i class="ti-check me-1"></i> {{ rifa.statsTickets?.RecaudadoPagado || 0 | currency }} Pag.</span>
-                                <span style="color: #f59e0b; font-weight: 600;"><i class="ti-time me-1"></i> {{ rifa.statsTickets?.RecaudadoApartado || 0 | currency }} Apar.</span>
-                            </div>
-                        </div>
-
-                        <div class="mt-auto pt-4 border-top">
-                            <div class="row text-center g-0">
-                                <div class="col-3">
-                                    <h5 class="fw-bolder mb-0 text-dark">{{ rifa.statsTickets?.Disponible || 0 | number }}</h5>
-                                    <small class="text-muted d-block mt-1" style="font-size: 0.65rem; font-weight: 500;">DISP.</small>
-                                </div>
-                                <div class="col-3" style="border-left: 1px solid #f1f3f5;">
-                                    <h5 class="fw-bolder mb-0 text-dark">{{ rifa.statsTickets?.Apartado || 0 | number }}</h5>
-                                    <small class="text-muted d-block mt-1" style="font-size: 0.65rem; font-weight: 500;">APAR.</small>
-                                </div>
-                                <div class="col-3" style="border-left: 1px solid #f1f3f5;">
-                                    <h5 class="fw-bolder mb-0 text-dark">{{ rifa.statsTickets?.Pagado || 0 | number }}</h5>
-                                    <small class="text-muted d-block mt-1" style="font-size: 0.65rem; font-weight: 500;">PAGOS</small>
-                                </div>
-                                <div class="col-3" style="border-left: 1px solid #f1f3f5;">
-                                    <h5 class="fw-bolder mb-0 text-danger">{{ rifa.rezagados || 0 | number }}</h5>
-                                    <small class="text-muted d-block mt-1" style="font-size: 0.65rem; font-weight: 500;">REZAG.</small>
-                                </div>
-                            </div>
-                        </div>
-                        
-                    </div>
-                </div>
-            </div>
-            
-
-        </div> <!-- Fin Row Grid -->
-
-        <!-- PAGINACIÓN -->
-        <div class="d-flex justify-content-center mt-3 mb-5">
-            <div class="btn-group shadow-sm bg-white" style="border-radius: 30px; overflow: hidden; border: 1px solid #e2e8f0;">
-                <button [disabled]="query.desde === 0" (click)="cambiarPagina(query.hasta * -1)" type="button" class="btn btn-white px-4 py-2 text-dark border-0 fw-semibold" style="background: transparent;">
-                    <i class="ti-arrow-left me-1"></i> Atrás
-                </button>
-                <div class="border-start my-2"></div>
-                <button [disabled]="( query.desde + query.hasta ) >= total" (click)="cambiarPagina(query.hasta)" type="button" class="btn btn-white px-4 py-2 text-dark border-0 fw-semibold" style="background: transparent;">
-                    Siguiente <i class="ti-arrow-right ms-1"></i>
-                </button>
-            </div>
-        </div>
-
+  <!-- ENCABEZADO Y FILTROS -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div>
+      <h3 class="h4 fw-bold mb-0">Mis Rifas</h3>
+      <p class="small text-secondary mb-0">Gestiona tus eventos activos, recaudación y disponibilidad</p>
     </div>
+
+    <div class="d-flex flex-wrap gap-2 align-items-center">
+      <select class="form-select form-select-sm w-auto" #estado (change)="changeEstado(estado.value)" aria-label="Filtrar por estado">
+        <option value="Abierta" selected>Abiertas</option>
+        <option value="Cerrada">Cerradas</option>
+      </select>
+
+      <select class="form-select form-select-sm w-auto" [value]="query.hasta" #mostrar (change)="limiteChange(mostrar.value)" aria-label="Cantidad a mostrar">
+        <option value="10">10 por página</option>
+        <option value="25">25 por página</option>
+        <option value="50">50 por página</option>
+        <option value="100">100 por página</option>
+      </select>
+
+      <button
+        *ngIf="user.role === 'ADMIN'"
+        type="button"
+        class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1 px-3"
+        data-bs-toggle="modal"
+        data-bs-target="#createRifa">
+        <i class="bi bi-plus-lg"></i>
+        <span>Crear Rifa</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ESTADO VACÍO -->
+  <div *ngIf="rifas.length === 0" class="card">
+    <div class="app-empty-state">
+      <i class="bi bi-ticket-perforated"></i>
+      <h5 class="h6 mb-1">No existen rifas con estos filtros</h5>
+      <p class="small mb-0">Prueba cambiando el filtro de estado o crea una nueva rifa.</p>
+    </div>
+  </div>
+
+  <!-- GRID DE TARJETAS DE RIFAS -->
+  <div class="row g-3 g-lg-4" *ngIf="rifas.length > 0">
+    <div class="col-12 col-sm-6 col-lg-4 col-xl-3" *ngFor="let rifa of rifas">
+      <article class="rifa-dash-card h-100 d-flex flex-column">
+
+        <!-- PORTADA FLYER (9:16 COMPLETO CON FONDO DIFUMINADO) O FALLBACK -->
+        <a [routerLink]="['/dashboard/rifa', rifa.rifid]" class="rifa-dash-cover text-decoration-none">
+          <ng-container *ngIf="rifa.portada">
+            <img
+              [src]="rifa.portada.img | imagen: 'portada'"
+              class="rifa-dash-img-bg"
+              alt=""
+              aria-hidden="true"
+              loading="lazy">
+            <div class="rifa-dash-flyer-wrap">
+              <img
+                [src]="rifa.portada.img | imagen: 'portada'"
+                class="rifa-dash-img-fg"
+                [alt]="rifa.name"
+                loading="lazy">
+            </div>
+          </ng-container>
+
+          <!-- Carátula minimalista generada cuando no hay portada -->
+          <div
+            *ngIf="!rifa.portada"
+            class="rifa-dash-placeholder"
+            [ngClass]="{
+              'is-activa': rifa.estado === 'Activa',
+              'is-pendiente': rifa.estado === 'Pendiente',
+              'is-cerrada': rifa.estado !== 'Activa' && rifa.estado !== 'Pendiente'
+            }">
+            <div class="rifa-ph-icon">
+              <i class="bi bi-ticket-perforated"></i>
+            </div>
+            <div class="rifa-ph-loteria text-truncate">{{ rifa.loteria || 'Evento' }}</div>
+            <div class="rifa-ph-meta tabular-nums">
+              <span><i class="bi bi-calendar-event me-1"></i>{{ rifa.fecha | date:'d MMM yyyy' }}</span>
+              <span *ngIf="rifa.numeros">&bull; {{ rifa.numeros | number }} tickets</span>
+            </div>
+          </div>
+
+          <!-- Badges flotantes sobre la carátula -->
+          <div class="rifa-cover-badges">
+            <span
+              class="app-badge rifa-cover-pill"
+              [ngClass]="{
+                'app-badge-primary': rifa.estado === 'Activa',
+                'app-badge-warning': rifa.estado === 'Pendiente',
+                'app-badge-danger': rifa.estado === 'Cerrada' || rifa.estado === 'Finalizada'
+              }">
+              <i class="bi"
+                [ngClass]="{
+                  'bi-lightning-charge': rifa.estado === 'Activa',
+                  'bi-clock': rifa.estado === 'Pendiente',
+                  'bi-lock': rifa.estado === 'Cerrada' || rifa.estado === 'Finalizada'
+                }"></i>
+              {{ rifa.estado }}
+            </span>
+
+            <span
+              class="app-badge rifa-cover-pill"
+              [ngClass]="rifa.abierta ? 'app-badge-success' : 'app-badge-danger'">
+              <span class="app-badge-dot"></span>
+              {{ rifa.abierta ? 'Abierta' : 'Cerrada' }}
+            </span>
+          </div>
+        </a>
+
+        <!-- CUERPO DE LA TARJETA -->
+        <div class="rifa-dash-body d-flex flex-column flex-grow-1">
+
+          <!-- Título y precio -->
+          <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+            <a [routerLink]="['/dashboard/rifa', rifa.rifid]" class="rifa-dash-title text-truncate flex-grow-1" [title]="rifa.name">
+              {{ rifa.name }}
+            </a>
+            <span class="app-badge app-badge-primary tabular-nums flex-shrink-0">
+              {{ rifa.monto | currency }}
+            </span>
+          </div>
+
+          <p class="rifa-dash-subtitle text-truncate mb-3">
+            <span class="tabular-nums">{{ rifa.fecha | date:'d MMM yyyy' }}</span>
+            <span class="mx-1">&bull;</span>
+            <span>{{ rifa.loteria }}</span>
+          </p>
+
+          <!-- Recaudado (solo roles con permiso) -->
+          <div *ngIf="user.role != 'STAFF'" class="rifa-recaudo-box mb-3">
+            <span class="rifa-recaudo-label">Recaudado</span>
+            <div class="rifa-recaudo-total tabular-nums">
+              {{ rifa.statsTickets?.RecaudadoTotal || 0 | currency }}
+              <span class="rifa-recaudo-currency">USD</span>
+            </div>
+            <div class="d-flex flex-wrap gap-3 mt-1 rifa-recaudo-split tabular-nums">
+              <span class="text-success">
+                <i class="bi bi-check-lg me-1"></i>{{ rifa.statsTickets?.RecaudadoPagado || 0 | currency }} Pag.
+              </span>
+              <span class="text-warning">
+                <i class="bi bi-clock me-1"></i>{{ rifa.statsTickets?.RecaudadoApartado || 0 | currency }} Apar.
+              </span>
+            </div>
+          </div>
+
+          <!-- Métricas de tickets -->
+          <div class="rifa-stats-grid mt-auto">
+            <div class="rifa-stat-cell">
+              <span class="rifa-stat-val tabular-nums text-success">{{ rifa.statsTickets?.Disponible || 0 | number }}</span>
+              <span class="rifa-stat-lbl">Disp.</span>
+            </div>
+            <div class="rifa-stat-cell">
+              <span class="rifa-stat-val tabular-nums text-warning">{{ rifa.statsTickets?.Apartado || 0 | number }}</span>
+              <span class="rifa-stat-lbl">Apar.</span>
+            </div>
+            <div class="rifa-stat-cell">
+              <span class="rifa-stat-val tabular-nums">{{ rifa.statsTickets?.Pagado || 0 | number }}</span>
+              <span class="rifa-stat-lbl">Pagos</span>
+            </div>
+            <div class="rifa-stat-cell">
+              <span class="rifa-stat-val tabular-nums text-danger">{{ rifa.rezagados || 0 | number }}</span>
+              <span class="rifa-stat-lbl">Rezag.</span>
+            </div>
+          </div>
+
+        </div>
+      </article>
+    </div>
+  </div>
+
+  <!-- PAGINACIÓN -->
+  <div class="d-flex justify-content-center" *ngIf="total > query.hasta || query.desde > 0">
+    <div class="d-inline-flex align-items-center gap-2">
+      <button
+        [disabled]="query.desde === 0"
+        (click)="cambiarPagina(query.hasta * -1)"
+        type="button"
+        class="btn btn-sm btn-default d-inline-flex align-items-center gap-1 px-3">
+        <i class="bi bi-arrow-left"></i>
+        <span>Atrás</span>
+      </button>
+      <button
+        [disabled]="(query.desde + query.hasta) >= total"
+        (click)="cambiarPagina(query.hasta)"
+        type="button"
+        class="btn btn-sm btn-default d-inline-flex align-items-center gap-1 px-3">
+        <span>Siguiente</span>
+        <i class="bi bi-arrow-right"></i>
+      </button>
+    </div>
+  </div>
+
 </div>
 
 <!-- ========================================================= 
 MODAL AGREGAR RIFA
 ======================================================== -->
-<div id="createRifa" class="modal fade in" tabindex="-1" role="dialog" aria-labelledby="createRifa" aria-hidden="true" #modalNewUser>
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header">
-                <button type="button" class="close" data-dismiss="modal" aria-hidden="true">×</button>
-                <h4 class="modal-title" id="createRifa">Nueva Rifa</h4>
+<div id="createRifa" class="modal fade" tabindex="-1" aria-labelledby="createRifaLabel" aria-hidden="true" #modalNewUser>
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h4 class="modal-title" id="createRifaLabel">Nueva Rifa</h4>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+      </div>
+      <div class="modal-body">
+        <form autocomplete="off" [formGroup]="newRifaForm" (ngSubmit)="create()">
+          <div class="mb-3">
+            <label class="form-label">Título de la rifa *</label>
+            <input formControlName="name" type="text" class="form-control" [class.is-invalid]="validate('name')" placeholder="Ej: Gran Evento 2026">
+            <div *ngIf="validate('name')" class="invalid-feedback d-block">El nombre es obligatorio.</div>
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-6">
+              <label class="form-label">Monto *</label>
+              <input formControlName="monto" type="number" min="0" class="form-control tabular-nums" [class.is-invalid]="validate('monto')" placeholder="0">
+              <div *ngIf="validate('monto')" class="invalid-feedback d-block">El monto es obligatorio.</div>
             </div>
-            <div class="modal-body">
-
-                <form class="form-horizontal form-material" autocomplete="off" [formGroup]="newRifaForm" (ngSubmit)="create()">
-
-                    <div class="form-group has-danger">
-
-                        <div class="col-md-12 m-b-20">
-                            <input formControlName="name" type="text" class="form-control" placeholder="Titulo de la rifa">
-                            <div *ngIf="validate('name')" class="form-control-feedback">
-                                <small> El nombre es obligatorio </small>
-                            </div>
-                        </div>
-                        <div class="col-md-12 m-b-20">
-                            <input formControlName="monto" type="number" min="0" class="form-control" placeholder="Monto">
-                            <div *ngIf="validate('monto')" class="form-control-feedback">
-                                <small> El monto es obligatorio </small>
-                            </div>
-                        </div>
-                        <div class="col-md-12 m-b-20">
-                            <label for="">Precio de Promoción</label>
-                            <input formControlName="promocion" type="number" min="0" class="form-control" placeholder="Promocion">
-                        </div>
-                        <div class="col-md-12 m-b-20">
-                            <label for="">Comision para los vendedores</label>
-                            <input formControlName="comision" type="number" min="0" class="form-control" placeholder="Comision">
-                        </div>
-                        <div class="col-md-12 m-b-20">
-                            <input formControlName="numeros" type="number" min="0" class="form-control" placeholder="Numeros">
-                            <div *ngIf="validate('numeros')" class="form-control-feedback">
-                                <small> Los numeros son obligatorios </small>
-                            </div>
-                        </div>
-                        <div class="col-md-12 m-b-20">
-                            <input formControlName="loteria" type="text" class="form-control" placeholder="Loteria">
-                            <div *ngIf="validate('loteria')" class="form-control-feedback">
-                                <small> La loteria es obligatoria </small>
-                            </div>
-                        </div>
-                        <div class="col-md-12 m-b-20">
-                            <input formControlName="fecha" type="datetime-local" class="form-control" placeholder="Fecha">
-                            <div *ngIf="validate('fecha')" class="form-control-feedback">
-                                <small> La fecha de la rifa es obligatoria </small>
-                            </div>
-                        </div>
-                        <div class="col-md-12 m-b-20">
-                            <textarea formControlName="descripcion" rows="5" type="text" class="form-control" placeholder="Descripcion"></textarea>
-                            <div *ngIf="validate('descripcion')" class="form-control-feedback">
-                                <small> Agrega la descripción de la rifa </small>
-                            </div>
-                        </div>
-
-                        <div  class="col-md-12 m-b-20">
-                            <div class="demo-switch-title">Agrupar Tickets</div>
-                            <div class="switch">
-                                <label>
-                                    <input formControlName="agrupado" type="checkbox"><span class="lever switch-col-indigo"></span>
-                                </label>
-                            </div>
-                        </div>
-
-                    </div>
-
-                    <button [disabled]="btnCreate" type="submit" class="btn btn-info waves-effect btn-block">
-                        <span *ngIf="btnCreate">Creando rifa...</span>
-                        <span *ngIf="!btnCreate">Crear</span>
-                    </button>
-                </form>
-
+            <div class="col-6">
+              <label class="form-label">Cantidad de números *</label>
+              <input formControlName="numeros" type="number" min="0" class="form-control tabular-nums" [class.is-invalid]="validate('numeros')" placeholder="1000">
+              <div *ngIf="validate('numeros')" class="invalid-feedback d-block">Los números son obligatorios.</div>
             </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-default waves-effect" data-dismiss="modal">Cerrar</button>
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-6">
+              <label class="form-label">Precio de promoción</label>
+              <input formControlName="promocion" type="number" min="0" class="form-control tabular-nums" placeholder="0">
             </div>
-        </div>
-        <!-- /.modal-content -->
+            <div class="col-6">
+              <label class="form-label">Comisión vendedores</label>
+              <input formControlName="comision" type="number" min="0" class="form-control tabular-nums" placeholder="0">
+            </div>
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-sm-6">
+              <label class="form-label">Lotería *</label>
+              <input formControlName="loteria" type="text" class="form-control" [class.is-invalid]="validate('loteria')" placeholder="Nombre de la lotería">
+              <div *ngIf="validate('loteria')" class="invalid-feedback d-block">La lotería es obligatoria.</div>
+            </div>
+            <div class="col-sm-6">
+              <label class="form-label">Fecha *</label>
+              <input formControlName="fecha" type="datetime-local" class="form-control" [class.is-invalid]="validate('fecha')">
+              <div *ngIf="validate('fecha')" class="invalid-feedback d-block">La fecha es obligatoria.</div>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label">Descripción *</label>
+            <textarea formControlName="descripcion" rows="4" class="form-control" [class.is-invalid]="validate('descripcion')" placeholder="Detalles y premios del evento"></textarea>
+            <div *ngIf="validate('descripcion')" class="invalid-feedback d-block">Agrega la descripción de la rifa.</div>
+          </div>
+
+          <div class="form-check form-switch mb-4">
+            <input id="switchAgruparTickets" formControlName="agrupado" type="checkbox" role="switch" class="form-check-input pointer">
+            <label for="switchAgruparTickets" class="form-check-label pointer">Agrupar Tickets</label>
+          </div>
+
+          <button [disabled]="btnCreate" type="submit" class="btn btn-primary w-100">
+            <span *ngIf="!btnCreate">Crear Rifa</span>
+            <span *ngIf="btnCreate"><span class="spinner-border spinner-border-sm me-2"></span>Creando rifa...</span>
+          </button>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-default" data-bs-dismiss="modal">Cerrar</button>
+      </div>
     </div>
-    <!-- /.modal-dialog -->
+  </div>
 </div>

@@ -1,118 +1,114 @@
-<!-- ============================================================== -->
-<!-- Topbar header - style you can find in pages.scss -->
-<!-- ============================================================== -->
+<header class="app-topbar">
+  <div *ngIf="user?.msg" class="app-topbar-notice border-bottom px-3 px-lg-4 py-2 small d-flex align-items-center gap-2" role="alert">
+    <i class="bi bi-exclamation-triangle-fill text-warning flex-shrink-0"></i>
+    <span [innerHTML]="user?.msg"></span>
+  </div>
 
-<header class="topbar">
-    <div *ngIf="user.msg" class="alert alert-warning" role="alert">
-        <span [innerHTML]="user.msg"></span>
-   </div>
-    <nav class="navbar top-navbar navbar-expand-md navbar-light">
-        <!-- ============================================================== -->
-        <!-- Logo -->
-        <!-- ============================================================== -->
-        <div class="navbar-header">
-            <a class="navbar-brand" routerLink="/">
-                <!-- Logo icon --><b>
-                            <!--You can put here icon as well // <i class="wi wi-sunset"></i> //-->
-                            <!-- Dark Logo icon -->
-                            <img src="../../../assets/images/64x64.png" height="45" alt="homepage" class="dark-logo" />
-                        </b>
-                <!--End Logo icon -->
-                <!-- Logo text -->
-                        <span class="fs-3 fw-bold">
-                         <!-- dark Logo text -->
-                        <img src="../../../assets/images/logo-text.png" height="30" alt="homepage" class="dark-logo" />
-                         <!-- Light Logo text -->    
-                         <!-- <img src="./assets/images/logo-light-text.png" class="light-logo" alt="homepage" /> -->
-                        </span>
-            </a>
+  <nav class="navbar navbar-expand px-3 px-lg-4 py-2" aria-label="Barra superior">
+    <div class="d-flex align-items-center gap-2">
+      <!-- Botón Offcanvas en móvil/tablet -->
+      <button
+        type="button"
+        class="btn btn-ghost btn-icon d-lg-none"
+        (click)="toggleMobileSidebar.emit()"
+        aria-label="Abrir menú de navegación">
+        <i class="bi bi-list fs-5"></i>
+      </button>
+
+      <!-- Botón colapsar/expandir sidebar en escritorio -->
+      <button
+        type="button"
+        class="btn btn-ghost btn-icon d-none d-lg-inline-flex"
+        (click)="toggleSidebar.emit()"
+        [attr.aria-label]="sidebarCollapsed ? 'Expandir barra lateral' : 'Colapsar barra lateral'"
+        [title]="sidebarCollapsed ? 'Expandir menú' : 'Colapsar menú'">
+        <i class="bi" [ngClass]="sidebarCollapsed ? 'bi-layout-sidebar' : 'bi-layout-sidebar-inset'"></i>
+      </button>
+
+      <!-- Marca compacta visible solo en móvil -->
+      <a class="navbar-brand d-flex d-lg-none align-items-center gap-2 mb-0 py-0" routerLink="/dashboard">
+        <img src="assets/images/64x64.png" width="28" height="28" alt="Cloud Rifari" class="rounded">
+        <span class="fw-semibold fs-6 text-body">Cloud Rifari</span>
+      </a>
+    </div>
+
+    <div class="ms-auto d-flex align-items-center gap-2 gap-md-3">
+      <!-- Botón de estado y número conectado de WhatsApp -->
+      <a
+        *ngIf="channelHealth"
+        [routerLink]="['/dashboard/whatsapp-settings']"
+        class="btn btn-sm rounded-pill app-channel-btn d-inline-flex align-items-center gap-2"
+        [ngClass]="channelHealth.estadoLinea === 'CONNECTED' ? 'btn-outline-success' : 'btn-outline-warning'"
+        [title]="'WhatsApp: ' + (channelHealth.estadoLinea === 'CONNECTED' ? 'Conectado' : 'Pendiente') + ' - ' + channelHealth.telefono">
+        <span
+          class="app-status-dot"
+          [ngClass]="channelHealth.estadoLinea === 'CONNECTED' ? 'is-online' : 'is-pending'">
+        </span>
+        <span class="d-flex flex-column text-start lh-1">
+          <span class="app-channel-status">
+            {{ channelHealth.estadoLinea === 'CONNECTED' ? 'Conectado' : 'Pendiente' }}
+          </span>
+          <span class="app-channel-phone tabular-nums">{{ channelHealth.telefono }}</span>
+        </span>
+      </a>
+
+      <!-- Botón de cambio de tema (visible en tablets y monitores; en móvil vive en el menú) -->
+      <button
+        type="button"
+        class="btn btn-ghost btn-icon d-none d-md-inline-flex"
+        (click)="toggleTheme()"
+        [attr.aria-label]="themeService.isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'"
+        [title]="themeService.isDark ? 'Modo claro' : 'Modo oscuro'">
+        <i class="bi" [ngClass]="themeService.isDark ? 'bi-sun' : 'bi-moon-stars'"></i>
+      </button>
+
+      <!-- Menú de usuario (ng-bootstrap) -->
+      <div ngbDropdown placement="bottom-end" class="d-inline-block">
+        <button
+          type="button"
+          class="btn btn-ghost app-user-trigger d-flex align-items-center gap-2 px-2 py-1"
+          id="userMenuDropdown"
+          ngbDropdownToggle>
+          <img
+            [src]="user?.getImage"
+            alt="Usuario"
+            class="app-user-avatar rounded-circle object-fit-cover">
+          <span class="d-none d-md-inline text-truncate app-user-name">{{ user?.name }}</span>
+        </button>
+
+        <div ngbDropdownMenu aria-labelledby="userMenuDropdown" class="app-user-menu mt-2">
+          <div class="px-3 py-2">
+            <div class="fw-semibold text-truncate">{{ user?.name }}</div>
+            <div class="small text-secondary text-truncate">{{ user?.email }}</div>
+          </div>
+
+          <div class="dropdown-divider"></div>
+
+          <a
+            ngbDropdownItem
+            [routerLink]="['/dashboard/perfil', user?.uid]"
+            routerLinkActive="active">
+            <i class="bi bi-person text-secondary"></i>
+            <span>Mi Perfil</span>
+          </a>
+
+          <a
+            *ngIf="user?.whatsapp"
+            ngbDropdownItem
+            [routerLink]="['/dashboard/whatsapp-settings']"
+            routerLinkActive="active">
+            <i class="bi bi-whatsapp text-secondary"></i>
+            <span>Configuración de WhatsApp</span>
+          </a>
+
+          <div class="dropdown-divider"></div>
+
+          <button type="button" ngbDropdownItem class="text-danger" (click)="logout()">
+            <i class="bi bi-box-arrow-right"></i>
+            <span>Salir</span>
+          </button>
         </div>
-        <!-- ============================================================== -->
-        <!-- End Logo -->
-        <!-- ============================================================== -->
-        <div class="navbar-collapse">
-            <!-- ============================================================== -->
-            <!-- toggle and nav items -->
-            <!-- ============================================================== -->
-            <ul class="navbar-nav mr-auto">
-                <!-- This is  -->
-                <li class="nav-item"> <a class="nav-link nav-toggler hidden-md-up waves-effect waves-dark" href="javascript:void(0)"><i class="ti-menu"></i></a> </li>
-                <li class="nav-item"> <a class="nav-link sidebartoggler hidden-sm-down waves-effect waves-dark" href="javascript:void(0)"><i class="ti-menu"></i></a> </li>
-                <li class="nav-item hidden-sm-down"></li>
-            </ul>
-            <!-- ============================================================== -->
-            <!-- User profile and search -->
-            <!-- ============================================================== -->
-            <ul class="navbar-nav my-lg-0">
-
-                <!-- ============================================================== -->
-                <!-- Comment -->
-                <!-- ============================================================== -->
-                <!-- <li class="nav-item dropdown">
-                    <a class="nav-link dropdown-toggle waves-effect waves-dark" href="" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false"> <i class="mdi mdi-message"></i>
-                        <div class="notify"> <span class="heartbit"></span> <span class="point"></span> </div>
-                    </a>
-                    <div class="dropdown-menu dropdown-menu-right mailbox animated fadeIn">
-                        <ul>
-                            <li>
-                                <div class="drop-title">Notifications</div>
-                            </li>
-                            <li>
-                                <div class="message-center">
-                                    <a href="#">
-                                        <div class="btn btn-danger btn-circle"><i class="fa fa-link"></i></div>
-                                        <div class="mail-contnet">
-                                            <h5>Luanch Admin</h5> <span class="mail-desc">Just see the my new admin!</span> <span class="time">9:30 AM</span> </div>
-                                    </a>
-                                </div>
-                            </li>
-                            <li>
-                                <a class="nav-link text-center" href="javascript:void(0);"> <strong>Check all notifications</strong> <i class="fa fa-angle-right"></i> </a>
-                            </li>
-                        </ul>
-                    </div>
-                </li> -->
-                <!-- ============================================================== -->
-                <!-- End Comment -->
-                <!-- ============================================================== -->
-                <li *ngIf="channelHealth" class="nav-item">
-                    <div class="d-flex flex-column align-items-center my-auto">
-                        <p class="mb-0"> 
-                            <span class="text-success" *ngIf="channelHealth.estadoLinea === 'CONNECTED'"> <small>Conectado</small> </span> 
-                            <span class="text-warning" *ngIf="channelHealth.estadoLinea !== 'CONNECTED'">Pendiente</span> 
-                        </p>
-                        <p class="mb-0"> {{ channelHealth.telefono }} </p>
-                    </div>
-                    
-                </li>
-
-                <li class="nav-item dropdown">
-                    <a class="nav-link dropdown-toggle waves-effect waves-dark" href="" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                        <img [src]="user.getImage" alt="user" class="profile-pic" />
-                    </a>
-                    <div class="dropdown-menu dropdown-menu-right animated fadeIn">
-                        <ul class="dropdown-user">
-                            <li>
-                                <div class="dw-user-box">
-                                    <div class="u-img">
-                                        <img [src]="user.getImage" alt="user">
-                                    </div>
-                                    <div class="u-text">
-                                        <h4> {{ user.name }} </h4>
-                                        <p class="text-muted">Email: {{ user.email }}</p>
-                                        <a [routerLink]="['/dashboard/perfil', user.uid]" class="btn btn-rounded btn-danger btn-sm">Ver perfil</a></div>
-                                </div>
-                            </li>
-                            <li role="separator" class="divider"></li>
-                            <li><a [routerLink]="['/dashboard/perfil', user.uid]" routerLinkActive="active"><i class="ti-user"></i> Mi Perfil</a></li>
-                            <li *ngIf="user.whatsapp"><a [routerLink]="['/dashboard/whatsapp-settings']" routerLinkActive="active"><i class="ti-settings"></i> Configuración de WhatsApp</a></li>
-                            <li role="separator" class="divider"></li>
-                            <li><a class="pointer" (click)="logout()"><i class="ti-power-off"></i> Salir</a></li>
-                        </ul>
-                    </div>
-                </li>
-            </ul>
-        </div>
-    </nav>
-    
+      </div>
+    </div>
+  </nav>
 </header>

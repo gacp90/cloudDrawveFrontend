@@ -1,253 +1,269 @@
-<div *ngIf="!user.internalApiKey" class="container-fluid py-5">
-    <div class="row justify-content-center">
-        <div class="col-xl-9">
-            <div class="card shadow-sm border-0 rounded-4 overflow-hidden">
-                <div class="card-body p-5">
-                    
-                    <div class="text-center mb-5">
-                        <div class="icon-box-lg bg-light-success rounded-circle d-inline-flex align-items-center justify-content-center mb-4">
-                            <i class="bi bi-whatsapp text-success display-3"></i>
-                        </div>
-                        <h1 class="fw-bolder text-dark mb-2">Potencia Rifari con WhatsApp Business</h1>
-                        <p class="fs-5 text-muted mx-auto" style="max-width: 600px;">
-                            Automatiza la venta, entrega de tickets y atención al cliente conectando tu línea comercial oficial.
-                        </p>
-                    </div>
+<!-- ESTADO NO CONECTADO (ONBOARDING) -->
+<div *ngIf="!user.internalApiKey" class="py-3 py-lg-4">
+  <div class="row justify-content-center">
+    <div class="col-xl-9">
+      <div class="card wa-settings-card overflow-hidden">
+        <div class="card-body p-4 p-md-5">
 
-                    <div class="row g-4 mb-5 text-center">
-                        <div class="col-md-4">
-                            <div class="benefit-card h-100 p-4 border rounded-3 bg-white">
-                                <i class="bi bi-currency-dollar text-primary display-6 mb-3"></i>
-                                <h5 class="fw-bold">Impulsa Ventas 24/7</h5>
-                                <p class="small text-muted mb-0">Permite a tus clientes comprar boletos automáticamente desde el chat.</p>
-                            </div>
-                        </div>
-                        <div class="col-md-4">
-                            <div class="benefit-card h-100 p-4 border rounded-3 bg-white">
-                                <i class="bi bi-ticket-perforated text-success display-6 mb-3"></i>
-                                <h5 class="fw-bold">Envío de Tickets Instantáneo</h5>
-                                <p class="small text-muted mb-0">Tus clientes reciben su comprobante y número al instante al confirmar pago.</p>
-                            </div>
-                        </div>
-                        <div class="col-md-4">
-                            <div class="benefit-card h-100 p-4 border rounded-3 bg-white">
-                                <i class="bi bi-robot text-warning display-6 mb-3"></i>
-                                <h5 class="fw-bold">Automatiza Consultas</h5>
-                                <p class="small text-muted mb-0">Responde dudas comunes sobre el eventos sin intervención humana.</p>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="text-center bg-light p-4 rounded-3 border">
-                        <i class="bi bi-shield-check-fill text-muted me-2"></i>
-                        
-                        <span *ngIf="esDominioOficial" class="small text-muted">Proceso rápido y seguro guiado por Meta (Facebook).</span>
-                        
-                        <span *ngIf="!esDominioOficial" class="small text-muted">Para conectar WhatsApp en este dominio personalizado, requiere asistencia.</span>
-                        
-                        <div class="mt-4">
-                            <button *ngIf="esDominioOficial" class="btn btn-whatsapp-primary btn-xl rounded-pill fw-bold" (click)="launchWhatsAppSignup()">
-                                <i class="bi bi-box-arrow-in-right me-2"></i> Comenzar Integración Segura
-                            </button>
-
-                            <button *ngIf="!esDominioOficial" class="btn btn-success btn-xl rounded-pill fw-bold text-white shadow-sm" style="background-color: #25D366; border-color: #25D366;" (click)="contactarSoporte()">
-                                <i class="bi bi-whatsapp me-2"></i> Contactar a Soporte
-                            </button>
-                        </div>
-                    </div>
-
-                </div>
+          <div class="text-center mb-5">
+            <div class="icon-box-lg wa-soft-success rounded-circle d-inline-flex align-items-center justify-content-center mb-4">
+              <i class="bi bi-whatsapp text-success display-4"></i>
             </div>
+            <h1 class="h2 fw-bold mb-2">Potencia Rifari con WhatsApp Business</h1>
+            <p class="text-secondary mx-auto mb-0" style="max-width: 580px;">
+              Automatiza la venta, entrega de tickets y atención al cliente conectando tu línea comercial oficial.
+            </p>
+          </div>
+
+          <div class="row g-3 g-md-4 mb-5 text-center">
+            <div class="col-md-4">
+              <div class="benefit-card h-100 p-4 rounded-3">
+                <span class="wa-benefit-icon is-primary mb-3"><i class="bi bi-currency-dollar"></i></span>
+                <h5 class="h6 fw-semibold mb-2">Impulsa Ventas 24/7</h5>
+                <p class="small text-secondary mb-0">Permite a tus clientes comprar boletos automáticamente desde el chat.</p>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="benefit-card h-100 p-4 rounded-3">
+                <span class="wa-benefit-icon is-success mb-3"><i class="bi bi-ticket-perforated"></i></span>
+                <h5 class="h6 fw-semibold mb-2">Envío de Tickets Instantáneo</h5>
+                <p class="small text-secondary mb-0">Tus clientes reciben su comprobante y número al instante al confirmar pago.</p>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="benefit-card h-100 p-4 rounded-3">
+                <span class="wa-benefit-icon is-warning mb-3"><i class="bi bi-robot"></i></span>
+                <h5 class="h6 fw-semibold mb-2">Automatiza Consultas</h5>
+                <p class="small text-secondary mb-0">Responde dudas comunes sobre los eventos sin intervención humana.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="wa-cta-box text-center p-4 rounded-3">
+            <div class="small text-secondary mb-3">
+              <i class="bi bi-shield-check-fill text-success me-1"></i>
+              <span *ngIf="esDominioOficial">Proceso rápido y seguro guiado por Meta (Facebook).</span>
+              <span *ngIf="!esDominioOficial">Para conectar WhatsApp en este dominio personalizado se requiere asistencia.</span>
+            </div>
+
+            <button
+              *ngIf="esDominioOficial"
+              type="button"
+              class="btn btn-whatsapp-primary btn-lg rounded-pill px-4 fw-semibold d-inline-flex align-items-center gap-2"
+              (click)="launchWhatsAppSignup()">
+              <i class="bi bi-box-arrow-in-right"></i>
+              <span>Comenzar Integración Segura</span>
+            </button>
+
+            <button
+              *ngIf="!esDominioOficial"
+              type="button"
+              class="btn btn-whatsapp-primary btn-lg rounded-pill px-4 fw-semibold d-inline-flex align-items-center gap-2"
+              (click)="contactarSoporte()">
+              <i class="bi bi-whatsapp"></i>
+              <span>Contactar a Soporte</span>
+            </button>
+          </div>
+
         </div>
+      </div>
     </div>
+  </div>
 </div>
 
-<div *ngIf="user.internalApiKey && channelHealth" class="container-fluid py-4">
-    
-    <div class="row g-4 mb-4">
-        
-        <div class="col-md-6">
-            <div class="card rifari-card h-100 p-4">
-                <div class="d-flex align-items-center mb-4">
-                    <div class="icon-circle bg-light-success me-3">
-                        <i class="bi bi-whatsapp text-success" style="font-size: 2rem;"></i>
-                    </div>
-                    <div>
-                        <span class="text-uppercase text-muted fw-bold small">Canal Conectado</span>
-                        <h2 class="fw-bold mb-0 text-dark">{{ channelHealth.telefono }}</h2>
-                    </div>
-                </div>
-                
-                <div class="mt-auto d-flex justify-content-between align-items-center bg-light p-3 rounded-3 border">
-                    <span class="fw-semibold text-secondary">Estado de la conexión</span>
-                    <span class="badge px-3 py-2 rounded-pill" 
-                          [ngClass]="channelHealth.estadoLinea === 'CONNECTED' ? 'bg-success' : 'bg-warning text-dark'">
-                        <i class="bi bi-circle-fill me-1" style="font-size: 0.5rem;"></i>
-                        {{ channelHealth.estadoLinea === 'CONNECTED' ? 'En línea' : 'Pendiente' }}
-                    </span>
-                </div>
+<!-- ESTADO CONECTADO (PANEL DE CANAL Y CRÉDITOS) -->
+<div *ngIf="user.internalApiKey && channelHealth" class="d-flex flex-column gap-4">
+
+  <div class="row g-4">
+    <!-- Tarjeta Canal Conectado -->
+    <div class="col-md-6">
+      <div class="card wa-settings-card h-100">
+        <div class="card-body p-4 d-flex flex-column">
+          <div class="d-flex align-items-center gap-3 mb-4">
+            <div class="icon-circle wa-soft-success flex-shrink-0">
+              <i class="bi bi-whatsapp text-success fs-2"></i>
             </div>
-        </div>
-
-        <div class="col-md-6">
-            <div class="card rifari-card h-100 p-4 card-credits">
-                <div class="d-flex justify-content-between align-items-start mb-3">
-                    <span class="text-white text-uppercase fw-bold small">Créditos Rifari</span>
-                    <i class="bi bi-wallet2 text-white" style="font-size: 1.5rem;"></i>
-                </div>
-                
-                <div class="mb-4">
-                    <span class="display-3 fw-bold text-white mb-0">{{ channelHealth.creditosRifari | currency}}</span>
-                    <p class="text-white ms-2 fs-5 mb-0">disponibles</p>
-                </div>
-
-                <button class="btn btn-light btn-lg text-primary fw-bold w-100 mt-auto rounded-pill shadow-sm" (click)="abrirModalRecarga()">
-                    <i class="bi bi-plus-circle-fill me-2"></i> Recargar Saldo
-                </button>
+            <div class="min-w-0">
+              <span class="text-uppercase text-secondary fw-semibold small d-block">Canal Conectado</span>
+              <h2 class="h3 fw-bold mb-0 tabular-nums text-truncate">{{ channelHealth.telefono }}</h2>
             </div>
-        </div>
+          </div>
 
+          <div class="wa-status-strip mt-auto d-flex justify-content-between align-items-center gap-2 p-3 rounded-3">
+            <span class="small fw-medium text-secondary">Estado de la conexión</span>
+            <span
+              class="app-badge"
+              [ngClass]="channelHealth.estadoLinea === 'CONNECTED' ? 'app-badge-success' : 'app-badge-warning'">
+              <span class="app-badge-dot"></span>
+              {{ channelHealth.estadoLinea === 'CONNECTED' ? 'En línea' : 'Pendiente' }}
+            </span>
+          </div>
+        </div>
+      </div>
     </div>
 
-    <div class="row">
-        <div class="col-12">
-            <div class="card rifari-card p-4 p-md-5">
-                <div class="d-flex justify-content-between align-items-center border-bottom pb-3 mb-4">
-                    <div>
-                        <h4 class="fw-bold mb-0">Límites de Mensajería</h4>
-                        <span class="text-muted small">Cantidad máxima de personas a las que puedes iniciarles chat cada 24h.</span>
-                    </div>
-                    
-                    <div class="d-flex align-items-center bg-light px-3 py-2 rounded-pill border gap-2">
-                        <span class="small fw-bold text-muted me-2">Calidad:</span>
-                        <div class="quality-indicator" 
-                             [ngClass]="{
-                                'bg-quality-green': channelHealth.calidad === 'GREEN',
-                                'bg-quality-yellow': channelHealth.calidad === 'YELLOW',
-                                'bg-quality-red': channelHealth.calidad === 'RED',
-                                'bg-quality-unknown': channelHealth.calidad === 'UNKNOWN'
-                             }">
-                        </div>
-                        <span class="small fw-bolder text-uppercase" 
-                              [ngClass]="{
-                                'text-success': channelHealth.calidad === 'GREEN',
-                                'text-warning': channelHealth.calidad === 'YELLOW',
-                                'text-danger': channelHealth.calidad === 'RED'
-                              }">                        
-                        </span>
-                    </div>
-                </div>
+    <!-- Tarjeta Créditos Rifari -->
+    <div class="col-md-6">
+      <div class="card wa-settings-card card-credits h-100">
+        <div class="card-body p-4 d-flex flex-column">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <span class="text-uppercase fw-semibold small wa-credits-label">Créditos Rifari</span>
+            <span class="wa-credits-icon"><i class="bi bi-wallet2"></i></span>
+          </div>
 
-                <div class="tier-container">
-                    <div class="tier-box" [class.active]="channelHealth.limiteDiario == '250'">
-                        <span class="tier-number">250</span>
-                        <span class="tier-label">mensajes / día</span>
-                    </div>
-                    <div class="tier-box" [class.active]="channelHealth.limiteDiario == '1000' ||  channelHealth.limiteDiario == '1K'">
-                        <span class="tier-number">1K</span>
-                        <span class="tier-label">mensajes / día</span>
-                    </div>
-                    <div class="tier-box" [class.active]="channelHealth.limiteDiario == '2000' ||  channelHealth.limiteDiario == '2K'">
-                        <span class="tier-number">2K</span>
-                        <span class="tier-label">mensajes / día</span>
-                    </div>
-                    <div class="tier-box" [class.active]="channelHealth.limiteDiario == '10000' ||  channelHealth.limiteDiario == '10K'">
-                        <span class="tier-number">10K</span>
-                        <span class="tier-label">mensajes / día</span>
-                    </div>
-                    <div class="tier-box" [class.active]="channelHealth.limiteDiario == '100000' ||  channelHealth.limiteDiario == '100K'">
-                        <span class="tier-number">100K</span>
-                        <span class="tier-label">mensajes / día</span>
-                    </div>
-                    <div class="tier-box" [class.active]="channelHealth.limiteDiario == 'UNLIMITED'">
-                        <span class="tier-number">∞</span>
-                        <span class="tier-label">Ilimitado</span>
-                    </div>
-                </div>
+          <div class="mb-4">
+            <div class="display-5 fw-bold text-white tabular-nums lh-1 mb-1">
+              {{ channelHealth.creditosRifari | currency }}
             </div>
+            <span class="small wa-credits-sub">Saldo disponible para conversaciones</span>
+          </div>
+
+          <button
+            type="button"
+            class="btn wa-recharge-btn w-100 mt-auto rounded-pill py-2 fw-semibold d-inline-flex align-items-center justify-content-center gap-2"
+            (click)="abrirModalRecarga()">
+            <i class="bi bi-plus-circle-fill"></i>
+            <span>Recargar Saldo</span>
+          </button>
         </div>
+      </div>
     </div>
+  </div>
+
+  <!-- Límites de Mensajería -->
+  <div class="card wa-settings-card">
+    <div class="card-body p-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 border-bottom pb-3 mb-4">
+        <div>
+          <h4 class="h5 fw-semibold mb-1">Límites de Mensajería</h4>
+          <span class="text-secondary small">Cantidad máxima de personas a las que puedes iniciarles chat cada 24h.</span>
+        </div>
+
+        <div class="wa-quality-pill d-inline-flex align-items-center gap-2 px-3 py-2 rounded-pill">
+          <span class="small fw-medium text-secondary">Calidad:</span>
+          <span
+            class="quality-indicator"
+            [ngClass]="{
+              'bg-quality-green': channelHealth.calidad === 'GREEN',
+              'bg-quality-yellow': channelHealth.calidad === 'YELLOW',
+              'bg-quality-red': channelHealth.calidad === 'RED',
+              'bg-quality-unknown': channelHealth.calidad === 'UNKNOWN' || !channelHealth.calidad
+            }">
+          </span>
+          <span
+            class="small fw-semibold"
+            [ngClass]="{
+              'text-success': channelHealth.calidad === 'GREEN',
+              'text-warning': channelHealth.calidad === 'YELLOW',
+              'text-danger': channelHealth.calidad === 'RED',
+              'text-secondary': channelHealth.calidad === 'UNKNOWN' || !channelHealth.calidad
+            }">
+            {{ channelHealth.calidad === 'GREEN' ? 'Alta' : (channelHealth.calidad === 'YELLOW' ? 'Media' : (channelHealth.calidad === 'RED' ? 'Baja' : 'Sin evaluar')) }}
+          </span>
+        </div>
+      </div>
+
+      <div class="tier-container">
+        <div class="tier-box" [class.active]="channelHealth.limiteDiario == '250'">
+          <span class="tier-number tabular-nums">250</span>
+          <span class="tier-label">mensajes / día</span>
+        </div>
+        <div class="tier-box" [class.active]="channelHealth.limiteDiario == '1000' || channelHealth.limiteDiario == '1K'">
+          <span class="tier-number tabular-nums">1K</span>
+          <span class="tier-label">mensajes / día</span>
+        </div>
+        <div class="tier-box" [class.active]="channelHealth.limiteDiario == '2000' || channelHealth.limiteDiario == '2K'">
+          <span class="tier-number tabular-nums">2K</span>
+          <span class="tier-label">mensajes / día</span>
+        </div>
+        <div class="tier-box" [class.active]="channelHealth.limiteDiario == '10000' || channelHealth.limiteDiario == '10K'">
+          <span class="tier-number tabular-nums">10K</span>
+          <span class="tier-label">mensajes / día</span>
+        </div>
+        <div class="tier-box" [class.active]="channelHealth.limiteDiario == '100000' || channelHealth.limiteDiario == '100K'">
+          <span class="tier-number tabular-nums">100K</span>
+          <span class="tier-label">mensajes / día</span>
+        </div>
+        <div class="tier-box" [class.active]="channelHealth.limiteDiario == 'UNLIMITED'">
+          <span class="tier-number">∞</span>
+          <span class="tier-label">Ilimitado</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
 </div>
 
 <!-- MODAL DE RECARGA DE SALDO -->
-<div class="modal-backdrop fade show" *ngIf="mostrarModalRecarga" style="background: rgba(0,0,0,0.5); position: fixed; top:0; left:0; width:100%; height:100%; z-index: 1040;"></div>
+<div class="modal-backdrop fade show" *ngIf="mostrarModalRecarga"></div>
 
-<div class="modal fade show" *ngIf="mostrarModalRecarga" style="display: block; z-index: 1050;" tabindex="-1">
-  <div class="modal-dialog modal-dialog-centered modal-lg">
+<div class="modal fade show d-block" *ngIf="mostrarModalRecarga" tabindex="-1" role="dialog" aria-modal="true" (click)="!cargandoPago && cerrarModalRecarga()">
+  <div class="modal-dialog modal-dialog-centered modal-lg" (click)="$event.stopPropagation()">
     <div class="modal-content">
 
-        
       <div class="modal-header">
-        <h5 class="modal-title">Recargar Saldo (USD)</h5>
-        <button type="button" class="close" (click)="cerrarModalRecarga()" data-dismiss="modal" aria-label="Close">
-          <span aria-hidden="true">&times;</span>
-        </button>
+        <h5 class="modal-title d-flex align-items-center gap-2">
+          <i class="bi bi-wallet2 text-success"></i>
+          <span>Recargar Saldo (USD)</span>
+        </h5>
+        <button type="button" class="btn-close" (click)="cerrarModalRecarga()" [disabled]="cargandoPago" aria-label="Cerrar"></button>
       </div>
-      
+
       <div class="modal-body">
-
-          <p class="mb-0 text-center"> Pago seguro con </p>
-        <div class="d-flex justify-content-center mx-auto">
-            <img src="../../../assets/images/spidi.png" width="80" alt="">
+        <p class="mb-1 text-center text-secondary small">Pago seguro con</p>
+        <div class="d-flex justify-content-center mx-auto mb-3">
+          <img src="assets/images/spidi.png" width="80" alt="Spidi">
         </div>
-      
 
-        <div class="row">
-          
+        <div class="row g-4">
           <!-- COLUMNA IZQUIERDA: CONTROLES DE MONTO -->
-          <div class="col-md-6 border-end">
-            <p class="text-muted small mb-3">Selecciona o ingresa la cantidad a recargar. Mínimo 5 USD.</p>
-            
-            <!-- Botones de sugerencia -->
+          <div class="col-md-6">
+            <p class="text-secondary small mb-3">Selecciona o ingresa la cantidad a recargar. Mínimo 5 USD.</p>
+
             <div class="d-flex gap-2 mb-3 flex-wrap">
-              <button class="btn" [ngClass]="cantidadARecargar === 10 ? 'btn-primary' : 'btn-outline-primary'" (click)="seleccionarMonto(10)">10</button>
-              <button class="btn" [ngClass]="cantidadARecargar === 25 ? 'btn-primary' : 'btn-outline-primary'" (click)="seleccionarMonto(25)">25</button>
-              <button class="btn" [ngClass]="cantidadARecargar === 50 ? 'btn-primary' : 'btn-outline-primary'" (click)="seleccionarMonto(50)">50</button>
-              <button class="btn" [ngClass]="cantidadARecargar === 100 ? 'btn-primary' : 'btn-outline-primary'" (click)="seleccionarMonto(100)">100</button>
+              <button type="button" class="btn btn-sm px-3" [ngClass]="cantidadARecargar === 10 ? 'btn-primary' : 'btn-default'" (click)="seleccionarMonto(10)">$10</button>
+              <button type="button" class="btn btn-sm px-3" [ngClass]="cantidadARecargar === 25 ? 'btn-primary' : 'btn-default'" (click)="seleccionarMonto(25)">$25</button>
+              <button type="button" class="btn btn-sm px-3" [ngClass]="cantidadARecargar === 50 ? 'btn-primary' : 'btn-default'" (click)="seleccionarMonto(50)">$50</button>
+              <button type="button" class="btn btn-sm px-3" [ngClass]="cantidadARecargar === 100 ? 'btn-primary' : 'btn-default'" (click)="seleccionarMonto(100)">$100</button>
             </div>
 
-            <!-- Input Manual -->
-            <div class="form-group mb-4">
-              <label class="form-label font-weight-bold">Otra monto de recarga:</label>
-              <div class="input-group">
-                <input type="number" class="form-control form-control-lg" [(ngModel)]="cantidadARecargar" min="5" aria-describedby="basic-addon1">
-              </div>
-              <small class="text-danger" *ngIf="cantidadARecargar < 5">El monto mínimo es de 5 USD</small>
+            <div class="mb-2">
+              <label class="form-label fw-semibold" for="montoRecargaInput">Otro monto de recarga (USD)</label>
+              <input id="montoRecargaInput" type="number" class="form-control form-control-lg tabular-nums" [(ngModel)]="cantidadARecargar" min="5">
+              <small class="text-danger" *ngIf="cantidadARecargar < 5">El monto mínimo es de 5 USD.</small>
             </div>
-
-            
           </div>
 
           <!-- COLUMNA DERECHA: ESTIMADOR DE MENSAJES -->
-          <div class="col-md-6 bg-light p-4 rounded">
-            <h6 class="font-weight-bold text-center mb-3">Con {{ cantidadARecargar }} USD podrías enviar:</h6>
-            
-            <ul class="list-group list-group-flush bg-transparent">
-              <li class="list-group-item d-flex justify-content-between align-items-center bg-transparent px-0 border-bottom-0">
-                <span><i class="fa fa-bullhorn text-warning me-2"></i> Marketing</span>
-                <span class="badge bg-dark rounded-pill" style="font-size: 1rem;">{{ estimacionMarketing }} </span>
-              </li>
-              <li class="list-group-item d-flex justify-content-between align-items-center bg-transparent px-0 border-bottom-0">
-                <span><i class="fa fa-bell text-info me-2"></i> Utilidad</span>
-                <span class="badge bg-dark rounded-pill" style="font-size: 1rem;">{{ estimacionUtilidad }} </span>
-              </li>
-            </ul>
-            <small class="text-muted d-block mt-3" style="font-size: 0.75rem; line-height: 1.2;">
-              * Cálculos aproximados basados en la tarifa estándar. Meta cobra por conversación de 24 horas.
-            </small>
-          </div>
+          <div class="col-md-6">
+            <div class="wa-estimator-box p-4 rounded-3 h-100">
+              <h6 class="fw-semibold text-center mb-3">Con {{ cantidadARecargar }} USD podrías enviar:</h6>
 
+              <div class="d-flex flex-column gap-3">
+                <div class="d-flex justify-content-between align-items-center">
+                  <span class="small"><i class="bi bi-megaphone text-warning me-2"></i>Marketing</span>
+                  <span class="app-badge app-badge-neutral tabular-nums">{{ estimacionMarketing }}</span>
+                </div>
+                <div class="d-flex justify-content-between align-items-center">
+                  <span class="small"><i class="bi bi-bell text-info me-2"></i>Utilidad</span>
+                  <span class="app-badge app-badge-neutral tabular-nums">{{ estimacionUtilidad }}</span>
+                </div>
+              </div>
+
+              <small class="text-secondary d-block mt-3" style="font-size: 0.75rem; line-height: 1.4;">
+                * Cálculos aproximados basados en la tarifa estándar. Meta cobra por conversación de 24 horas.
+              </small>
+            </div>
+          </div>
         </div>
       </div>
 
       <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" (click)="cerrarModalRecarga()" [disabled]="cargandoPago">Cancelar</button>
+        <button type="button" class="btn btn-default" (click)="cerrarModalRecarga()" [disabled]="cargandoPago">Cancelar</button>
         <button type="button" class="btn btn-success" (click)="iniciarPagoSpidi()" [disabled]="cantidadARecargar < 0.1 || cargandoPago">
           <span *ngIf="!cargandoPago">Pagar {{ cantidadARecargar }} USD</span>
-          <span *ngIf="cargandoPago"><i class="fa fa-spinner fa-spin"></i> Generando Link...</span>
+          <span *ngIf="cargandoPago"><span class="spinner-border spinner-border-sm me-2"></span>Generando link...</span>
         </button>
-
-        
       </div>
 
     </div>

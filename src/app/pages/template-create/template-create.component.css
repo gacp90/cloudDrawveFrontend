@@ -1,58 +1,250 @@
 .fade-in {
-  animation: fadeIn 0.3s ease-in-out;
+  animation: fadeIn 0.25s ease-in-out;
 }
 
 @keyframes fadeIn {
-  from { opacity: 0; transform: translateY(10px); }
+  from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
-/* Fondo característico de los chats de WhatsApp */
-.whatsapp-bg {
-  background-color: #efeae2;
-  background-image: url('https://user-images.githubusercontent.com/15075759/28719144-86dc0f70-73b1-11e7-911d-60d70fcded21.png');
-  border-radius: 12px;
+.tpl-tip-banner {
+  padding: 0.9rem 1.1rem;
+  border-radius: var(--app-radius-md);
+  background-color: rgba(16, 185, 129, 0.1);
+  border: 1px solid rgba(16, 185, 129, 0.25);
+  color: var(--app-text-primary);
 }
 
-/* Burbuja estilo iOS/Android WhatsApp */
-/* Burbuja estilo iOS/Android WhatsApp */
-.whatsapp-bubble {
-  background-color: #ffffff;
-  border-radius: 7.5px;
-  /* El padding ahora está en el div interno para no afectar a los botones */
-  position: relative;
-  box-shadow: 0 1px 0.5px rgba(11,20,26,.13);
-  max-width: 95%;
-  color: #111b21;
-  font-size: 14.2px;
-  line-height: 19px;
+.tpl-section-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--app-text-primary);
 }
 
-/* La colita de la burbuja a la izquierda */
-.whatsapp-bubble::before {
-  content: "";
+.tpl-step-num {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background-color: var(--app-accent-soft);
+  color: var(--app-accent);
+  font-size: 0.75rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tpl-subbox {
+  padding: 1rem;
+  border-radius: var(--app-radius-md);
+  background-color: var(--app-bg-elevated);
+  border: 1px solid var(--app-border);
+}
+
+.tpl-body-box {
+  border-color: rgba(59, 130, 246, 0.35);
+}
+
+.tpl-upload-zone {
+  padding: 1rem;
+  border-radius: var(--app-radius-md);
+  border: 1px dashed var(--app-border-strong);
+  background-color: var(--app-bg-surface);
+  text-align: center;
+}
+
+.tpl-file-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: 100%;
+  padding: 0.4rem 0.75rem;
+  border-radius: 999px;
+  background-color: var(--app-bg-elevated);
+  border: 1px solid var(--app-border-strong);
+  font-size: 0.82rem;
+}
+
+.tpl-inline-errors {
+  padding: 0.65rem 0.8rem;
+  border-radius: var(--app-radius-sm);
+  background-color: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.28);
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.tpl-examples-box {
+  padding: 0.85rem;
+  border-radius: var(--app-radius-sm);
+  background-color: var(--app-bg-surface);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+}
+
+.tpl-emoji-popover {
   position: absolute;
-  top: 0;
-  left: -8px;
-  width: 0;
-  height: 0;
-  border-top: 0px solid transparent;
-  border-right: 10px solid #ffffff;
-  border-bottom: 10px solid transparent;
+  top: calc(100% + 6px);
+  left: 0;
+  width: 330px;
+  max-width: 100%;
+  z-index: 1050;
+  border-radius: var(--app-radius-md);
+  overflow: hidden;
+  box-shadow: var(--app-shadow-md);
+  border: 1px solid var(--app-border-strong);
 }
 
-/* Botones de respuesta rápida integrados */
-.whatsapp-btn-preview {
-  border-top: 1px solid #e9edef; /* La línea delgada separadora */
-  color: #00a884; /* El azul/verde clásico de los enlaces en WhatsApp */
-  font-size: 15px;
-  cursor: default;
-  width: 100%;
+.tpl-qr-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0.55rem 0.35rem 0.75rem;
+  border-radius: 999px;
+  background-color: var(--app-bg-surface);
+  border: 1px solid var(--app-border-strong);
+  font-size: 0.82rem;
+  color: var(--app-text-primary);
+}
+
+.tpl-qr-remove {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 0;
+  background-color: rgba(239, 68, 68, 0.16);
+  color: #f87171;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.7rem;
+  cursor: pointer;
+}
+
+.tpl-qr-remove:hover {
+  background-color: #ef4444;
+  color: #ffffff;
+}
+
+/* Vista previa sticky en escritorio */
+@media (min-width: 992px) {
+  .tpl-preview-sticky {
+    position: sticky;
+    top: calc(var(--app-topbar-height, 60px) + 1rem);
+  }
+}
+
+/* Vista previa WhatsApp (adaptada a tema oscuro y claro) */
+.whatsapp-bg {
+  background-color: #0b141a;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.04) 1.5px, transparent 1.5px);
+  background-size: 18px 18px;
+  border-radius: var(--app-radius-md);
+  border: 1px solid var(--app-border);
+}
+
+.whatsapp-bubble {
+  background-color: #202c33;
+  color: #e9edef;
+  border-radius: 10px;
+  border-top-left-radius: 2px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  overflow: hidden;
+  max-width: 100%;
+}
+
+:host-context([data-bs-theme="light"]) .whatsapp-bg {
+  background-color: #efeae2;
+  background-image: radial-gradient(rgba(15, 23, 42, 0.05) 1.5px, transparent 1.5px);
+}
+
+:host-context([data-bs-theme="light"]) .whatsapp-bubble {
   background-color: #ffffff;
+  color: #111b21;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
 }
 
-/* Para redondear las esquinas del último botón y que no se salga de la burbuja */
+.tpl-preview-media {
+  height: 150px;
+  border-radius: 6px;
+  background-color: rgba(255, 255, 255, 0.06);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  position: relative;
+}
+
+.tpl-preview-media.is-video {
+  background-color: #111827;
+}
+
+.tpl-play-badge {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.55);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.35rem;
+}
+
+.tpl-preview-header-text {
+  font-size: 0.95rem;
+  color: inherit;
+}
+
+.tpl-preview-body {
+  font-size: 0.88rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: inherit;
+}
+
+.tpl-preview-footer {
+  font-size: 0.75rem;
+  opacity: 0.7;
+}
+
+.tpl-preview-time {
+  text-align: right;
+  font-size: 0.68rem;
+  opacity: 0.65;
+  margin-top: 2px;
+}
+
+.tpl-preview-qr-list {
+  border-top: 1px solid rgba(156, 163, 175, 0.22);
+}
+
+.whatsapp-btn-preview {
+  width: 100%;
+  text-align: center;
+  padding: 0.55rem 0.75rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #53bdeb;
+  border-bottom: 1px solid rgba(156, 163, 175, 0.16);
+}
+
+:host-context([data-bs-theme="light"]) .whatsapp-btn-preview {
+  color: #00a884;
+}
+
 .whatsapp-btn-preview:last-child {
-  border-bottom-left-radius: 7.5px;
-  border-bottom-right-radius: 7.5px;
+  border-bottom: 0;
+}
+
+@media (max-width: 575.98px) {
+  .tpl-emoji-popover {
+    width: 100%;
+    left: 0;
+    right: 0;
+  }
 }

@@ -1,6 +1,8 @@
-import { Component, ElementRef, OnInit, TemplateRef, ViewChild } from '@angular/core';
+import { Component, ElementRef, HostListener, OnInit, TemplateRef, ViewChild } from '@angular/core';
+import { CdkVirtualScrollViewport } from '@angular/cdk/scrolling';
 import { FormBuilder, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
+import { finalize } from 'rxjs';
 import Swal from 'sweetalert2';
 
 import html2canvas from 'html2canvas';
@@ -105,6 +107,7 @@ export class RifaComponent implements OnInit {
 
   ngOnInit(): void {  
 
+    this.updateTicketGridLayout();
     this.loadMetodos();
     
   }
@@ -152,41 +155,100 @@ export class RifaComponent implements OnInit {
   }
 
   /** ================================================================
-   *  BUSCAR CLIENTES
+   *  BUSCAR CLIENTES (MODALES DE RESERVA / ASIGNACIÓN)
   ==================================================================== */
   @ViewChild ('searchIC') searchIC!:ElementRef;
   @ViewChild ('searchICC') searchICC!:ElementRef;
   public listClients: Client[] = [];
-  searchClients(busqueda: string){
+  public loadingClientsModal: boolean = false;
+  public modalClientSearchTerm: string = '';
+  private modalClientSearchTimer: any = null;
+  private modalClientSearchReqId: number = 0;
 
-    let query: any = {
-      desde: 0,
-      hasta: 50,
-      status: true
+  searchClients(busqueda: string, immediate: boolean = false){
+    this.modalClientSearchTerm = busqueda || '';
+
+    if (this.modalClientSearchTimer) {
+      clearTimeout(this.modalClientSearchTimer);
+      this.modalClientSearchTimer = null;
     }
 
-    if (busqueda.length < 2 || busqueda.length === 0) {
+    const clean = this.modalClientSearchTerm.trim();
+
+    if (clean.length < 2) {
+      this.modalClientSearchReqId++;
       this.listClients = [];
-      delete query['$or'];
-    }else{
-      const regex = { $regex: busqueda, $options: 'i' }; // Construir regex      
-      query.$or = [
-        { telefono: regex },
-        { nombre: regex },
-        { correo: regex },
-        { cedula: regex }
-      ];
+      this.loadingClientsModal = false;
+      return;
     }
 
-    this.clientesService.loadClientes(query)
-          .subscribe( ({clientes}) => {                     
-            this.listClients = clientes;            
-          }, (err) => {
-            this.listClients = [];
-            console.log(err);
-            Swal.fire('Error', err.error.msg, 'error');          
-          })
+    this.loadingClientsModal = true;
 
+    const execute = () => {
+      const reqId = ++this.modalClientSearchReqId;
+      const escaped = clean.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const regex = { $regex: escaped, $options: 'i' };
+
+      const query: any = {
+        desde: 0,
+        hasta: 30,
+        status: true,
+        $or: [
+          { telefono: regex },
+          { nombre: regex },
+          { correo: regex },
+          { cedula: regex },
+          { direccion: regex }
+        ]
+      };
+
+      this.clientesService.loadClientes(query)
+        .pipe(
+          finalize(() => {
+            if (reqId === this.modalClientSearchReqId) {
+              this.loadingClientsModal = false;
+            }
+          })
+        )
+        .subscribe({
+          next: ({clientes}) => {
+            if (reqId !== this.modalClientSearchReqId) {
+              return;
+            }
+            this.listClients = clientes || [];
+          },
+          error: (err) => {
+            if (reqId !== this.modalClientSearchReqId) {
+              return;
+            }
+            this.listClients = [];
+            Swal.fire('Error', err?.error?.msg || 'No se pudieron buscar clientes', 'error');
+          }
+        });
+    };
+
+    if (immediate) {
+      execute();
+    } else {
+      this.modalClientSearchTimer = setTimeout(execute, 300);
+    }
+  }
+
+  clearModalClientSearch(){
+    if (this.modalClientSearchTimer) {
+      clearTimeout(this.modalClientSearchTimer);
+      this.modalClientSearchTimer = null;
+    }
+    this.modalClientSearchReqId++;
+    this.modalClientSearchTerm = '';
+    this.listClients = [];
+    this.loadingClientsModal = false;
+    if (this.searchIC?.nativeElement) {
+      this.searchIC.nativeElement.value = '';
+    }
+    if (this.searchICC?.nativeElement) {
+      this.searchICC.nativeElement.value = '';
+    }
   }
 
   /** ================================================================
@@ -572,18 +634,111 @@ export class RifaComponent implements OnInit {
   /** ======================================================================
    * LOAD TICKETS
   ====================================================================== */
+  @ViewChild('ticketsViewport') ticketsViewport?: CdkVirtualScrollViewport;
+
   public tickets: Ticket[] = [];
+  public ticketRows: Ticket[][] = [];
+  public ticketColumns: number = 4;
+  public ticketRowHeight: number = 72;
+  public ticketViewportHeight: number = 560;
   public total: number = 0;
   public disponibles: number = 0;
   public apartados: number = 0;
   public pagados: number = 0;
+  public loadingTickets: boolean = false;
+  public loadingTicketsLabel: string = 'Cargando tickets...';
+  private ticketsReqId: number = 0;
   public query: any = {
     desde: 0,
     hasta: 1000,
     sort: {numero: 1}
   }
 
-  loadTickets(){
+  @HostListener('window:resize')
+  onWindowResize(): void {
+    this.updateTicketGridLayout();
+  }
+
+  private updateTicketGridLayout(): void {
+    const width = typeof window !== 'undefined' ? window.innerWidth : 1200;
+    let cols = 4;
+    let rowHeight = 68;
+
+    if (width < 360) {
+      cols = 3;
+      rowHeight = 68;
+    } else if (width < 576) {
+      cols = 4;
+      rowHeight = 68;
+    } else if (width < 768) {
+      cols = 5;
+      rowHeight = 72;
+    } else if (width < 992) {
+      cols = 6;
+      rowHeight = 74;
+    } else if (width < 1200) {
+      cols = 7;
+      rowHeight = 76;
+    } else if (width < 1400) {
+      cols = 9;
+      rowHeight = 76;
+    } else {
+      cols = 11;
+      rowHeight = 76;
+    }
+
+    const changed = cols !== this.ticketColumns || rowHeight !== this.ticketRowHeight;
+    this.ticketColumns = cols;
+    this.ticketRowHeight = rowHeight;
+
+    if (changed) {
+      this.rebuildTicketRows(false);
+    }
+  }
+
+  private rebuildTicketRows(scrollToTop: boolean = false): void {
+    const rows: Ticket[][] = [];
+    const cols = Math.max(1, this.ticketColumns);
+
+    for (let i = 0; i < this.tickets.length; i += cols) {
+      rows.push(this.tickets.slice(i, i + cols));
+    }
+
+    this.ticketRows = rows;
+
+    const maxViewport = (typeof window !== 'undefined' && window.innerWidth < 768) ? 500 : 580;
+    this.ticketViewportHeight = rows.length > 0
+      ? Math.min(rows.length * this.ticketRowHeight + 12, maxViewport)
+      : 0;
+
+    setTimeout(() => {
+      this.ticketsViewport?.checkViewportSize();
+      if (scrollToTop) {
+        this.ticketsViewport?.scrollToIndex(0);
+      }
+    });
+  }
+
+  trackByRowIndex(index: number): number {
+    return index;
+  }
+
+  trackByTicketId(_index: number, ticket: Ticket): string {
+    return ticket.tid || ticket._id || ticket.numero;
+  }
+
+  get estadoActivo(): string {
+    return this.query.estado || 'total';
+  }
+
+  getPorcentajeTickets(cantidad: number): number {
+    if (!this.total || this.total <= 0) {
+      return 0;
+    }
+    return Math.round((cantidad / this.total) * 100);
+  }
+
+  loadTickets(loadingLabel: string = 'Actualizando tickets...'){
 
     this.query.rifa = this.rifa.rifid!;
 
@@ -593,18 +748,34 @@ export class RifaComponent implements OnInit {
       }
     }
 
+    const reqId = ++this.ticketsReqId;
+    this.loadingTicketsLabel = loadingLabel;
+    this.loadingTickets = true;
+
     this.ticketsService.loadTickets(this.query)
+        .pipe(
+          finalize(() => {
+            if (reqId === this.ticketsReqId) {
+              this.loadingTickets = false;
+            }
+          })
+        )
         .subscribe( ({tickets, total, disponibles, apartados, pagados}) => {
+
+          if (reqId !== this.ticketsReqId) {
+            return;
+          }
 
           this.tickets = tickets;
           this.total = total;
           this.disponibles = disponibles;
           this.apartados = apartados;
           this.pagados = pagados;
+          this.rebuildTicketRows(true);
 
         }, (err) => {
           console.log(err);
-          Swal.fire('Error', err.error.msg, 'error');          
+          Swal.fire('Error', err?.error?.msg || 'No se pudieron cargar los tickets', 'error');          
         })
 
   }
@@ -613,6 +784,13 @@ export class RifaComponent implements OnInit {
    * LOAD TICKETS POR ESTADO
   ====================================================================== */
   searchEstado(estado: string){
+
+    const labels: Record<string, string> = {
+      total: 'Cargando todos los tickets...',
+      Disponible: 'Filtrando disponibles...',
+      Apartado: 'Filtrando apartados...',
+      Pagado: 'Filtrando pagados...'
+    };
 
     if (estado === 'total') {
       delete this.query.estado;  
@@ -628,7 +806,7 @@ export class RifaComponent implements OnInit {
       }
     }   
 
-    this.loadTickets();
+    this.loadTickets(labels[estado] || 'Filtrando tickets...');
 
   }
 
@@ -1637,42 +1815,123 @@ export class RifaComponent implements OnInit {
   }
 
   /** ================================================================
-   *   SEARCH TICKET FOR CLIENT
+   *   SEARCH TICKET FOR CLIENT & NUMBER (DEBOUNCE + SIN RETRASO DE TECLA)
   ==================================================================== */
-  search(busqueda: string){
+  public clientSearchTerm: string = '';
+  public numberSearchTerm: string = '';
+  private clientSearchTimer: any = null;
+  private numberSearchTimer: any = null;
+  private lastAppliedClientSearch: string = '';
+  private lastAppliedNumberSearch: string = '';
 
-    if (busqueda.length < 2 || busqueda.length === 0) {
-      delete this.query['$or'];
-    }else{
-      const regex = { $regex: busqueda, $options: 'i' }; // Construir regex      
+  private escapeRegex(value: string): string {
+    return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+
+  search(busqueda: string, immediate: boolean = false){
+    this.clientSearchTerm = busqueda || '';
+
+    if (this.clientSearchTimer) {
+      clearTimeout(this.clientSearchTimer);
+      this.clientSearchTimer = null;
+    }
+
+    const execute = () => {
+      const clean = this.clientSearchTerm.trim();
+
+      if (clean.length === 0) {
+        if (this.lastAppliedClientSearch === '' && !this.query['$or']) {
+          return;
+        }
+        delete this.query['$or'];
+        this.lastAppliedClientSearch = '';
+        this.query.desde = 0;
+        this.loadTickets('Restaurando tickets...');
+        return;
+      }
+
+      if (clean.length < 2) {
+        if (this.lastAppliedClientSearch !== '') {
+          delete this.query['$or'];
+          this.lastAppliedClientSearch = '';
+          this.query.desde = 0;
+          this.loadTickets('Restaurando tickets...');
+        }
+        return;
+      }
+
+      if (clean === this.lastAppliedClientSearch) {
+        return;
+      }
+
+      const regex = { $regex: this.escapeRegex(clean), $options: 'i' };
       this.query.$or = [
         { telefono: regex },
         { nombre: regex },
         { correo: regex },
         { cedula: regex }
       ];
+      this.lastAppliedClientSearch = clean;
+      this.query.desde = 0;
+      this.loadTickets(`Buscando "${clean}"...`);
+    };
+
+    if (immediate || this.clientSearchTerm.trim().length === 0) {
+      execute();
+    } else {
+      this.clientSearchTimer = setTimeout(execute, 400);
     }
+  }
 
-    this.loadTickets();
-
+  clearClientSearch(){
+    this.search('', true);
   }
 
   /** ================================================================
-   *   SEARCH TICKET FOR CLIENT
+   *   SEARCH TICKET BY NUMBER (DEBOUNCE + DESDE 1 DÍGITO)
   ==================================================================== */
-  searchNumber(busqueda: string){
+  searchNumber(busqueda: string, immediate: boolean = false){
+    this.numberSearchTerm = busqueda || '';
 
-    if (busqueda.length < 2 || busqueda.length === 0) {
-      delete this.query['$or'];
-    }else{
-      const regex = { $regex: busqueda, $options: 'i' }; // Construir regex      
-      this.query.$or = [
-        { numero: regex }
-      ];
+    if (this.numberSearchTimer) {
+      clearTimeout(this.numberSearchTimer);
+      this.numberSearchTimer = null;
     }
 
-    this.loadTickets();
+    const execute = () => {
+      const clean = this.numberSearchTerm.trim();
 
+      if (clean.length === 0) {
+        if (this.lastAppliedNumberSearch === '' && !this.query['numero']) {
+          return;
+        }
+        delete this.query['numero'];
+        this.lastAppliedNumberSearch = '';
+        this.query.desde = 0;
+        this.loadTickets('Restaurando tickets...');
+        return;
+      }
+
+      if (clean === this.lastAppliedNumberSearch) {
+        return;
+      }
+
+      const regex = { $regex: this.escapeRegex(clean), $options: 'i' };
+      this.query.numero = regex;
+      this.lastAppliedNumberSearch = clean;
+      this.query.desde = 0;
+      this.loadTickets(`Buscando ticket #${clean}...`);
+    };
+
+    if (immediate || this.numberSearchTerm.trim().length === 0) {
+      execute();
+    } else {
+      this.numberSearchTimer = setTimeout(execute, 350);
+    }
+  }
+
+  clearNumberSearch(){
+    this.searchNumber('', true);
   }
 
   /** ================================================================
@@ -2383,7 +2642,7 @@ export class RifaComponent implements OnInit {
         </div>`,
       focusConfirm: false,
       showCancelButton: true,
-      confirmButtonText: '<i class="mdi mdi-whatsapp"></i> Enviar',
+      confirmButtonText: '<i class="bi bi-whatsapp"></i> Enviar',
       confirmButtonColor: '#25D366',
       cancelButtonText: 'Cancelar',
       preConfirm: () => {
@@ -4805,16 +5064,91 @@ export class RifaComponent implements OnInit {
   }
 
   /** ================================================================
-   *   BUSQUEDAS
+   *   BUSQUEDAS (PAGO MÚLTIPLE)
   ==================================================================== */
+  public listClientsMulti: Client[] = [];
+  public loadingClientsMulti: boolean = false;
+  public searchMultiTerm: string = '';
+  private multiSearchTimer: any = null;
+  private multiSearchReqId: number = 0;
+
   nuevaBusquedaMulti(termino: string) {
+    this.searchMultiTerm = termino || '';
+
     // Si ya había un cliente seleccionado y el cajero vuelve a teclear, limpiamos la ficha
     if (this.clienteMulti) {
-        this.limpiarMultiAbono();
+      this.limpiarMultiAbono(false);
     }
-    
-    // Ejecutamos tu función de búsqueda normal
-    this.searchClients(termino);
+
+    if (this.multiSearchTimer) {
+      clearTimeout(this.multiSearchTimer);
+      this.multiSearchTimer = null;
+    }
+
+    const clean = this.searchMultiTerm.trim();
+
+    if (clean.length < 2) {
+      this.multiSearchReqId++;
+      this.listClientsMulti = [];
+      this.loadingClientsMulti = false;
+      return;
+    }
+
+    this.loadingClientsMulti = true;
+
+    this.multiSearchTimer = setTimeout(() => {
+      const reqId = ++this.multiSearchReqId;
+      const escaped = clean.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const regex = { $regex: escaped, $options: 'i' };
+
+      const query: any = {
+        desde: 0,
+        hasta: 30,
+        status: true,
+        $or: [
+          { nombre: regex },
+          { telefono: regex },
+          { cedula: regex },
+          { direccion: regex },
+          { correo: regex }
+        ]
+      };
+
+      this.clientesService.loadClientes(query)
+        .pipe(
+          finalize(() => {
+            if (reqId === this.multiSearchReqId) {
+              this.loadingClientsMulti = false;
+            }
+          })
+        )
+        .subscribe({
+          next: ({ clientes }) => {
+            if (reqId !== this.multiSearchReqId) {
+              return;
+            }
+            this.listClientsMulti = clientes || [];
+          },
+          error: (err) => {
+            if (reqId !== this.multiSearchReqId) {
+              return;
+            }
+            this.listClientsMulti = [];
+            Swal.fire('Error', err?.error?.msg || 'No se pudieron buscar clientes', 'error');
+          }
+        });
+    }, 250);
+  }
+
+  limpiarBusquedaMulti() {
+    if (this.multiSearchTimer) {
+      clearTimeout(this.multiSearchTimer);
+      this.multiSearchTimer = null;
+    }
+    this.multiSearchReqId++;
+    this.searchMultiTerm = '';
+    this.listClientsMulti = [];
+    this.loadingClientsMulti = false;
   }
   
 
@@ -4831,7 +5165,7 @@ export class RifaComponent implements OnInit {
   // 1. Al seleccionar el cliente en el buscador
   seleccionarClienteMulti(cliente: any) {
     this.clienteMulti = cliente;
-    this.listClients = []; // Ocultamos el dropdown de búsqueda
+    this.limpiarBusquedaMulti(); // Ocultamos la lista de búsqueda y limpiamos término
     this.loadingDeudas = true; // Encendemos el loading
 
     // Armamos el query para pedirle al backend SOLO los tickets de este cliente en ESTA rifa
@@ -4997,13 +5331,16 @@ export class RifaComponent implements OnInit {
   }
 
   // 4. Limpieza del modal
-  limpiarMultiAbono() {
+  limpiarMultiAbono(resetSearch: boolean = true) {
     this.clienteMulti = null;
     this.ticketsCliente = [];
     this.deudaTotal = 0;
     this.abonoGlobal = null;
     this.abonoRestante = 0;
     this.nuevoAbonoMulti = { metodoId: '', descripcion: '', monto: null, tasa: null, equivalencia: null };
+    if (resetSearch) {
+      this.limpiarBusquedaMulti();
+    }
   }
 
   // 5. Preparar el guardado

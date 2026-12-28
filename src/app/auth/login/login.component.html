@@ -1,99 +1,202 @@
-<!-- ============================================================== -->
-<!-- Main wrapper - style you can find in pages.scss -->
-<!-- ============================================================== -->
-<section id="wrapper">
-    <div class="login-register" style="background-image:url(../../../assets/images/background/login-register.jpg);">
-        <div class="login-box card bg-dark rounded shadow">
+<section class="auth-page">
 
-            <div class="card-body opacity-1">
+  <!-- Selector de tema discreto -->
+  <button
+    type="button"
+    class="auth-theme-toggle"
+    (click)="themeService.toggleTheme()"
+    [attr.aria-label]="themeService.isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'">
+    <i class="bi" [ngClass]="themeService.isDark ? 'bi-sun' : 'bi-moon-stars'"></i>
+    <span class="d-none d-sm-inline">{{ themeService.isDark ? 'Modo claro' : 'Modo oscuro' }}</span>
+  </button>
 
-                <form class="form-horizontal form-material" id="loginform" autocomplete="off" [formGroup]="loginForm" (ngSubmit)="login()">
-                    <h3 class="box-title text-white m-b-20">Log in to your account</h3>
-                    <div class="form-group has-danger">
-                        <div class="col-xs-12">
-                            <input class="form-control text-white" formControlName="email" type="email" required="" placeholder="email">
-                            <div *ngIf="validate('email')" class="form-control-feedback">
-                                <small> El email es obligatorio </small>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="form-group has-danger">
-                        <div class="col-xs-12">
-                            <input class="form-control text-white" formControlName="password" type="password" required="" placeholder="Contraseña">
-                            <div *ngIf="validate('password')" class="form-control-feedback">
-                                <small>El password es obligatorio</small>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="form-group row">
-                        <div class="col-md-12">
-                            <div class="checkbox checkbox-info pull-left p-t-0">
-                                <input id="checkbox-signup" formControlName="remember" type="checkbox" class="filled-in chk-col-light-blue">
-                                <label for="checkbox-signup"> Recordarme </label>
-                            </div>
+  <div class="auth-card">
+    <div class="row g-0">
 
-                        </div>
-                    </div>
-                    <div class="form-group text-center">
-                        <div class="col-xs-12 p-b-20">
-                            <button class="btn btn-block btn-lg btn-info btn-rounded" type="submit">Login</button>
-                        </div>
-                    </div>
+      <!-- Panel izquierdo: identidad y propuesta de valor (solo escritorio) -->
+      <div class="col-lg-5 d-none d-lg-flex auth-brand-panel">
+        <div>
+          <div class="d-flex align-items-center gap-2 mb-4">
+            <img src="assets/images/64x64.png" width="38" height="38" alt="Cloud Rifari" class="rounded">
+            <span class="fs-5 fw-semibold text-body">Cloud Rifari</span>
+          </div>
 
-                    <div *ngIf="!client" class="form-group m-b-1">
-                        <div class="col-sm-12 text-center">
-                            <a class="nav-link-inline text-info fs-sm pointer" data-toggle="modal" data-target="#recuperarcontraseña">Olvide mi contraseña?</a>                          
-                        </div>
-                    </div>
+          <h2 class="h4 fw-semibold mb-2">Gestiona tu operación desde un solo lugar</h2>
+          <p class="text-secondary small mb-4">
+            Controla rifas, ventas, abonos y comunicación con clientes con una experiencia rápida y ordenada.
+          </p>
 
-                    <div *ngIf="!client" class="form-group m-b-0">
-                        <div class="col-sm-12 text-center">
-                            Aún no tienes cuenta? <a routerLink="/registrarme" class="text-info m-l-5"><b>Registrarme</b></a>                            
-                        </div>
-                    </div>
-                </form>
+          <div class="d-flex flex-column gap-3 mt-4">
+            <div class="auth-feature-item">
+              <span class="auth-feature-icon"><i class="bi bi-ticket-perforated"></i></span>
+              <div>
+                <div class="small fw-semibold">Control de tickets en tiempo real</div>
+                <div class="small text-secondary">Disponibles, apartados y pagados siempre sincronizados.</div>
+              </div>
             </div>
+
+            <div class="auth-feature-item">
+              <span class="auth-feature-icon"><i class="bi bi-receipt"></i></span>
+              <div>
+                <div class="small fw-semibold">Finanzas y reportes claros</div>
+                <div class="small text-secondary">Conciliación por lote y exportación a Excel en un clic.</div>
+              </div>
+            </div>
+
+            <div class="auth-feature-item">
+              <span class="auth-feature-icon"><i class="bi bi-whatsapp"></i></span>
+              <div>
+                <div class="small fw-semibold">Integración con WhatsApp</div>
+                <div class="small text-secondary">Envía comprobantes y recordatorios a tus clientes.</div>
+              </div>
+            </div>
+          </div>
         </div>
+
+        <div class="small text-secondary pt-4 border-top">
+          Acceso seguro al panel administrativo
+        </div>
+      </div>
+
+      <!-- Panel derecho: formulario de acceso -->
+      <div class="col-lg-7 auth-form-panel">
+        <!-- Marca compacta en móvil -->
+        <div class="d-flex d-lg-none align-items-center gap-2 mb-4">
+          <img src="assets/images/64x64.png" width="34" height="34" alt="Cloud Rifari" class="rounded">
+          <span class="fs-5 fw-semibold text-body">Cloud Rifari</span>
+        </div>
+
+        <div class="mb-4">
+          <h1 class="h3 fw-semibold mb-1">Bienvenido de nuevo</h1>
+          <p class="text-secondary small mb-0">Ingresa tus credenciales para acceder a tu cuenta.</p>
+        </div>
+
+        <form id="loginform" autocomplete="off" [formGroup]="loginForm" (ngSubmit)="login()" novalidate>
+
+          <div class="mb-3">
+            <label for="loginEmail" class="form-label">Correo electrónico</label>
+            <div class="input-group">
+              <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+              <input
+                id="loginEmail"
+                type="email"
+                class="form-control"
+                [class.is-invalid]="validate('email')"
+                formControlName="email"
+                placeholder="correo@ejemplo.com"
+                autocomplete="username">
+            </div>
+            <div *ngIf="validate('email')" class="invalid-feedback d-block">
+              El correo electrónico es obligatorio.
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <div class="d-flex align-items-center justify-content-between">
+              <label for="loginPassword" class="form-label">Contraseña</label>
+              <a
+                *ngIf="!client"
+                class="small pointer mb-1"
+                data-bs-toggle="modal"
+                data-bs-target="#recuperarContrasena">
+                ¿Olvidaste tu contraseña?
+              </a>
+            </div>
+            <div class="input-group">
+              <span class="input-group-text"><i class="bi bi-lock"></i></span>
+              <input
+                id="loginPassword"
+                [type]="showPassword ? 'text' : 'password'"
+                class="form-control"
+                [class.is-invalid]="validate('password')"
+                formControlName="password"
+                placeholder="Ingresa tu contraseña"
+                autocomplete="current-password">
+              <button
+                type="button"
+                class="btn auth-password-toggle"
+                (click)="showPassword = !showPassword"
+                [attr.aria-label]="showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'">
+                <i class="bi" [ngClass]="showPassword ? 'bi-eye-slash' : 'bi-eye'"></i>
+              </button>
+            </div>
+            <div *ngIf="validate('password')" class="invalid-feedback d-block">
+              La contraseña es obligatoria.
+            </div>
+          </div>
+
+          <div class="form-check mb-4">
+            <input
+              id="checkbox-signup"
+              type="checkbox"
+              class="form-check-input"
+              formControlName="remember">
+            <label class="form-check-label small text-secondary" for="checkbox-signup">
+              Recordar mi correo en este dispositivo
+            </label>
+          </div>
+
+          <button
+            type="submit"
+            class="btn btn-primary w-100 py-2 d-flex align-items-center justify-content-center gap-2"
+            [disabled]="isSubmitting">
+            <span *ngIf="isSubmitting" class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+            <span>{{ isSubmitting ? 'Ingresando...' : 'Iniciar sesión' }}</span>
+          </button>
+
+          <div *ngIf="!client" class="text-center small text-secondary mt-4 pt-3 border-top">
+            ¿Aún no tienes cuenta?
+            <a routerLink="/registrarme" class="fw-semibold ms-1">Crear cuenta</a>
+          </div>
+        </form>
+      </div>
+
     </div>
+  </div>
+
 </section>
 
-<!-- RECUPERAR CONTRASEÑA -->
-<div class="modal fade" id="recuperarcontraseña" tabindex="-1" aria-labelledby="recuperarcontraseñaLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="recuperar contraseñaLabel">Recuperar Contraseña</h5>
-                <button type="button" class="close" data-dismiss="modal">×</button>
+<!-- Modal: Recuperar Contraseña -->
+<div class="modal fade" id="recuperarContrasena" tabindex="-1" aria-labelledby="recuperarContrasenaLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title d-flex align-items-center gap-2" id="recuperarContrasenaLabel">
+          <i class="bi bi-key text-primary"></i>
+          <span>Recuperar contraseña</span>
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+      </div>
+
+      <form autocomplete="off" [formGroup]="formPassRee" (ngSubmit)="rePass()" novalidate>
+        <div class="modal-body">
+          <p class="small text-secondary mb-3">
+            Escribe el correo asociado a tu cuenta y te enviaremos una nueva contraseña temporal.
+          </p>
+
+          <div class="mb-2">
+            <label for="recoverEmail" class="form-label">Correo electrónico</label>
+            <input
+              id="recoverEmail"
+              type="email"
+              class="form-control"
+              [class.is-invalid]="validatePass('email')"
+              formControlName="email"
+              placeholder="correo@ejemplo.com">
+            <div *ngIf="validatePass('email')" class="invalid-feedback d-block">
+              Ingresa un correo electrónico válido.
             </div>
-            <div class="modal-body">
-
-                <form autocomplete="off" [formGroup]="formPassRee" (ngSubmit)="rePass()">
-
-                    <div class="mb-3">
-                        <label for="exampleFormControlInput1" class="form-label">Email</label>
-                        <input formControlName="email" type="email" class="form-control" id="exampleFormControlInput1" placeholder="name@example.com">
-                        <small *ngIf="validatePass('email')" class="text-danger">El email es obligatorio</small>
-                    </div>
-
-                    <button type="submit" [disabled]="btnFormPass" class="btn btn-primary mb-3">
-                        <span *ngIf="!btnFormPass">
-                            Recuperar                            
-                        </span>
-                        <span *ngIf="btnFormPass">
-                            Enviando...
-                        </span>
-
-                    </button>
-
-                </form>
-
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-default waves-effect" data-dismiss="modal">Cerrar</button>
-            </div>
+          </div>
         </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-default" data-bs-dismiss="modal">Cancelar</button>
+          <button type="submit" [disabled]="btnFormPass" class="btn btn-primary d-inline-flex align-items-center gap-2">
+            <span *ngIf="btnFormPass" class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+            <span>{{ btnFormPass ? 'Enviando...' : 'Enviar contraseña' }}</span>
+          </button>
+        </div>
+      </form>
     </div>
+  </div>
 </div>
-<!-- ============================================================== -->
-<!-- End Wrapper -->
-<!-- ============================================================== -->
