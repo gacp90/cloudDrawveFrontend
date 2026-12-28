@@ -1,0 +1,1163 @@
+/* ==========================================================================
+   Cloud Rifari - Sistema de Diseño Central (Bootstrap 5.3 + Dark Minimalista)
+   ========================================================================== */
+
+@import '../node_modules/swiper/swiper-bundle.min.css';
+@import '../node_modules/@ctrl/ngx-emoji-mart/picker.css';
+
+/* --------------------------------------------------------------------------
+   1. Tokens Globales y Sobrescritura de Variables Bootstrap 5.3 (--bs-*)
+   -------------------------------------------------------------------------- */
+:root,
+[data-bs-theme="dark"] {
+  /* Jerarquía de superficies (sin negro puro #000000) */
+  --app-bg-canvas: #0b0d10;
+  --app-bg-surface: #161920;
+  --app-bg-elevated: #1c2029;
+  --app-bg-hover: #1e222b;
+  --app-bg-active: rgba(59, 130, 246, 0.14);
+
+  /* Bordes sutiles */
+  --app-border: rgba(255, 255, 255, 0.08);
+  --app-border-strong: rgba(255, 255, 255, 0.14);
+
+  /* Tipografía (sin blanco puro para lectura prolongada) */
+  --app-text-primary: #f3f4f6;
+  --app-text-secondary: #9ca3af;
+  --app-text-muted: #6b7280;
+
+  /* Acento único principal + semánticos sobrios */
+  --app-accent: #3b82f6;
+  --app-accent-hover: #2563eb;
+  --app-accent-soft: rgba(59, 130, 246, 0.14);
+  --app-success: #10b981;
+  --app-warning: #f59e0b;
+  --app-danger: #ef4444;
+  --app-info: #38bdf8;
+
+  /* Radios y sombras suaves */
+  --app-radius-sm: 0.375rem;  /* 6px */
+  --app-radius-md: 0.625rem;  /* 10px */
+  --app-radius-lg: 0.875rem;  /* 14px */
+  --app-shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.24);
+  --app-shadow-md: 0 10px 28px rgba(0, 0, 0, 0.38);
+
+  /* Dimensiones del Layout Shell */
+  --app-sidebar-width: 256px;
+  --app-sidebar-collapsed-width: 72px;
+  --app-topbar-height: 60px;
+
+  /* Escala de espaciado base (múltiplos de 4px) */
+  --app-space-1: 0.25rem;
+  --app-space-2: 0.5rem;
+  --app-space-3: 0.75rem;
+  --app-space-4: 1rem;
+  --app-space-5: 1.5rem;
+  --app-space-6: 2rem;
+
+  /* Colores dependientes de tema (Modo Oscuro) */
+  --app-topbar-bg: rgba(22, 25, 32, 0.88);
+  --app-nav-active-color: #93c5fd;
+  --app-table-head-bg: rgba(255, 255, 255, 0.02);
+  --app-input-disabled-bg: rgba(255, 255, 255, 0.03);
+  --app-input-addon-bg: rgba(255, 255, 255, 0.03);
+  --app-scrollbar-thumb: rgba(255, 255, 255, 0.14);
+  --app-scrollbar-thumb-hover: rgba(255, 255, 255, 0.24);
+  --app-skeleton-base: rgba(255, 255, 255, 0.04);
+  --app-skeleton-shine: rgba(255, 255, 255, 0.08);
+  --app-select-chevron: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%239ca3af' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+
+  /* Mapeo a variables nativas de Bootstrap 5.3 */
+  --bs-font-sans-serif: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --bs-body-font-family: var(--bs-font-sans-serif);
+  --bs-body-font-size: 0.9375rem;
+  --bs-body-line-height: 1.5;
+  --bs-body-bg: var(--app-bg-canvas);
+  --bs-body-color: var(--app-text-primary);
+  --bs-secondary-color: var(--app-text-secondary);
+  --bs-tertiary-color: var(--app-text-muted);
+  --bs-secondary-bg: var(--app-bg-surface);
+  --bs-tertiary-bg: var(--app-bg-elevated);
+  --bs-border-color: var(--app-border);
+  --bs-border-color-translucent: var(--app-border);
+  --bs-border-radius: var(--app-radius-sm);
+  --bs-border-radius-lg: var(--app-radius-lg);
+
+  --bs-primary: var(--app-accent);
+  --bs-primary-rgb: 59, 130, 246;
+  --bs-success: var(--app-success);
+  --bs-success-rgb: 16, 185, 129;
+  --bs-warning: var(--app-warning);
+  --bs-warning-rgb: 245, 158, 11;
+  --bs-danger: var(--app-danger);
+  --bs-danger-rgb: 239, 68, 68;
+  --bs-info: var(--app-info);
+  --bs-info-rgb: 56, 189, 248;
+
+  --bs-link-color: #60a5fa;
+  --bs-link-hover-color: #93c5fd;
+  --bs-card-bg: var(--app-bg-surface);
+  --bs-card-border-color: var(--app-border);
+  --bs-card-cap-bg: transparent;
+  --bs-modal-bg: var(--app-bg-surface);
+  --bs-modal-border-color: var(--app-border-strong);
+  --bs-dropdown-bg: var(--app-bg-elevated);
+  --bs-dropdown-border-color: var(--app-border-strong);
+  --bs-dropdown-link-color: var(--app-text-primary);
+  --bs-dropdown-link-hover-bg: var(--app-bg-hover);
+  --bs-dropdown-link-hover-color: var(--app-text-primary);
+  --bs-dropdown-divider-bg: var(--app-border);
+  --bs-table-bg: transparent;
+  --bs-table-color: var(--app-text-primary);
+  --bs-table-border-color: var(--app-border);
+  --bs-table-hover-bg: var(--app-bg-hover);
+  --bs-table-hover-color: var(--app-text-primary);
+}
+
+/* Tokens de Modo Claro (Minimalista sobrio) */
+[data-bs-theme="light"] {
+  --app-bg-canvas: #f3f5f8;
+  --app-bg-surface: #ffffff;
+  --app-bg-elevated: #f8fafc;
+  --app-bg-hover: #eef2f6;
+  --app-bg-active: rgba(37, 99, 235, 0.1);
+
+  --app-border: rgba(15, 23, 42, 0.09);
+  --app-border-strong: rgba(15, 23, 42, 0.16);
+
+  --app-text-primary: #111827;
+  --app-text-secondary: #4b5563;
+  --app-text-muted: #6b7280;
+
+  --app-accent: #2563eb;
+  --app-accent-hover: #1d4ed8;
+  --app-accent-soft: rgba(37, 99, 235, 0.14);
+  --app-success: #059669;
+  --app-warning: #d97706;
+  --app-danger: #dc2626;
+  --app-info: #0284c7;
+
+  --app-shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --app-shadow-md: 0 10px 25px rgba(15, 23, 42, 0.12);
+
+  --app-topbar-bg: rgba(255, 255, 255, 0.9);
+  --app-nav-active-color: #1d4ed8;
+  --app-table-head-bg: #f8fafc;
+  --app-input-disabled-bg: #f1f5f9;
+  --app-input-addon-bg: #f1f5f9;
+  --app-scrollbar-thumb: rgba(15, 23, 42, 0.18);
+  --app-scrollbar-thumb-hover: rgba(15, 23, 42, 0.3);
+  --app-skeleton-base: rgba(15, 23, 42, 0.06);
+  --app-skeleton-shine: rgba(15, 23, 42, 0.12);
+  --app-select-chevron: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%234b5563' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+
+  --bs-body-bg: var(--app-bg-canvas);
+  --bs-body-color: var(--app-text-primary);
+  --bs-secondary-color: var(--app-text-secondary);
+  --bs-tertiary-color: var(--app-text-muted);
+  --bs-secondary-bg: var(--app-bg-surface);
+  --bs-tertiary-bg: var(--app-bg-elevated);
+  --bs-border-color: var(--app-border);
+  --bs-border-color-translucent: var(--app-border);
+
+  --bs-primary: var(--app-accent);
+  --bs-primary-rgb: 37, 99, 235;
+  --bs-success: var(--app-success);
+  --bs-success-rgb: 5, 150, 105;
+  --bs-warning: var(--app-warning);
+  --bs-warning-rgb: 217, 119, 6;
+  --bs-danger: var(--app-danger);
+  --bs-danger-rgb: 220, 38, 38;
+  --bs-info: var(--app-info);
+  --bs-info-rgb: 2, 132, 199;
+
+  --bs-link-color: #2563eb;
+  --bs-link-hover-color: #1d4ed8;
+  --bs-card-bg: var(--app-bg-surface);
+  --bs-card-border-color: var(--app-border);
+  --bs-modal-bg: var(--app-bg-surface);
+  --bs-modal-border-color: var(--app-border-strong);
+  --bs-dropdown-bg: var(--app-bg-surface);
+  --bs-dropdown-border-color: var(--app-border-strong);
+  --bs-dropdown-link-color: var(--app-text-primary);
+  --bs-dropdown-link-hover-bg: var(--app-bg-hover);
+  --bs-dropdown-link-hover-color: var(--app-text-primary);
+  --bs-dropdown-divider-bg: var(--app-border);
+  --bs-table-bg: transparent;
+  --bs-table-color: var(--app-text-primary);
+  --bs-table-border-color: var(--app-border);
+  --bs-table-hover-bg: var(--app-bg-hover);
+  --bs-table-hover-color: var(--app-text-primary);
+}
+
+/* --------------------------------------------------------------------------
+   2. Base Global y Tipografía
+   -------------------------------------------------------------------------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  background-color: var(--app-bg-canvas);
+  color: var(--app-text-primary);
+  font-family: var(--bs-body-font-family);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+a {
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+h1, h2, h3, h4, h5, h6,
+.h1, .h2, .h3, .h4, .h5, .h6 {
+  color: var(--app-text-primary);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.pointer {
+  cursor: pointer;
+}
+
+/* Scrollbar discreto */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--app-scrollbar-thumb) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--app-scrollbar-thumb);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--app-scrollbar-thumb-hover);
+}
+
+/* --------------------------------------------------------------------------
+   3. Tarjetas (Cards)
+   -------------------------------------------------------------------------- */
+.card,
+.border-card {
+  background-color: var(--app-bg-surface);
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-lg);
+  box-shadow: var(--app-shadow-sm);
+  margin-bottom: var(--app-space-5);
+}
+
+.card.h-100,
+.card-group .card {
+  margin-bottom: 0;
+}
+
+.card-header {
+  background-color: transparent;
+  border-bottom: 1px solid var(--app-border);
+  padding: var(--app-space-4) var(--app-space-5);
+}
+
+.card-body {
+  padding: var(--app-space-5);
+}
+
+.card-footer {
+  background-color: transparent;
+  border-top: 1px solid var(--app-border);
+  padding: var(--app-space-3) var(--app-space-5);
+}
+
+.card-title {
+  color: var(--app-text-primary);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.card-subtitle {
+  color: var(--app-text-secondary);
+  font-size: 0.875rem;
+}
+
+/* --------------------------------------------------------------------------
+   4. Tablas
+   -------------------------------------------------------------------------- */
+.table {
+  margin-bottom: 0;
+  color: var(--app-text-primary);
+  border-color: var(--app-border);
+  font-variant-numeric: tabular-nums;
+}
+
+.table > thead > tr > th {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--app-text-secondary);
+  background-color: var(--app-table-head-bg);
+  border-bottom: 1px solid var(--app-border-strong);
+  padding: 0.75rem 0.875rem;
+  white-space: nowrap;
+}
+
+.table > tbody > tr > td {
+  padding: 0.75rem 0.875rem;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--app-border);
+}
+
+.table-hover > tbody > tr:hover > * {
+  background-color: var(--app-bg-hover);
+}
+
+.table-responsive {
+  border-radius: var(--app-radius-md);
+}
+
+/* --------------------------------------------------------------------------
+   5. Botones
+   -------------------------------------------------------------------------- */
+.btn {
+  border-radius: var(--app-radius-sm);
+  font-weight: 500;
+  font-size: 0.875rem;
+  padding: 0.475rem 0.9rem;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+}
+
+.btn-sm {
+  padding: 0.3rem 0.65rem;
+  font-size: 0.8125rem;
+}
+
+.btn-primary {
+  background-color: var(--app-accent);
+  border-color: var(--app-accent);
+  color: #f8fafc;
+
+  &:hover,
+  &:focus-visible {
+    background-color: var(--app-accent-hover);
+    border-color: var(--app-accent-hover);
+    color: #f8fafc;
+  }
+}
+
+.btn-ghost {
+  background-color: transparent;
+  border: 1px solid transparent;
+  color: var(--app-text-secondary);
+
+  &:hover,
+  &:focus-visible {
+    background-color: var(--app-bg-hover);
+    color: var(--app-text-primary);
+  }
+}
+
+.btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border-radius: var(--app-radius-sm);
+}
+
+/* Compatibilidad temporal mientras migramos vistas de Fase 3 */
+.btn-default {
+  background-color: var(--app-bg-elevated);
+  border: 1px solid var(--app-border-strong);
+  color: var(--app-text-primary);
+
+  &:hover {
+    background-color: var(--app-bg-hover);
+    color: var(--app-text-primary);
+  }
+}
+
+.btn-rounded {
+  border-radius: 999px;
+}
+
+/* --------------------------------------------------------------------------
+   6. Formularios, Selects e Inputs
+   -------------------------------------------------------------------------- */
+.form-group {
+  margin-bottom: var(--app-space-4);
+}
+
+.m-b-20 {
+  margin-bottom: 1.25rem;
+}
+
+.m-t-20 {
+  margin-top: 1.25rem;
+}
+
+.m-t-30 {
+  margin-top: 1.875rem;
+}
+
+.form-label,
+label {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--app-text-secondary);
+  margin-bottom: 0.375rem;
+}
+
+.form-control,
+.form-select,
+.custom-select,
+select {
+  background-color: var(--app-bg-elevated);
+  border: 1px solid var(--app-border-strong);
+  border-radius: var(--app-radius-sm);
+  color: var(--app-text-primary);
+  font-size: 0.875rem;
+  padding: 0.5rem 0.75rem;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+  &::placeholder {
+    color: var(--app-text-muted);
+  }
+
+  &:focus {
+    background-color: var(--app-bg-elevated);
+    border-color: var(--app-accent);
+    color: var(--app-text-primary);
+    box-shadow: 0 0 0 3px var(--app-accent-soft);
+    outline: none;
+  }
+
+  &:disabled {
+    background-color: var(--app-input-disabled-bg);
+    color: var(--app-text-muted);
+  }
+}
+
+select,
+.form-select,
+.custom-select,
+select.form-control {
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: var(--app-select-chevron);
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 14px 10px;
+  padding-right: 2.25rem;
+  cursor: pointer;
+
+  option,
+  optgroup {
+    background-color: var(--app-bg-elevated);
+    color: var(--app-text-primary);
+  }
+}
+
+select.form-select-sm,
+select.form-control-sm {
+  font-size: 0.8125rem;
+  padding: 0.325rem 2rem 0.325rem 0.75rem;
+  background-position: right 0.6rem center;
+}
+
+.input-group-text {
+  background-color: var(--app-input-addon-bg);
+  border-color: var(--app-border-strong);
+  color: var(--app-text-secondary);
+}
+
+/* --------------------------------------------------------------------------
+   7. Modales, Dropdowns y Offcanvas
+   -------------------------------------------------------------------------- */
+.modal-backdrop.show {
+  background-color: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(2px);
+}
+
+.modal-content {
+  background-color: var(--app-bg-surface);
+  border: 1px solid var(--app-border-strong);
+  border-radius: var(--app-radius-lg);
+  box-shadow: var(--app-shadow-md);
+  color: var(--app-text-primary);
+}
+
+.modal-header {
+  border-bottom: 1px solid var(--app-border);
+  padding: var(--app-space-4) var(--app-space-5);
+  align-items: center;
+
+  .modal-title {
+    font-size: 1.0625rem;
+    font-weight: 600;
+    margin-bottom: 0;
+  }
+}
+
+.modal-body {
+  padding: var(--app-space-5);
+}
+
+.modal-footer {
+  border-top: 1px solid var(--app-border);
+  padding: var(--app-space-3) var(--app-space-5);
+  gap: 0.5rem;
+}
+
+.dropdown-menu {
+  background-color: var(--app-bg-elevated);
+  border: 1px solid var(--app-border-strong);
+  border-radius: var(--app-radius-md);
+  box-shadow: var(--app-shadow-md);
+  padding: 0.375rem;
+  font-size: 0.875rem;
+}
+
+.dropdown-item {
+  border-radius: var(--app-radius-sm);
+  color: var(--app-text-primary);
+  padding: 0.45rem 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+
+  &:hover,
+  &:focus {
+    background-color: var(--app-bg-hover);
+    color: var(--app-text-primary);
+  }
+}
+
+.dropdown-divider {
+  border-top-color: var(--app-border);
+  margin: 0.375rem 0;
+}
+
+/* --------------------------------------------------------------------------
+   8. Estados Reutilizables (Empty State & Skeleton)
+   -------------------------------------------------------------------------- */
+.app-empty-state {
+  text-align: center;
+  padding: 3rem 1.5rem;
+  color: var(--app-text-secondary);
+
+  i {
+    font-size: 2rem;
+    color: var(--app-text-muted);
+    margin-bottom: 0.75rem;
+    display: inline-block;
+  }
+}
+
+.app-skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--app-skeleton-base) 25%,
+    var(--app-skeleton-shine) 50%,
+    var(--app-skeleton-base) 75%
+  );
+  background-size: 200% 100%;
+  animation: app-skeleton-pulse 1.5s ease-in-out infinite;
+  border-radius: var(--app-radius-sm);
+}
+
+@keyframes app-skeleton-pulse {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* --------------------------------------------------------------------------
+   9. Layout Principal (App Shell: Sidebar + Navbar + Main)
+   -------------------------------------------------------------------------- */
+.app-shell {
+  display: flex;
+  min-height: 100vh;
+  background-color: var(--app-bg-canvas);
+}
+
+.app-sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  z-index: 1045;
+  width: var(--app-sidebar-width);
+  background-color: var(--app-bg-surface);
+  border-right: 1px solid var(--app-border);
+  display: flex;
+  flex-direction: column;
+  transition: width 0.2s ease, transform 0.22s ease;
+  overflow: hidden;
+}
+
+.app-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  margin-left: var(--app-sidebar-width);
+  transition: margin-left 0.2s ease;
+}
+
+.app-content {
+  flex: 1 0 auto;
+}
+
+/* Estado colapsado en escritorio (lg+) */
+@media (min-width: 992px) {
+  .app-shell.sidebar-collapsed .app-sidebar {
+    width: var(--app-sidebar-collapsed-width);
+  }
+
+  .app-shell.sidebar-collapsed .app-main {
+    margin-left: var(--app-sidebar-collapsed-width);
+  }
+}
+
+/* Offcanvas en móvil y tablet (< 992px) */
+@media (max-width: 991.98px) {
+  .app-sidebar {
+    width: var(--app-sidebar-width);
+    transform: translateX(-100%);
+    box-shadow: var(--app-shadow-md);
+
+    &.mobile-open {
+      transform: translateX(0);
+    }
+  }
+
+  .app-main {
+    margin-left: 0;
+  }
+}
+
+.app-sidebar-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1040;
+  background-color: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(2px);
+}
+
+/* Navbar superior */
+.app-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 1030;
+  min-height: var(--app-topbar-height);
+  background-color: var(--app-topbar-bg);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--app-border);
+}
+
+/* Footer discreto */
+.app-footer {
+  border-top: 1px solid var(--app-border);
+  padding: 0.875rem 1.5rem;
+  font-size: 0.8125rem;
+  color: var(--app-text-muted);
+}
+
+/* Animación de rotación reutilizable para iconos de sincronización */
+.app-spin {
+  display: inline-block;
+  animation: app-spin 1s linear infinite;
+}
+
+@keyframes app-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* --------------------------------------------------------------------------
+   10. Pantallas de Autenticación (Login y Registro)
+   -------------------------------------------------------------------------- */
+.auth-page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem 1rem;
+  background-color: var(--app-bg-canvas);
+  background-image: radial-gradient(
+    circle at 50% 0%,
+    rgba(59, 130, 246, 0.08),
+    transparent 55%
+  );
+  position: relative;
+}
+
+.auth-theme-toggle {
+  position: fixed;
+  top: 1rem;
+  right: 1rem;
+  z-index: 10;
+  background-color: var(--app-bg-surface);
+  border: 1px solid var(--app-border-strong);
+  color: var(--app-text-secondary);
+  border-radius: 999px;
+  padding: 0.4rem 0.75rem;
+  font-size: 0.8125rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  transition: background-color 0.15s ease, color 0.15s ease;
+
+  &:hover {
+    background-color: var(--app-bg-hover);
+    color: var(--app-text-primary);
+  }
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 920px;
+  background-color: var(--app-bg-surface);
+  border: 1px solid var(--app-border-strong);
+  border-radius: var(--app-radius-lg);
+  box-shadow: var(--app-shadow-md);
+  overflow: hidden;
+}
+
+.auth-brand-panel {
+  background-color: var(--app-bg-elevated);
+  border-right: 1px solid var(--app-border);
+  padding: 2.75rem 2.5rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.auth-form-panel {
+  padding: 2.25rem 1.75rem;
+
+  @media (min-width: 576px) {
+    padding: 2.75rem 2.5rem;
+  }
+}
+
+.auth-feature-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.auth-feature-icon {
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--app-radius-sm);
+  background-color: var(--app-accent-soft);
+  color: var(--app-accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 0.95rem;
+}
+
+.auth-password-toggle {
+  border-color: var(--app-border-strong);
+  background-color: var(--app-bg-elevated);
+  color: var(--app-text-secondary);
+
+  &:hover,
+  &:focus-visible {
+    background-color: var(--app-bg-hover);
+    border-color: var(--app-border-strong);
+    color: var(--app-text-primary);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   11. Sistema Unificado de Tablas, Filtros y Badges de Alto Contraste
+   -------------------------------------------------------------------------- */
+.app-table-card {
+  background-color: var(--app-bg-surface);
+  border: 1px solid var(--app-border-strong);
+  border-radius: var(--app-radius-lg);
+  box-shadow: var(--app-shadow-sm);
+  overflow: hidden;
+}
+
+.app-table-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem 1rem;
+  padding: 1.15rem 1.35rem;
+  border-bottom: 1px solid var(--app-border);
+}
+
+.app-table-title {
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--app-text-primary);
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.app-table-subtitle {
+  font-size: 0.8rem;
+  color: var(--app-text-secondary);
+  margin: 0.15rem 0 0;
+}
+
+.app-filter-bar {
+  padding: 0.95rem 1.35rem;
+  background-color: var(--app-bg-elevated);
+  border-bottom: 1px solid var(--app-border);
+}
+
+.app-data-table {
+  width: 100%;
+  margin-bottom: 0;
+  border-collapse: separate;
+  border-spacing: 0;
+  color: var(--app-text-primary);
+  font-variant-numeric: tabular-nums;
+
+  > thead > tr > th {
+    background-color: var(--app-bg-elevated);
+    color: var(--app-text-secondary);
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 0.8rem 1rem;
+    border-bottom: 1px solid var(--app-border-strong);
+    border-top: 0;
+    white-space: nowrap;
+  }
+
+  > tbody > tr > td {
+    padding: 0.85rem 1rem;
+    vertical-align: middle;
+    border-bottom: 1px solid var(--app-border);
+    color: var(--app-text-primary);
+    background-color: transparent;
+    transition: background-color 0.14s ease;
+  }
+
+  > tbody > tr:last-child > td {
+    border-bottom: 0;
+  }
+
+  > tbody > tr:hover > td {
+    background-color: var(--app-bg-hover);
+  }
+}
+
+.app-cell-primary {
+  font-weight: 600;
+  color: var(--app-text-primary);
+  font-size: 0.885rem;
+}
+
+.app-cell-secondary {
+  font-size: 0.78rem;
+  color: var(--app-text-secondary);
+}
+
+.app-table-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.85rem 1.35rem;
+  background-color: var(--app-bg-elevated);
+  border-top: 1px solid var(--app-border);
+  font-size: 0.8125rem;
+  color: var(--app-text-secondary);
+}
+
+/* Badges semánticos suaves de alto contraste (Oscuro + Claro) */
+.app-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.1;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+
+.app-badge-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: currentColor;
+  flex-shrink: 0;
+}
+
+.app-badge-success {
+  background-color: rgba(16, 185, 129, 0.16);
+  color: #34d399;
+  border-color: rgba(16, 185, 129, 0.28);
+}
+
+.app-badge-warning {
+  background-color: rgba(245, 158, 11, 0.16);
+  color: #fbbf24;
+  border-color: rgba(245, 158, 11, 0.3);
+}
+
+.app-badge-danger {
+  background-color: rgba(239, 68, 68, 0.16);
+  color: #f87171;
+  border-color: rgba(239, 68, 68, 0.3);
+}
+
+.app-badge-info {
+  background-color: rgba(56, 189, 248, 0.16);
+  color: #38bdf8;
+  border-color: rgba(56, 189, 248, 0.28);
+}
+
+.app-badge-primary {
+  background-color: rgba(59, 130, 246, 0.16);
+  color: #60a5fa;
+  border-color: rgba(59, 130, 246, 0.3);
+}
+
+.app-badge-neutral {
+  background-color: rgba(156, 163, 175, 0.14);
+  color: var(--app-text-secondary);
+  border-color: var(--app-border-strong);
+}
+
+[data-bs-theme="light"] {
+  .app-badge-success {
+    background-color: rgba(16, 185, 129, 0.12);
+    color: #047857;
+    border-color: rgba(16, 185, 129, 0.26);
+  }
+
+  .app-badge-warning {
+    background-color: rgba(245, 158, 11, 0.14);
+    color: #b45309;
+    border-color: rgba(245, 158, 11, 0.3);
+  }
+
+  .app-badge-danger {
+    background-color: rgba(239, 68, 68, 0.12);
+    color: #b91c1c;
+    border-color: rgba(239, 68, 68, 0.26);
+  }
+
+  .app-badge-info {
+    background-color: rgba(14, 165, 233, 0.12);
+    color: #0369a1;
+    border-color: rgba(14, 165, 233, 0.26);
+  }
+
+  .app-badge-primary {
+    background-color: rgba(59, 130, 246, 0.12);
+    color: #1d4ed8;
+    border-color: rgba(59, 130, 246, 0.26);
+  }
+}
+
+/* Botón pill clickeable para alternar estado en tablas */
+.app-status-toggle {
+  cursor: pointer;
+  transition: filter 0.14s ease, transform 0.12s ease;
+
+  &:hover {
+    filter: brightness(1.1);
+  }
+
+  &:active {
+    transform: scale(0.97);
+  }
+}
+
+/* Botones de acción por fila */
+.app-row-action {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: var(--app-radius-sm);
+  border: 1px solid var(--app-border-strong);
+  background-color: var(--app-bg-elevated);
+  color: var(--app-text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.875rem;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+
+  &:hover {
+    background-color: var(--app-bg-hover);
+    color: var(--app-text-primary);
+  }
+
+  &.is-primary:hover {
+    background-color: rgba(59, 130, 246, 0.16);
+    border-color: rgba(59, 130, 246, 0.4);
+    color: #60a5fa;
+  }
+
+  &.is-success:hover {
+    background-color: rgba(16, 185, 129, 0.16);
+    border-color: rgba(16, 185, 129, 0.4);
+    color: #34d399;
+  }
+
+  &.is-warning:hover {
+    background-color: rgba(245, 158, 11, 0.16);
+    border-color: rgba(245, 158, 11, 0.4);
+    color: #fbbf24;
+  }
+
+  &.is-danger:hover {
+    background-color: rgba(239, 68, 68, 0.16);
+    border-color: rgba(239, 68, 68, 0.4);
+    color: #f87171;
+  }
+}
+
+/* Swatch de color para rutas */
+.app-color-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+/* Resumen financiero / métricas sobre tablas */
+.app-summary-card {
+  background-color: var(--app-bg-surface);
+  border: 1px solid var(--app-border-strong);
+  border-radius: var(--app-radius-lg);
+  box-shadow: var(--app-shadow-sm);
+}
+
+.app-summary-tile {
+  background-color: var(--app-bg-elevated);
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-md);
+  padding: 0.75rem 1rem;
+  min-width: 155px;
+  flex-shrink: 0;
+}
+
+.app-avatar-cell {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid var(--app-border-strong);
+  background-color: var(--app-bg-elevated);
+  flex-shrink: 0;
+}
+
+.app-table-switch .form-check-input {
+  width: 2.35rem;
+  height: 1.25rem;
+  cursor: pointer;
+}
+
+/* Tablas virtualizadas (CDK Virtual Scroll + CSS Grid alineado) */
+.app-vtable-scroll {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.app-vtable-inner {
+  width: 100%;
+}
+
+.app-vtable-head {
+  display: grid;
+  align-items: center;
+  background-color: var(--app-bg-elevated);
+  border-bottom: 1px solid var(--app-border-strong);
+  color: var(--app-text-secondary);
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.app-vtable-th {
+  padding: 0.8rem 0.9rem;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.app-vtable-viewport {
+  width: 100%;
+  display: block;
+  overflow-x: hidden;
+}
+
+.app-vtable-row {
+  display: grid;
+  align-items: center;
+  box-sizing: border-box;
+  border-bottom: 1px solid var(--app-border);
+  color: var(--app-text-primary);
+  background-color: transparent;
+  transition: background-color 0.14s ease;
+
+  &:hover {
+    background-color: var(--app-bg-hover);
+  }
+}
+
+.app-vtable-td {
+  padding: 0 0.9rem;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.app-results-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.65rem 1.35rem;
+  background-color: rgba(59, 130, 246, 0.08);
+  border-bottom: 1px solid var(--app-border);
+  font-size: 0.82rem;
+  color: var(--app-text-primary);
+}

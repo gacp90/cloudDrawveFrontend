@@ -52,9 +52,19 @@ export class ChatService {
     return this.newMessageSubject.asObservable();
   }
 
-  // En chat.service.ts
-  getMediaUrl(fileName: string): string {
-    return `${this.url}/media/whatsapp/${fileName}`;
+  /**
+   * Resuelve URL multimedia de WhatsApp (híbrido: URL completa de Spaces/CDN o archivo histórico).
+   */
+  getMediaUrl(fileName?: string | null): string {
+    const clean = (fileName || '').trim();
+    if (!clean) {
+      return '';
+    }
+    if (/^https?:\/\//i.test(clean)) {
+      return clean;
+    }
+    const normalized = clean.replace(/^\/+/, '');
+    return `${this.url}/media/whatsapp/${normalized}`;
   }
 
   sendToWhatsApp(apiKey: string, to: string, message: string): Observable<any> {

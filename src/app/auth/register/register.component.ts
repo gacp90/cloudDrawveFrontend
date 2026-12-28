@@ -1,10 +1,13 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { UsersService } from 'src/app/services/users.service';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { finalize } from 'rxjs';
 import Swal from 'sweetalert2';
 
-import { environment } from '../../../environments/environment'; 
+import { UsersService } from 'src/app/services/users.service';
+import { ThemeService } from 'src/app/services/theme.service';
+import { environment } from '../../../environments/environment';
 
 @Component({
   selector: 'app-register',
@@ -13,24 +16,30 @@ import { environment } from '../../../environments/environment';
 })
 export class RegisterComponent implements OnInit {
 
+  private readonly destroyRef = inject(DestroyRef);
+  public readonly themeService = inject(ThemeService);
+
   public client = environment.client || false;
+  public showPassword = false;
+  public showRepassword = false;
+  public isSubmitting = false;
 
-  constructor(  private router: Router,
-                private fb: FormBuilder,
-                private usersService: UsersService,
-                private activatedRoute: ActivatedRoute){
-
-                  activatedRoute.queryParams.subscribe( ({referCode}) => {
-                    
-                    if (referCode) {
-                      localStorage.setItem('referCode', referCode);
-                    }else{
-                      localStorage.setItem('referCode', '');
-                    }
-
-                  })
-
-                }
+  constructor(
+    private router: Router,
+    private fb: FormBuilder,
+    private usersService: UsersService,
+    private activatedRoute: ActivatedRoute
+  ) {
+    this.activatedRoute.queryParams
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(({ referCode }) => {
+        if (referCode) {
+          localStorage.setItem('referCode', referCode);
+        } else {
+          localStorage.setItem('referCode', '');
+        }
+      });
+  }
 
   ngOnInit(): void {
     if (this.client) {
@@ -41,63 +50,69 @@ export class RegisterComponent implements OnInit {
   /** =============================================================
    * REGISTER
   =============================================================== */
-  public registerFormSubmitted: boolean = false;
+  public registerFormSubmitted = false;
   public registerForm = this.fb.group({
-    email:['', [Validators.required]],
-    name:['', [Validators.required]],
-    phone:['', [Validators.required]],
-    password:['', [Validators.required]],
-    repassword:['', [Validators.required]],
+    email: ['', [Validators.required, Validators.email]],
+    name: ['', [Validators.required]],
+    phone: ['', [Validators.required]],
+    password: ['', [Validators.required, Validators.minLength(4)]],
+    repassword: ['', [Validators.required]],
     referredBy: '',
-    terms:['', [Validators.requiredTrue]]
-  })
+    terms: [false, [Validators.requiredTrue]]
+  });
 
-  register(){
+  get passwordsMismatch(): boolean {
+    const pass = this.registerForm.get('password')?.value;
+    const repass = this.registerForm.get('repassword')?.value;
+    return !!(repass && pass !== repass && (this.registerFormSubmitted || this.registerForm.get('repassword')?.touched));
+  }
 
+  register(): void {
     if (this.client) {
       this.router.navigateByUrl('/login');
       return;
     }
 
     this.registerFormSubmitted = true;
-    
-    if (this.registerForm.invalid) {
+
+    if (this.registerForm.invalid || this.isSubmitting) {
+      this.registerForm.markAllAsTouched();
       return;
     }
 
     if (this.registerForm.value.password !== this.registerForm.value.repassword) {
-      Swal.fire('Error', 'Las contraseñas no son las mismas', 'error');      
+      Swal.fire('Error', 'Las contraseñas no coinciden', 'error');
       return;
     }
 
-    this.registerForm.value.referredBy = localStorage.getItem('referCode') || '';
+    const payload = {
+      ...this.registerForm.value,
+      referredBy: localStorage.getItem('referCode') || ''
+    };
 
-    this.usersService.createUser(this.registerForm.value)
-        .subscribe( ({ok}) => {
+    this.isSubmitting = true;
 
-          if(ok){
-            Swal.fire('Estupendo', 'Se a registrado con exito!', 'success');
+    this.usersService.createUser(payload)
+      .pipe(finalize(() => (this.isSubmitting = false)))
+      .subscribe({
+        next: ({ ok }) => {
+          if (ok) {
+            Swal.fire('Estupendo', 'Tu cuenta ha sido creada con éxito.', 'success');
             this.router.navigateByUrl('/login');
           }
-
-        }, (err) => {
-          console.log(err);
-          Swal.fire('Error', err.error.msg, 'error');          
-        });
-
+        },
+        error: (err) => {
+          Swal.fire('Error', err?.error?.msg || 'No se pudo completar el registro', 'error');
+        }
+      });
   }
 
   /** =============================================================
    * VALIDAR CAMPOS
   =============================================================== */
-  validate( campo: string): boolean{
-    
-    if ( this.registerForm.get(campo)?.invalid && this.registerFormSubmitted ) {
-      return true;
-    }else{
-      return false;
-    }
-
+  validate(campo: string): boolean {
+    const control = this.registerForm.get(campo);
+    return !!(control?.invalid && (this.registerFormSubmitted || control.touched));
   }
 
 }

@@ -1,6 +1,8 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, HostListener, OnInit, inject } from '@angular/core';
+import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { Template } from 'src/app/models/template.model';
 import { TemplatesService } from 'src/app/services/templates.service';
+import { ThemeService } from 'src/app/services/theme.service';
 import { UsersService } from 'src/app/services/users.service';
 import Swal from 'sweetalert2';
 
@@ -11,7 +13,11 @@ import Swal from 'sweetalert2';
 })
 export class TemplatesComponent implements OnInit {
   
+  public readonly themeService = inject(ThemeService);
+  private readonly sanitizer = inject(DomSanitizer);
+
   public internalApiKey: string = 'none';
+  public businessDisplayName: string = 'WhatsApp Business';
   
   // Variables de la tabla
   public templates: any[] = []; // Usamos any o tu modelo extendido para leer los botones y headerContent
@@ -23,6 +29,9 @@ export class TemplatesComponent implements OnInit {
   // Variables para la Vista Previa (Modal)
   public plantillaSeleccionada: any = null;
   public mostrarModalPreview: boolean = false;
+  public previewDarkMode: boolean = true;
+  public previewMediaError: boolean = false;
+  public formattedBodyHtml: SafeHtml = '';
 
   public query: any = {
     desde: 0,
@@ -38,6 +47,14 @@ export class TemplatesComponent implements OnInit {
     private userService: UsersService
   ) { 
     this.internalApiKey = this.userService.user.internalApiKey!;
+    this.businessDisplayName = this.userService.user?.empresa || this.userService.user?.name || 'WhatsApp Business';
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscapeKey(): void {
+    if (this.mostrarModalPreview) {
+      this.cerrarVistaPrevia();
+    }
   }
 
   ngOnInit(): void { 
@@ -166,12 +183,68 @@ export class TemplatesComponent implements OnInit {
   // ==========================================
   abrirVistaPrevia(plantilla: any) {
     this.plantillaSeleccionada = plantilla;
+    this.previewDarkMode = this.themeService.isDark;
+    this.previewMediaError = false;
+    this.formattedBodyHtml = this.formatWhatsAppBody(plantilla?.bodyText);
     this.mostrarModalPreview = true;
   }
 
   cerrarVistaPrevia() {
     this.mostrarModalPreview = false;
     this.plantillaSeleccionada = null;
+    this.previewMediaError = false;
+    this.formattedBodyHtml = '';
+  }
+
+  togglePreviewTheme(dark: boolean): void {
+    this.previewDarkMode = dark;
+  }
+
+  getButtonLabel(btn: any): string {
+    if (!btn) return '';
+    return typeof btn === 'string' ? btn : (btn.text || btn.label || '');
+  }
+
+  getButtonIcon(btn: any): string {
+    const type = String(btn?.type || '').toUpperCase();
+    if (type === 'URL') return 'bi-box-arrow-up-right';
+    if (type === 'PHONE_NUMBER') return 'bi-telephone';
+    if (type === 'COPY_CODE') return 'bi-copy';
+    return 'bi-reply';
+  }
+
+  getDocumentPreviewName(content?: string): string {
+    const raw = (content || '').trim();
+    if (!raw) return 'Documento adjunto';
+    const clean = raw.split('?')[0].split('#')[0];
+    const parts = clean.split('/').filter(Boolean);
+    const last = parts[parts.length - 1] || raw;
+    try {
+      return decodeURIComponent(last);
+    } catch {
+      return last;
+    }
+  }
+
+  private formatWhatsAppBody(rawText?: string): SafeHtml {
+    if (!rawText) {
+      return '';
+    }
+
+    const escaped = String(rawText)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+
+    const formatted = escaped
+      .replace(/\{\{(\d+)\}\}/g, '<span class="wa-var-chip">&#123;&#123;$1&#125;&#125;</span>')
+      .replace(/\*([^*\n]+)\*/g, '<strong>$1</strong>')
+      .replace(/_([^_\n]+)_/g, '<em>$1</em>')
+      .replace(/~([^~\n]+)~/g, '<del>$1</del>');
+
+    return this.sanitizer.bypassSecurityTrustHtml(formatted);
   }
 
   /** ================================================================

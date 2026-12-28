@@ -1,5 +1,7 @@
-import { Component, ElementRef, OnInit, ViewChild } from '@angular/core';
+import { Component, ElementRef, HostListener, OnInit, ViewChild } from '@angular/core';
+import { CdkVirtualScrollViewport } from '@angular/cdk/scrolling';
 import { FormBuilder, Validators } from '@angular/forms';
+import { finalize } from 'rxjs';
 import { Client } from 'src/app/models/clientes.model';
 import { Ruta } from 'src/app/models/rutas.model';
 import { User } from 'src/app/models/users.model';
@@ -47,6 +49,7 @@ export class ClientesComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    this.updateClientsViewportHeight();
     this.loadClients();
     this.loadRutas();
     this.loadRifas();
@@ -82,10 +85,15 @@ export class ClientesComponent implements OnInit {
   }
 
   /** ======================================================================
-   * LOAD CLIENTES
+   * LOAD CLIENTES + VIRTUAL SCROLL RESPONSIVO
   ====================================================================== */
+  @ViewChild('clientsViewport') clientsViewport?: CdkVirtualScrollViewport;
   public clients: Client[] = [];
   public total: number = 0;
+  public totalGeneral: number = 0;
+  public loadingClients: boolean = false;
+  public clientRowHeight: number = 66;
+  public clientViewportHeight: number = 560;
   public query: any = {
     desde: 0,
     hasta: 50,
@@ -95,15 +103,110 @@ export class ClientesComponent implements OnInit {
     }
   }
 
+  @HostListener('window:resize')
+  onWindowResize(): void {
+    this.updateClientsViewportHeight();
+  }
+
+  get hasActiveFilters(): boolean {
+    return Boolean(
+      this.lastAppliedSearch ||
+      this.query.ruta ||
+      this.query._id ||
+      this.query.status === false
+    );
+  }
+
+  get rangoInicio(): number {
+    if (this.clients.length === 0) return 0;
+    return this.query.desde + 1;
+  }
+
+  get rangoFin(): number {
+    return this.query.desde + this.clients.length;
+  }
+
+  /** Total real de resultados filtrados cuando puede determinarse con certeza; null si el backend devolvió el total global sin filtrar y la página está llena */
+  get filteredTotal(): number | null {
+    if (!this.hasActiveFilters) {
+      return this.total;
+    }
+    if (this.clients.length < this.query.hasta) {
+      return this.query.desde + this.clients.length;
+    }
+    if (this.totalGeneral > 0 && this.total < this.totalGeneral) {
+      return this.total;
+    }
+    return null;
+  }
+
+  get hasNextPage(): boolean {
+    if (!this.hasActiveFilters) {
+      return (this.query.desde + this.query.hasta) < this.total;
+    }
+    if (this.clients.length < this.query.hasta) {
+      return false;
+    }
+    if (this.filteredTotal !== null) {
+      return (this.query.desde + this.query.hasta) < this.filteredTotal;
+    }
+    return true;
+  }
+
+  private updateClientsViewportHeight(): void {
+    const winH = typeof window !== 'undefined' ? window.innerHeight : 900;
+    const winW = typeof window !== 'undefined' ? window.innerWidth : 1280;
+
+    let ratio = 0.62;
+    let minCap = 460;
+    if (winW < 768) {
+      ratio = 0.58;
+      minCap = 400;
+    } else if (winW >= 1600) {
+      ratio = 0.70;
+      minCap = 660;
+    } else if (winW >= 1200) {
+      ratio = 0.66;
+      minCap = 540;
+    }
+
+    const maxViewport = Math.max(minCap, Math.round(winH * ratio));
+    const contentHeight = this.clients.length * this.clientRowHeight + 8;
+
+    this.clientViewportHeight = this.clients.length > 0
+      ? Math.min(contentHeight, maxViewport)
+      : 0;
+
+    setTimeout(() => {
+      this.clientsViewport?.checkViewportSize();
+    });
+  }
+
+  trackByClientId(index: number, cliente: Client): string {
+    return cliente.cid || cliente._id || String(index);
+  }
+
   loadClients(){
+    this.loadingClients = true;
 
     this.clientsService.loadClientes(this.query)
+      .pipe(finalize(() => { this.loadingClients = false; }))
       .subscribe( ({clientes, total}) => {
-        this.clients = clientes;
-        this.total = total;
+        this.clients = clientes || [];
+        this.total = total || 0;
+
+        if (!this.hasActiveFilters) {
+          this.totalGeneral = this.total;
+        }
+
+        this.updateClientsViewportHeight();
+        setTimeout(() => {
+          this.clientsViewport?.checkViewportSize();
+          this.clientsViewport?.scrollToIndex(0);
+        });
       }, (err) => {
         console.log(err);
-        Swal.fire('Error', err.error.msg, 'error');          
+        Swal.fire('Error', err?.error?.msg || 'No se pudieron cargar los clientes', 'error');          
       })
 
   }
@@ -129,7 +232,8 @@ export class ClientesComponent implements OnInit {
   ==================================================================== */
   limiteChange( cantidad: any ){  
 
-    this.query.hasta = Number(cantidad);    
+    this.query.hasta = Number(cantidad);
+    this.query.desde = 0;
     this.loadClients();
 
   }
@@ -147,6 +251,7 @@ export class ClientesComponent implements OnInit {
       this.query.sort = { nombre: 1 }
     }
 
+    this.query.desde = 0;
     this.loadClients();
 
   }
@@ -162,6 +267,7 @@ export class ClientesComponent implements OnInit {
       this.query.status = false;
     } 
 
+    this.query.desde = 0;
     this.loadClients();
 
   }
@@ -170,6 +276,7 @@ export class ClientesComponent implements OnInit {
    *   ORDEN RIFA
   ==================================================================== */
   ordenRifa(rifaid: string){
+    this.query.desde = 0;
     if (rifaid === 'none') {
       delete this.query._id;
       this.loadClients();
@@ -208,7 +315,12 @@ export class ClientesComponent implements OnInit {
    *   ADD CLIENT
   ==================================================================== */
   addClient(cliente: Client){
-    this.clients.push(cliente)
+    this.clients = [cliente, ...this.clients];
+    this.total += 1;
+    if (!this.hasActiveFilters) {
+      this.totalGeneral += 1;
+    }
+    this.updateClientsViewportHeight();
   }
 
   /** ======================================================================
@@ -661,24 +773,70 @@ export class ClientesComponent implements OnInit {
   ]
 
   /** ======================================================================
-   * SEARCH
+   * SEARCH (DEBOUNCE + LIMPIEZA INSTANTÁNEA)
   ====================================================================== */
-  search(busqueda: string){
+  public searchTerm: string = '';
+  private searchTimer: any = null;
+  public lastAppliedSearch: string = '';
 
-    if (busqueda.length < 2 || busqueda.length === 0) {
-      delete this.query['$or'];
-    }else{
-      const regex = { $regex: busqueda, $options: 'i' }; // Construir regex      
+  search(busqueda: string, immediate: boolean = false){
+    this.searchTerm = busqueda || '';
+
+    if (this.searchTimer) {
+      clearTimeout(this.searchTimer);
+      this.searchTimer = null;
+    }
+
+    const execute = () => {
+      const clean = this.searchTerm.trim();
+
+      if (clean.length === 0) {
+        if (this.lastAppliedSearch === '' && !this.query['$or']) {
+          return;
+        }
+        delete this.query['$or'];
+        this.lastAppliedSearch = '';
+        this.query.desde = 0;
+        this.loadClients();
+        return;
+      }
+
+      if (clean.length < 2) {
+        if (this.lastAppliedSearch !== '') {
+          delete this.query['$or'];
+          this.lastAppliedSearch = '';
+          this.query.desde = 0;
+          this.loadClients();
+        }
+        return;
+      }
+
+      if (clean === this.lastAppliedSearch) {
+        return;
+      }
+
+      const escaped = clean.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const regex = { $regex: escaped, $options: 'i' };
       this.query.$or = [
         { telefono: regex },
         { nombre: regex },
         { correo: regex },
         { cedula: regex }
       ];
+      this.lastAppliedSearch = clean;
+      this.query.desde = 0;
+      this.loadClients();
+    };
+
+    if (immediate || this.searchTerm.trim().length === 0) {
+      execute();
+    } else {
+      this.searchTimer = setTimeout(execute, 400);
     }
+  }
 
-    this.loadClients();
-
+  clearSearch(){
+    this.search('', true);
   }
 
   /** ======================================================================
@@ -692,6 +850,7 @@ export class ClientesComponent implements OnInit {
       this.query.ruta = ruta;
     }
 
+    this.query.desde = 0;
     this.loadClients();
   }
 

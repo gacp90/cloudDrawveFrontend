@@ -1,110 +1,174 @@
-<div class="row">
-    <div class="col-12">
-        <div class="card border-card">
-            <div class="card-body">
-                <h4 class="card-title"><span class="lstick"></span> Reporte General de Ingresos</h4>
-                <h6 class="card-subtitle">Filtre para auditar el dinero consolidado y verificado (Estado: Confirmado)</h6>
-                
-                <div class="row m-t-20">
-                    <div class="col-md-4 form-group">
-                        <label>Rifa / Evento</label>
-                        <select class="form-control custom-select" [(ngModel)]="filtros.rifa" (change)="cargarReporte()">
-                            <option value="">Consolidado Global (Todas)</option>
-                            <option *ngFor="let rifa of rifasList" [value]="rifa._id || rifa.rifid">{{ rifa.name }}</option>
-                        </select>
-                    </div>
+<div class="d-flex flex-column gap-3">
 
-                    <div class="col-md-3 form-group">
-                        <label>Vendedor</label>
-                        <select class="form-control custom-select" [(ngModel)]="filtros.vendedor" (change)="cargarReporte()">
-                            <option value="">Todos los Vendedores</option>
-                            <option [value]="(user.role === 'ADMIN')? user.uid: user.admin">{{ (user.role === 'ADMIN')? user.name: 'Administrador' }}</option>
-                            <option *ngFor="let vend of vendedoresList" [value]="vend.uid || vend._id">{{ vend.name }}</option>
-                        </select>
-                    </div>
+  <!-- TARJETA DE FILTROS -->
+  <div class="app-table-card">
+    <div class="app-table-header">
+      <div>
+        <h4 class="app-table-title">
+          <i class="bi bi-graph-up-arrow text-primary"></i>
+          <span>Reporte General de Ingresos</span>
+        </h4>
+        <p class="app-table-subtitle">Audita el dinero consolidado y verificado (solo pagos en estado Confirmado)</p>
+      </div>
 
-                    <div class="col-md-3 form-group">
-                        <label>Ruta de Cobro</label>
-                        <select class="form-control custom-select" [(ngModel)]="filtros.ruta" (change)="cargarReporte()">
-                            <option value="">Todas las Rutas</option>
-                            <option *ngFor="let ruta of rutasList" [value]="ruta._id || ruta.ruid">{{ ruta.name }}</option>
-                        </select>
-                    </div>
+      <button
+        type="button"
+        class="btn btn-sm btn-default d-inline-flex align-items-center gap-2"
+        (click)="limpiarFiltros()">
+        <i class="bi bi-arrow-clockwise"></i>
+        <span>Restablecer</span>
+      </button>
+    </div>
 
-                    <div class="col-md-3 form-group">
-                        <label>Método de Pago</label>
-                        <select class="form-control custom-select" [(ngModel)]="filtros.method" (change)="cargarReporte()">
-                            <option value="">Todos los Bancos</option>
-                            <option *ngFor="let met of metodosList" [value]="met._id || met.metid">{{ met.nombre }}</option>
-                        </select>
-                    </div>
+    <div class="card-body">
+      <div class="row g-3">
+        <div class="col-sm-6 col-lg-4">
+          <label class="form-label">Rifa / Evento</label>
+          <select class="form-select form-select-sm" [(ngModel)]="filtros.rifa" (change)="cargarReporte()">
+            <option value="">Consolidado Global (Todas)</option>
+            <option *ngFor="let rifa of rifasList" [value]="rifa._id || rifa.rifid">{{ rifa.name }}</option>
+          </select>
+        </div>
 
-                    <div class="col-md-5 form-group">
-                        <label>Rango de Fechas (Cierre de Caja)</label>
-                        <div class="input-group">
-                            <input type="date" class="form-control" [(ngModel)]="filtros.desde" (change)="cargarReporte()">
-                            <div class="input-group-append input-group-prepend">
-                                <span class="input-group-text mx-1"> <i class="ti-arrows-horizontal"></i> </span>
-                            </div>
-                            <input type="date" class="form-control" [(ngModel)]="filtros.hasta" (change)="cargarReporte()">
-                        </div>
-                    </div>
+        <div class="col-sm-6 col-lg-4">
+          <label class="form-label">Vendedor</label>
+          <select class="form-select form-select-sm" [(ngModel)]="filtros.vendedor" (change)="cargarReporte()">
+            <option value="">Todos los Vendedores</option>
+            <option [value]="(user.role === 'ADMIN') ? user.uid : user.admin">
+              {{ (user.role === 'ADMIN') ? user.name : 'Administrador' }}
+            </option>
+            <option *ngFor="let vend of vendedoresList" [value]="vend.uid || vend._id">{{ vend.name }}</option>
+          </select>
+        </div>
 
-                    <div class="col-md-3 form-group d-flex align-items-end">
-                        <button type="button" class="btn btn-secondary btn-block waves-effect waves-light" (click)="limpiarFiltros()">
-                            <i class="ti-reload"></i> Restablecer
-                        </button>
-                    </div>
-                </div>
+        <div class="col-sm-6 col-lg-4">
+          <label class="form-label">Ruta de Cobro</label>
+          <select class="form-select form-select-sm" [(ngModel)]="filtros.ruta" (change)="cargarReporte()">
+            <option value="">Todas las Rutas</option>
+            <option *ngFor="let ruta of rutasList" [value]="ruta._id || ruta.ruid">{{ ruta.name }}</option>
+          </select>
+        </div>
+
+        <div class="col-sm-6 col-lg-4">
+          <label class="form-label">Método de Pago</label>
+          <select class="form-select form-select-sm" [(ngModel)]="filtros.method" (change)="cargarReporte()">
+            <option value="">Todos los Bancos</option>
+            <option *ngFor="let met of metodosList" [value]="met._id || met.metid">{{ met.nombre }}</option>
+          </select>
+        </div>
+
+        <div class="col-12 col-lg-8">
+          <label class="form-label">Rango de Fechas (Cierre de Caja)</label>
+          <div class="input-group input-group-sm">
+            <input type="date" class="form-control" [(ngModel)]="filtros.desde" (change)="cargarReporte()">
+            <span class="input-group-text"><i class="bi bi-arrow-left-right"></i></span>
+            <input type="date" class="form-control" [(ngModel)]="filtros.hasta" (change)="cargarReporte()">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESUMEN CONSOLIDADO (2 KPIs PRINCIPALES) -->
+  <div class="row g-3">
+    <div class="col-12 col-md-7">
+      <div class="rep-kpi-card is-accent h-100">
+        <div class="d-flex align-items-start justify-content-between gap-3">
+          <div>
+            <span class="rep-kpi-label">Ingreso Neto Total (Equivalencia USD)</span>
+            <div class="rep-kpi-value tabular-nums text-success">
+              {{ granTotalUSD | currency:'USD' }}
             </div>
+            <span class="app-badge app-badge-success mt-2">
+              <span class="app-badge-dot"></span>
+              Solo ingresos confirmados
+            </span>
+          </div>
+          <span class="rep-kpi-icon is-success">
+            <i class="bi bi-cash-stack"></i>
+          </span>
         </div>
+      </div>
     </div>
 
-    <div class="col-12">
-        <div class="card border-card bg-info text-white">
-            <div class="card-body">
-                <div class="d-flex no-block align-items-center">
-                    <div>
-                        <h2 class="text-white m-b-0">{{ granTotalUSD | currency:'USD' }}</h2>
-                        <h6 class="text-white">Ingreso Neto Total (Equivalencia USD)</h6>
-                    </div>
-                    <div class="ml-auto">
-                        <h2 class="text-white m-b-0 font-weight-bold">{{ totalTransacciones }}</h2>
-                        <h6 class="text-white">Transacciones Validadas</h6>
-                    </div>
-                </div>
+    <div class="col-12 col-md-5">
+      <div class="rep-kpi-card h-100">
+        <div class="d-flex align-items-start justify-content-between gap-3">
+          <div>
+            <span class="rep-kpi-label">Transacciones Validadas</span>
+            <div class="rep-kpi-value tabular-nums">
+              {{ totalTransacciones | number }}
             </div>
+            <span class="app-badge app-badge-info mt-2 tabular-nums">
+              <i class="bi bi-bank"></i>
+              {{ reporteData.length }} método(s) con movimientos
+            </span>
+          </div>
+          <span class="rep-kpi-icon is-primary">
+            <i class="bi bi-check2-circle"></i>
+          </span>
         </div>
+      </div>
     </div>
+  </div>
 
-    <div class="col-12" *ngIf="reporteData.length === 0">
-        <div class="alert alert-warning text-center">
-            No hay ingresos confirmados para los filtros seleccionados.
-        </div>
+  <!-- ESTADO VACÍO -->
+  <div *ngIf="reporteData.length === 0" class="app-table-card">
+    <div class="app-empty-state">
+      <i class="bi bi-bar-chart"></i>
+      <h6 class="mb-1">Sin ingresos confirmados</h6>
+      <p class="small mb-0">No hay pagos confirmados para los filtros o rango de fechas seleccionados.</p>
     </div>
+  </div>
 
-    <div class="col-lg-4 col-md-6" *ngFor="let met of reporteData">
-        <div class="card">
-            <div class="card-body">
-                <div class="d-flex flex-row">
-                    <div class="round align-self-center round-success"><i class="ti-wallet"></i></div>
-                    <div class="m-l-10 align-self-center">
-                        <h3 class="m-b-0">{{ met.totalEquivalenciaUSD | currency:'USD' }}</h3>
-                        <h5 class="text-muted m-b-0">{{ met.metodoNombre }}</h5>
-                    </div>
-                </div>
-                <hr>
-                <ul class="list-inline m-b-0 text-center">
-                    <li>
-                        <h6 class="text-muted text-info">Moneda Local Recibida</h6>
-                        <h4 class="font-weight-bold">{{ met.totalMontoOriginal | number }} {{ met.moneda }}</h4>
-                    </li>
-                    <li>
-                        <h6 class="text-muted text-info">Volumen de Recibos</h6>
-                        <h4 class="font-weight-bold">{{ met.cantidadTransacciones }}</h4>
-                    </li>
-                </ul>
+  <!-- DESGLOSE POR BANCO / MÉTODO -->
+  <div class="row g-3" *ngIf="reporteData.length > 0">
+    <div class="col-12 col-md-6 col-xl-4" *ngFor="let met of reporteData">
+      <div class="rep-method-card h-100 d-flex flex-column">
+        <div class="d-flex align-items-start justify-content-between gap-2 mb-3">
+          <div class="d-flex align-items-center gap-2 min-w-0">
+            <span class="rep-method-icon flex-shrink-0">
+              <i class="bi bi-wallet2"></i>
+            </span>
+            <div class="min-w-0">
+              <h5 class="rep-method-name text-truncate mb-0" [title]="met.metodoNombre">{{ met.metodoNombre }}</h5>
+              <span class="app-cell-secondary text-uppercase">{{ met.moneda }}</span>
             </div>
+          </div>
+
+          <span class="app-badge app-badge-primary tabular-nums flex-shrink-0" *ngIf="granTotalUSD > 0">
+            {{ ((met.totalEquivalenciaUSD * 100) / granTotalUSD) | number:'1.0-1' }}%
+          </span>
         </div>
+
+        <div class="rep-method-usd tabular-nums mb-2">
+          {{ met.totalEquivalenciaUSD | currency:'USD' }}
+        </div>
+
+        <!-- Barra de participación sobre el total -->
+        <div class="rep-share-track mb-3" *ngIf="granTotalUSD > 0">
+          <div
+            class="rep-share-fill"
+            [style.width.%]="(met.totalEquivalenciaUSD * 100) / granTotalUSD">
+          </div>
+        </div>
+
+        <div class="rep-method-stats mt-auto">
+          <div class="rep-method-stat">
+            <span class="rep-method-stat-label">Moneda local</span>
+            <span class="rep-method-stat-val tabular-nums">
+              {{ met.totalMontoOriginal | number:'1.2-2' }} <small class="text-secondary">{{ met.moneda }}</small>
+            </span>
+          </div>
+          <div class="rep-method-stat">
+            <span class="rep-method-stat-label">Recibos</span>
+            <span class="rep-method-stat-val tabular-nums">
+              {{ met.cantidadTransacciones | number }}
+            </span>
+          </div>
+        </div>
+      </div>
     </div>
+  </div>
+
 </div>

@@ -1,75 +1,237 @@
-<!-- ============================================================== -->
-<!-- Left Sidebar - style you can find in sidebar.scss  -->
-<!-- ============================================================== -->
-<aside class="left-sidebar">
-    <!-- Sidebar scroll-->
-    <div class="scroll-sidebar">
-        <!-- Sidebar navigation-->
-        <nav class="sidebar-nav">
-            <ul id="sidebarnav">
-                <li class="user-profile">
+<aside
+  class="app-sidebar"
+  [class.is-collapsed]="collapsed"
+  [class.mobile-open]="mobileOpen"
+  aria-label="Navegación principal">
 
-                    <a class="has-arrow waves-effect waves-dark" href="#" aria-expanded="false">
-                        <img [src]="user.getImage" alt="user" />
-                        <span class="hide-menu"> {{ user.name }} </span>
-                    </a>
+  <!-- Cabecera de marca -->
+  <div class="app-sidebar-header d-flex align-items-center justify-content-between px-3">
+    <a
+      class="app-brand d-flex align-items-center gap-2 text-decoration-none overflow-hidden"
+      routerLink="/dashboard"
+      (click)="onNavigate()">
+      <img src="assets/images/64x64.png" width="32" height="32" alt="Cloud Rifari" class="rounded flex-shrink-0">
+      <span class="app-brand-text fw-semibold text-truncate">Cloud Rifari</span>
+    </a>
 
-                    <ul aria-expanded="false" class="collapse">
-                        <li><a [routerLink]="['/dashboard/perfil', user.uid]" routerLinkActive="active">Mi Perfil </a></li>
-                    </ul>
+    <button
+      type="button"
+      class="btn btn-ghost btn-icon d-lg-none"
+      (click)="closeMobile.emit()"
+      aria-label="Cerrar menú">
+      <i class="bi bi-x-lg"></i>
+    </button>
+  </div>
 
-                </li>
-                <li class="nav-devider"></li>
-                <li class="nav-small-cap">Sistema</li>
-                <li>
-                    <a class="has-arrow waves-effect waves-dark" href="#" aria-expanded="false">
-                        <i class="ti-dashboard"></i>
-                        <span class="hide-menu">Dashboard 
-                            <!-- <span class="label label-rouded label-themecolor pull-right">4</span> -->
-                        </span>
-                    </a>
+  <!-- Navegación scrollable -->
+  <nav class="app-sidebar-body flex-grow-1 overflow-y-auto px-2 py-3">
 
-                    <ul aria-expanded="false" class="collapse">
-                        <li><a [routerLink]="['/dashboard']" routerLinkActive="active">Rifas</a></li>
-                        <li><a routerLinkActive="active" [routerLink]="['/dashboard/clientes']">Clientes </a></li>
-                        <li><a routerLinkActive="active" [routerLink]="['/dashboard/vendedores']">Vendedores </a></li>
-                        <li *ngIf="user.products"><a routerLinkActive="active" [routerLink]="['/dashboard/productos']">Productos </a></li>
-                        <li *ngIf="user.gsm"><a routerLinkActive="active" [routerLink]="['/dashboard/mensajes']">Chat </a></li>
-                    </ul>
-                </li>
+    <!-- Grupo: Dashboard -->
+    <div class="app-nav-section">
+      <button
+        type="button"
+        class="app-nav-group-btn"
+        (click)="toggleGroup('dashboard')"
+        [attr.aria-expanded]="openGroups.dashboard">
+        <span class="app-nav-group-label">Dashboard</span>
+        <i class="bi bi-chevron-down app-nav-chevron" [class.is-open]="openGroups.dashboard"></i>
+      </button>
 
-                <li>
-                    <a class="has-arrow waves-effect waves-dark" href="#" aria-expanded="false">
-                        <i class="ti-stats-up"></i>
-                        <span class="hide-menu">Finanzas 
-                            <!-- <span class="label label-rouded label-themecolor pull-right">4</span> -->
-                        </span>
-                    </a>
-
-                    <ul aria-expanded="false" class="collapse">
-                        <li><a routerLinkActive="active" [routerLink]="['/dashboard/finanzas/historial']">Historial de pagos</a></li>
-                        <li><a routerLinkActive="active" [routerLink]="['/dashboard/finanzas/reportes']">Reportes</a></li>
-                    </ul>
-                </li>
-
-                <li>
-                    <a class="has-arrow waves-effect waves-dark" href="#" aria-expanded="false">
-                        <i class="ti-settings"></i>
-                        <span class="hide-menu">Sistema</span>
-                    </a>
-                    <ul aria-expanded="false" class="collapse">
-                        <li><a [routerLink]="['/dashboard/rutas']" routerLinkActive="active">Rutas</a></li>
-                        <li><a [routerLink]="['/dashboard/metodos']" routerLinkActive="active">Métodos de Pago</a></li>
-                        <li *ngIf="user.whatsapp && user.internalApiKey"><a [routerLink]="['/dashboard/plantillas']" routerLinkActive="active">Plantillas</a></li>
-                        <li *ngIf="user.whatsapp"><a [routerLink]="['/dashboard/whatsapp-settings']" routerLinkActive="active">Configuracion de Whatsapp</a></li>
-                        <li *ngIf="user.whatsapp && user.internalApiKey"><a [routerLink]="['/dashboard/recargas']" routerLinkActive="active">Historial de Recargas</a></li>
-
-                    </ul>
-                </li>
-
-            </ul>
-        </nav>
-        <!-- End Sidebar navigation -->
+      <ul class="app-nav-list list-unstyled mb-0" *ngIf="openGroups.dashboard || (collapsed && !mobileOpen)">
+        <li>
+          <a
+            class="app-nav-link"
+            [routerLink]="['/dashboard']"
+            routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: true }"
+            (click)="onNavigate()"
+            [title]="collapsed ? 'Rifas' : ''">
+            <i class="bi bi-ticket-perforated"></i>
+            <span class="app-nav-text">Rifas</span>
+          </a>
+        </li>
+        <li>
+          <a
+            class="app-nav-link"
+            [routerLink]="['/dashboard/clientes']"
+            routerLinkActive="active"
+            (click)="onNavigate()"
+            [title]="collapsed ? 'Clientes' : ''">
+            <i class="bi bi-people"></i>
+            <span class="app-nav-text">Clientes</span>
+          </a>
+        </li>
+        <li>
+          <a
+            class="app-nav-link"
+            [routerLink]="['/dashboard/vendedores']"
+            routerLinkActive="active"
+            (click)="onNavigate()"
+            [title]="collapsed ? 'Vendedores' : ''">
+            <i class="bi bi-person-badge"></i>
+            <span class="app-nav-text">Vendedores</span>
+          </a>
+        </li>
+        <li *ngIf="user?.products">
+          <a
+            class="app-nav-link"
+            [routerLink]="['/dashboard/productos']"
+            routerLinkActive="active"
+            (click)="onNavigate()"
+            [title]="collapsed ? 'Productos' : ''">
+            <i class="bi bi-box-seam"></i>
+            <span class="app-nav-text">Productos</span>
+          </a>
+        </li>
+        <li *ngIf="user?.gsm">
+          <a
+            class="app-nav-link"
+            [routerLink]="['/dashboard/mensajes']"
+            routerLinkActive="active"
+            (click)="onNavigate()"
+            [title]="collapsed ? 'Chat' : ''">
+            <i class="bi bi-chat-dots"></i>
+            <span class="app-nav-text">Chat</span>
+          </a>
+        </li>
+      </ul>
     </div>
-    <!-- End Sidebar scroll-->
+
+    <!-- Grupo: Finanzas -->
+    <div class="app-nav-section">
+      <button
+        type="button"
+        class="app-nav-group-btn"
+        (click)="toggleGroup('finanzas')"
+        [attr.aria-expanded]="openGroups.finanzas">
+        <span class="app-nav-group-label">Finanzas</span>
+        <i class="bi bi-chevron-down app-nav-chevron" [class.is-open]="openGroups.finanzas"></i>
+      </button>
+
+      <ul class="app-nav-list list-unstyled mb-0" *ngIf="openGroups.finanzas || (collapsed && !mobileOpen)">
+        <li>
+          <a
+            class="app-nav-link"
+            [routerLink]="['/dashboard/finanzas/historial']"
+            routerLinkActive="active"
+            (click)="onNavigate()"
+            [title]="collapsed ? 'Historial de pagos' : ''">
+            <i class="bi bi-receipt"></i>
+            <span class="app-nav-text">Historial de pagos</span>
+          </a>
+        </li>
+        <li>
+          <a
+            class="app-nav-link"
+            [routerLink]="['/dashboard/finanzas/reportes']"
+            routerLinkActive="active"
+            (click)="onNavigate()"
+            [title]="collapsed ? 'Reportes' : ''">
+            <i class="bi bi-graph-up"></i>
+            <span class="app-nav-text">Reportes</span>
+          </a>
+        </li>
+      </ul>
+    </div>
+
+    <!-- Grupo: Sistema -->
+    <div class="app-nav-section">
+      <button
+        type="button"
+        class="app-nav-group-btn"
+        (click)="toggleGroup('sistema')"
+        [attr.aria-expanded]="openGroups.sistema">
+        <span class="app-nav-group-label">Sistema</span>
+        <i class="bi bi-chevron-down app-nav-chevron" [class.is-open]="openGroups.sistema"></i>
+      </button>
+
+      <ul class="app-nav-list list-unstyled mb-0" *ngIf="openGroups.sistema || (collapsed && !mobileOpen)">
+        <li>
+          <a
+            class="app-nav-link"
+            [routerLink]="['/dashboard/rutas']"
+            routerLinkActive="active"
+            (click)="onNavigate()"
+            [title]="collapsed ? 'Rutas' : ''">
+            <i class="bi bi-signpost-split"></i>
+            <span class="app-nav-text">Rutas</span>
+          </a>
+        </li>
+        <li>
+          <a
+            class="app-nav-link"
+            [routerLink]="['/dashboard/metodos']"
+            routerLinkActive="active"
+            (click)="onNavigate()"
+            [title]="collapsed ? 'Métodos de Pago' : ''">
+            <i class="bi bi-credit-card"></i>
+            <span class="app-nav-text">Métodos de Pago</span>
+          </a>
+        </li>
+        <li *ngIf="user?.whatsapp && user?.internalApiKey">
+          <a
+            class="app-nav-link"
+            [routerLink]="['/dashboard/plantillas']"
+            routerLinkActive="active"
+            (click)="onNavigate()"
+            [title]="collapsed ? 'Plantillas' : ''">
+            <i class="bi bi-file-earmark-text"></i>
+            <span class="app-nav-text">Plantillas</span>
+          </a>
+        </li>
+        <li *ngIf="user?.whatsapp">
+          <a
+            class="app-nav-link"
+            [routerLink]="['/dashboard/whatsapp-settings']"
+            routerLinkActive="active"
+            (click)="onNavigate()"
+            [title]="collapsed ? 'Configuración de WhatsApp' : ''">
+            <i class="bi bi-whatsapp"></i>
+            <span class="app-nav-text">Configuración de WhatsApp</span>
+          </a>
+        </li>
+        <li *ngIf="user?.whatsapp && user?.internalApiKey">
+          <a
+            class="app-nav-link"
+            [routerLink]="['/dashboard/recargas']"
+            routerLinkActive="active"
+            (click)="onNavigate()"
+            [title]="collapsed ? 'Historial de Recargas' : ''">
+            <i class="bi bi-wallet2"></i>
+            <span class="app-nav-text">Historial de Recargas</span>
+          </a>
+        </li>
+      </ul>
+    </div>
+
+  </nav>
+
+  <!-- Pie del sidebar: tema en móvil + acceso rápido a perfil -->
+  <div class="app-sidebar-footer p-2 border-top">
+    <button
+      type="button"
+      class="app-nav-link w-100 border-0 bg-transparent text-start mb-1 d-md-none"
+      (click)="toggleTheme()"
+      [attr.aria-label]="themeService.isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'">
+      <i class="bi" [ngClass]="themeService.isDark ? 'bi-sun' : 'bi-moon-stars'"></i>
+      <span class="app-nav-text flex-grow-1">{{ themeService.isDark ? 'Modo claro' : 'Modo oscuro' }}</span>
+    </button>
+
+    <a
+      class="app-user-card d-flex align-items-center gap-2 p-2 rounded text-decoration-none"
+      [routerLink]="['/dashboard/perfil', user?.uid]"
+      routerLinkActive="active"
+      (click)="onNavigate()"
+      [title]="collapsed ? (user?.name || 'Mi Perfil') : ''">
+      <img
+        [src]="user?.getImage"
+        alt="Usuario"
+        class="app-sidebar-avatar rounded-circle object-fit-cover flex-shrink-0">
+      <div class="app-user-meta overflow-hidden">
+        <div class="small fw-medium text-body text-truncate">{{ user?.name }}</div>
+        <div class="app-user-role text-truncate">Mi Perfil</div>
+      </div>
+    </a>
+  </div>
+
 </aside>

@@ -1,75 +1,220 @@
-<!-- ============================================================== -->
-<!-- Main wrapper - style you can find in pages.scss -->
-<!-- ============================================================== -->
-<section id="wrapper">
-    <div class="login-register login-sidebar" style="background-image:url(../assets/images/background/login-register.jpg);">
-        <div class="login-box card">
-            <div class="card-body">
-                <form class="form-horizontal form-material" id="loginform" autocomplete="off" [formGroup]="registerForm" (ngSubmit)="register()">
-                    <h3 class="box-title m-b-20">Registrarme</h3>
-                    <div class="form-group has-danger">
-                        <div class="col-xs-12">
-                            <input formControlName="name" class="form-control" type="text" required="" placeholder="Nombres">
-                            <div *ngIf="validate('name')" class="form-control-feedback">
-                                <small> Los nombres son obligatorios </small>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="form-group has-danger">
-                        <div class="col-xs-12">
-                            <input formControlName="email" class="form-control" type="email" required="" placeholder="Email">
-                            <div *ngIf="validate('email')" class="form-control-feedback">
-                                <small> El email es obligatorio </small>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="form-group has-danger">
-                        <div class="col-xs-12">
-                            <input formControlName="phone" class="form-control" type="tel" required="" placeholder="Telefono">
-                            <div *ngIf="validate('phone')" class="form-control-feedback">
-                                <small> El telefono es obligatorio </small>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="form-group has-danger">
-                        <div class="col-xs-12">
-                            <input formControlName="password" class="form-control" type="password" required="" placeholder="Contraseña">
-                            <div *ngIf="validate('password')" class="form-control-feedback">
-                                <small> La contraseña es obligatoria </small>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="form-group has-danger">
-                        <div class="col-xs-12">
-                            <input formControlName="repassword" class="form-control" type="password" required="" placeholder="Confirmar Contraseña">
-                            <div *ngIf="validate('repassword')" class="form-control-feedback">
-                                <small> La contraseña es obligatoria </small>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="form-group row has-danger">
-                        <div class="col-md-12">
-                            <div class="checkbox checkbox-success p-t-0">
-                                <input formControlName="terms" id="checkbox-signup" type="checkbox" class="filled-in chk-col-light-blue">
-                                <label for="checkbox-signup"> Yo acepto <a href="https://rifari.com/policy" target="_blank">Todos los terminos y condiciones</a></label>
-                                <div *ngIf="validate('terms')" class="form-control-feedback">
-                                    <small> Debes de aceptar los terminos </small>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="form-group text-center p-b-20">
-                        <div class="col-xs-12">
-                            <button class="btn btn-info btn-lg btn-block btn-rounded text-uppercase waves-effect waves-light" type="submit">Registrarme</button>
-                        </div>
-                    </div>
-                    <div class="form-group m-b-0">
-                        <div class="col-sm-12 text-center">
-                            Ya tengo cuenta? <a routerLink="/login" class="text-info m-l-5"><b>Iniciar Sesion</b></a>
-                        </div>
-                    </div>
-                </form>
+<section class="auth-page">
+
+  <!-- Selector de tema discreto -->
+  <button
+    type="button"
+    class="auth-theme-toggle"
+    (click)="themeService.toggleTheme()"
+    [attr.aria-label]="themeService.isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'">
+    <i class="bi" [ngClass]="themeService.isDark ? 'bi-sun' : 'bi-moon-stars'"></i>
+    <span class="d-none d-sm-inline">{{ themeService.isDark ? 'Modo claro' : 'Modo oscuro' }}</span>
+  </button>
+
+  <div class="auth-card">
+    <div class="row g-0">
+
+      <!-- Panel izquierdo: identidad (solo escritorio) -->
+      <div class="col-lg-5 d-none d-lg-flex auth-brand-panel">
+        <div>
+          <div class="d-flex align-items-center gap-2 mb-4">
+            <img src="assets/images/64x64.png" width="38" height="38" alt="Cloud Rifari" class="rounded">
+            <span class="fs-5 fw-semibold text-body">Cloud Rifari</span>
+          </div>
+
+          <h2 class="h4 fw-semibold mb-2">Empieza en minutos</h2>
+          <p class="text-secondary small mb-4">
+            Crea tu cuenta para administrar rifas, vendedores, rutas y notificaciones automáticas sin complicaciones.
+          </p>
+
+          <div class="d-flex flex-column gap-3 mt-4">
+            <div class="auth-feature-item">
+              <span class="auth-feature-icon"><i class="bi bi-speedometer2"></i></span>
+              <div>
+                <div class="small fw-semibold">Configuración inmediata</div>
+                <div class="small text-secondary">Crea tu primera rifa y métodos de pago en pocos pasos.</div>
+              </div>
             </div>
+
+            <div class="auth-feature-item">
+              <span class="auth-feature-icon"><i class="bi bi-people"></i></span>
+              <div>
+                <div class="small fw-semibold">Equipo y rutas organizadas</div>
+                <div class="small text-secondary">Asigna vendedores y haz seguimiento a cada abono.</div>
+              </div>
+            </div>
+
+            <div class="auth-feature-item">
+              <span class="auth-feature-icon"><i class="bi bi-shield-check"></i></span>
+              <div>
+                <div class="small fw-semibold">Información respaldada</div>
+                <div class="small text-secondary">Historial trazable de cada pago y movimiento.</div>
+              </div>
+            </div>
+          </div>
         </div>
+
+        <div class="small text-secondary pt-4 border-top">
+          ¿Ya tienes acceso? Inicia sesión cuando quieras.
+        </div>
+      </div>
+
+      <!-- Panel derecho: formulario de registro -->
+      <div class="col-lg-7 auth-form-panel">
+        <!-- Marca compacta en móvil -->
+        <div class="d-flex d-lg-none align-items-center gap-2 mb-4">
+          <img src="assets/images/64x64.png" width="34" height="34" alt="Cloud Rifari" class="rounded">
+          <span class="fs-5 fw-semibold text-body">Cloud Rifari</span>
+        </div>
+
+        <div class="mb-4">
+          <h1 class="h3 fw-semibold mb-1">Crear cuenta</h1>
+          <p class="text-secondary small mb-0">Completa tus datos para comenzar a usar Cloud Rifari.</p>
+        </div>
+
+        <form id="registerform" autocomplete="off" [formGroup]="registerForm" (ngSubmit)="register()" novalidate>
+
+          <div class="mb-3">
+            <label for="registerName" class="form-label">Nombre completo</label>
+            <div class="input-group">
+              <span class="input-group-text"><i class="bi bi-person"></i></span>
+              <input
+                id="registerName"
+                type="text"
+                class="form-control"
+                [class.is-invalid]="validate('name')"
+                formControlName="name"
+                placeholder="Tu nombre y apellido">
+            </div>
+            <div *ngIf="validate('name')" class="invalid-feedback d-block">
+              El nombre es obligatorio.
+            </div>
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-sm-6">
+              <label for="registerEmail" class="form-label">Correo electrónico</label>
+              <div class="input-group">
+                <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+                <input
+                  id="registerEmail"
+                  type="email"
+                  class="form-control"
+                  [class.is-invalid]="validate('email')"
+                  formControlName="email"
+                  placeholder="correo@ejemplo.com">
+              </div>
+              <div *ngIf="validate('email')" class="invalid-feedback d-block">
+                Ingresa un correo válido.
+              </div>
+            </div>
+
+            <div class="col-sm-6">
+              <label for="registerPhone" class="form-label">Teléfono</label>
+              <div class="input-group">
+                <span class="input-group-text"><i class="bi bi-phone"></i></span>
+                <input
+                  id="registerPhone"
+                  type="tel"
+                  class="form-control"
+                  [class.is-invalid]="validate('phone')"
+                  formControlName="phone"
+                  placeholder="+58 412 0000000">
+              </div>
+              <div *ngIf="validate('phone')" class="invalid-feedback d-block">
+                El teléfono es obligatorio.
+              </div>
+            </div>
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-sm-6">
+              <label for="registerPassword" class="form-label">Contraseña</label>
+              <div class="input-group">
+                <span class="input-group-text"><i class="bi bi-lock"></i></span>
+                <input
+                  id="registerPassword"
+                  [type]="showPassword ? 'text' : 'password'"
+                  class="form-control"
+                  [class.is-invalid]="validate('password')"
+                  formControlName="password"
+                  placeholder="Mínimo 4 caracteres"
+                  autocomplete="new-password">
+                <button
+                  type="button"
+                  class="btn auth-password-toggle"
+                  (click)="showPassword = !showPassword"
+                  [attr.aria-label]="showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'">
+                  <i class="bi" [ngClass]="showPassword ? 'bi-eye-slash' : 'bi-eye'"></i>
+                </button>
+              </div>
+              <div *ngIf="validate('password')" class="invalid-feedback d-block">
+                Ingresa una contraseña (mínimo 4 caracteres).
+              </div>
+            </div>
+
+            <div class="col-sm-6">
+              <label for="registerRepassword" class="form-label">Confirmar contraseña</label>
+              <div class="input-group">
+                <span class="input-group-text"><i class="bi bi-lock-fill"></i></span>
+                <input
+                  id="registerRepassword"
+                  [type]="showRepassword ? 'text' : 'password'"
+                  class="form-control"
+                  [class.is-invalid]="validate('repassword') || passwordsMismatch"
+                  formControlName="repassword"
+                  placeholder="Repite la contraseña"
+                  autocomplete="new-password">
+                <button
+                  type="button"
+                  class="btn auth-password-toggle"
+                  (click)="showRepassword = !showRepassword"
+                  [attr.aria-label]="showRepassword ? 'Ocultar contraseña' : 'Mostrar contraseña'">
+                  <i class="bi" [ngClass]="showRepassword ? 'bi-eye-slash' : 'bi-eye'"></i>
+                </button>
+              </div>
+              <div *ngIf="validate('repassword')" class="invalid-feedback d-block">
+                Confirma tu contraseña.
+              </div>
+              <div *ngIf="!validate('repassword') && passwordsMismatch" class="invalid-feedback d-block">
+                Las contraseñas no coinciden.
+              </div>
+            </div>
+          </div>
+
+          <div class="form-check mb-4">
+            <input
+              id="checkbox-terms"
+              type="checkbox"
+              class="form-check-input"
+              [class.is-invalid]="validate('terms')"
+              formControlName="terms">
+            <label class="form-check-label small text-secondary" for="checkbox-terms">
+              Acepto los
+              <a href="https://rifari.com/policy" target="_blank" rel="noopener noreferrer" class="fw-medium">
+                términos y condiciones
+              </a>
+            </label>
+            <div *ngIf="validate('terms')" class="invalid-feedback d-block">
+              Debes aceptar los términos y condiciones para continuar.
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            class="btn btn-primary w-100 py-2 d-flex align-items-center justify-content-center gap-2"
+            [disabled]="isSubmitting">
+            <span *ngIf="isSubmitting" class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+            <span>{{ isSubmitting ? 'Creando cuenta...' : 'Crear cuenta' }}</span>
+          </button>
+
+          <div class="text-center small text-secondary mt-4 pt-3 border-top">
+            ¿Ya tienes una cuenta?
+            <a routerLink="/login" class="fw-semibold ms-1">Iniciar sesión</a>
+          </div>
+        </form>
+      </div>
+
     </div>
+  </div>
+
 </section>

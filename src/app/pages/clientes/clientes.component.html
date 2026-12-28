@@ -1,184 +1,306 @@
-<div class="row">
-    <div class="col-12">
-        <div class="card">
-            <div class="card-body"> 
+<div class="app-table-card">
 
-                <!-- TITULO Y BOTONES -->
-                <div class="d-flex flex-wrap justify-content-between gap-2 mb-3">
+    <!-- Cabecera y acciones -->
+    <div class="app-table-header">
+        <div>
+            <h4 class="app-table-title">
+                <i class="bi bi-people text-primary"></i>
+                <span>Lista de Clientes</span>
+                <span class="app-badge app-badge-neutral tabular-nums ms-1" title="Total de clientes">
+                    {{ totalGeneral || total }} total
+                </span>
+                <span
+                    *ngIf="hasActiveFilters"
+                    class="app-badge app-badge-primary tabular-nums"
+                    title="Total encontrado con búsqueda o filtros actuales">
+                    {{ filteredTotal !== null ? (filteredTotal + ' resultado(s)') : (rangoFin + '+ resultados') }}
+                </span>
+                <span *ngIf="loadingClients" class="spinner-border spinner-border-sm text-primary ms-1" role="status" aria-label="Cargando clientes"></span>
+            </h4>
+            <p class="app-table-subtitle">Directorio de compradores, rutas asignadas y campañas masivas</p>
+        </div>
 
-                    <h4 class="card-title">Lista de clientes</h4>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <button type="button" class="btn btn-sm btn-outline-success d-inline-flex align-items-center gap-1" (click)="exportar()">
+                <i class="bi bi-file-earmark-excel"></i>
+                <span>Exportar</span>
+            </button>
+            <button type="button" class="btn btn-sm btn-default d-inline-flex align-items-center gap-1" data-bs-toggle="modal" data-bs-target="#clientesMasivosModal">
+                <i class="bi bi-upload"></i>
+                <span>Subir Excel</span>
+            </button>
+            <button *ngIf="user.wati" type="button" class="btn btn-sm btn-success d-inline-flex align-items-center gap-1" data-bs-toggle="modal" data-bs-target="#whatsappmasive">
+                <i class="bi bi-whatsapp"></i>
+                <span>Masivo Waty</span>
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-1" (click)="loadTemplatesApi()">
+                <i class="bi bi-envelope"></i>
+                <span>Enviar Masivo ({{ clients.length }})</span>
+            </button>
+            <button type="button" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1" data-bs-toggle="modal" data-bs-target="#createClient">
+                <i class="bi bi-plus-lg"></i>
+                <span>Crear Cliente</span>
+            </button>
+        </div>
+    </div>
 
-                    <div class="d-flex flex-wrap justify-content-betwenn gap-2">
+    <!-- Barra de filtros y búsqueda -->
+    <div class="app-filter-bar">
+        <div class="row g-2 align-items-end">
+            <div class="col-6 col-sm-4 col-lg-2">
+                <label for="mostrarClientes" class="form-label mb-1">Mostrar</label>
+                <select class="form-select form-select-sm" id="mostrarClientes" [value]="query.hasta" #mostrar (change)="limiteChange(mostrar.value)">
+                    <option value="10">10</option>
+                    <option value="25">25</option>
+                    <option value="50">50</option>
+                    <option value="100">100</option>
+                    <option value="250">250</option>
+                    <option value="500">500</option>
+                    <option value="1000">1000</option>
+                    <option value="2500">2500</option>
+                    <option value="5000">5000</option>
+                </select>
+            </div>
 
-                        <button class="btn btn-primary" (click)="loadTemplatesApi()">
-                            <i class="ti-email"></i> Enviar Masivo ({{ clients.length }})
-                        </button>                        
-                        <button *ngIf="user.wati" type="button" class="btn btn-success" data-toggle="modal" data-target="#whatsappmasive">
-                            Masivo Waty
-                        </button>
-                        <button type="button" class="btn btn-primary" data-toggle="modal" data-target="#createClient">
-                            Crear Cliente
-                        </button>
-                        <button type="button" class="btn btn-dark" data-toggle="modal" data-target="#clientesMasivosModal">
-                            Subir Excel de clientes
-                        </button>
-                    </div>
+            <div class="col-6 col-sm-4 col-lg-2">
+                <label for="ordenarClientes" class="form-label mb-1">Ordenar</label>
+                <select class="form-select form-select-sm" id="ordenarClientes" #ordenar (change)="ordenChange(ordenar.value)">
+                    <option value="ultimos">Últimos creados</option>
+                    <option value="primeros">Primeros creados</option>
+                    <option value="nombre">Nombre</option>
+                </select>
+            </div>
 
+            <div class="col-6 col-sm-4 col-lg-2">
+                <label for="srifasClientes" class="form-label mb-1">Rifas</label>
+                <select class="form-select form-select-sm" id="srifasClientes" #srifas (change)="ordenRifa(srifas.value)">
+                    <option value="none">Ninguna</option>
+                    <option *ngFor="let rifa of rifas" [value]="rifa.rifid">{{ rifa.name }}</option>
+                </select>
+            </div>
 
-                </div>
+            <div class="col-6 col-sm-4 col-lg-2">
+                <label for="rutasClientes" class="form-label mb-1">Rutas</label>
+                <select class="form-select form-select-sm" id="rutasClientes" #rutasI (change)="changeRuta(rutasI.value)">
+                    <option value="none">Todas</option>
+                    <option *ngFor="let ruta of rutas" [value]="ruta.ruid">{{ ruta.name }}</option>
+                </select>
+            </div>
 
-                <div class="d-flex flex-wrap align-items-end justify-content-between">
+            <div class="col-6 col-sm-4 col-lg-1">
+                <label for="statusSS" class="form-label mb-1">Estado</label>
+                <select class="form-select form-select-sm" name="statusSS" id="statusSS" #statusS (change)="statusChange(statusS.value)">
+                    <option value="Activos">Activos</option>
+                    <option value="Deshabilitados">Inactivos</option>
+                </select>
+            </div>
 
-                    <div class="d-flex flex-wrap gap-2">
-    
-                        <div class="form-group mb-0">
-                            <label for="mostrar" class="me-2">Mostrar: </label>
-                            <select class="form-control" name="" id="" [value]="query.hasta" #mostrar (change)="limiteChange(mostrar.value)">
-                                <option value="10">10</option>
-                                <option value="25">25</option>
-                                <option value="50">50</option>
-                                <option value="100">100</option>
-                                <option value="250">250</option>
-                                <option value="500">500</option>
-                                <option value="1000">1000</option>
-                                <option value="2500">2500</option>
-                                <option value="5000">5000</option>
-                            </select>
-    
-                        </div>
-    
-                        <div class="form-group mb-0">
-                            <label for="ordenar" class="me-2">Ordenar: </label>
-                            <select class="form-control" name="" id="" #ordenar (change)="ordenChange(ordenar.value)">
-                                <option value="ultimos">Ultimos Creados</option>
-                                <option value="primeros">Primeros Creados</option>
-                                <option value="nombre">Nombre</option>
-                            </select>
-    
-                        </div>
-
-                        <div class="form-group mb-0">
-                            <label for="srifas" class="me-2">Rifas: </label>
-                            <select class="form-control" name="" id="" #srifas (change)="ordenRifa(srifas.value)">
-                                <option value="none">Niguna</option>
-                                <option *ngFor="let rifa of rifas" [value]="rifa.rifid" class="text-truncate"> {{ rifa.name }} </option>
-                            </select>
-    
-                        </div>
-                        
-                        <div class="form-group mb-0">
-                            <label for="rutasI" class="me-2">Rutas: </label>
-                            <select class="form-control" name="" id="" #rutasI (change)="changeRuta(rutasI.value)">
-                                <option value="none">Todas</option>
-                                <option *ngFor="let ruta of rutas" [value]="ruta.ruid"> {{ ruta.name }} </option>
-                            </select>
-    
-                        </div>
-
-                        <div class="form-group mb-0">
-                            <label for="statusSS" class="me-2">Estado: </label>
-                            <select class="form-control" name="statusSS" id="statusSS" #statusS (change)="statusChange(statusS.value)">
-                                <option value="Activos">Activos</option>
-                                <option value="Deshabilitados">Deshabilitados</option>
-                            </select>    
-                        </div>
-                        
-                    </div>
-
-                    <div class="form-group mb-0">
-                        <input type="search" #searchI (keydown)="search(searchI.value)" (keydown.enter)="search(searchI.value)" id="demo-input-search2" placeholder="Busca clientes" class="form-control"> 
-                    </div>
-
-                </div>
-
-
-                <!-- EXPORTAR Y BUSCADOR -->                
-                <div class="d-flex justify-content-between mt-3">
-                    
-                    <div>
-                        <button  type="button" (click)="exportar()" class="btn btn-sm btn-success">
-                            Exportar Excel
-                        </button>
-                    </div>
-                    <small><span class="fw-bold">Total:</span> {{ total }} </small>
-                </div>
-
-                <div class="table-responsive">
-                    <table id="demo-foo-addrow" class="table m-t-30 table-hover no-wrap contact-list" data-page-size="10">
-                        <thead>
-                            <tr>
-                                <th>Nombre</th>
-                                <th>Telefono</th>
-                                <th>Cedula</th>
-                                <th>Correo</th>
-                                <th>Dirección</th>
-                                <th>Ruta</th>
-                                <th>Estado</th>
-                                <th></th>
-                            </tr>
-                        </thead>
-                        <tbody>
-
-                            <tr *ngIf="clients.length === 0">
-                                <td colspan="6"> No existen registros de clientes... </td>
-                            </tr>
-
-                            <tr *ngFor="let cliente of clients">
-                                <td>
-                                    {{ cliente.nombre }}
-                                </td>
-                                <td>
-                                    {{ cliente.codigo + cliente.telefono}}
-                                </td>
-                                <td>{{ cliente.cedula }}</td>
-                                <td>{{ cliente.correo }}</td>
-                                <td>{{ cliente.direccion || 'Sin Correo' }}</td>
-                                <td>{{ cliente.ruta.name }}</td>
-                                <td>
-                                    <button (click)="updateSttatus(cliente)" type="button" class="btn btn-sm" [ngClass]="{'btn-success': cliente.status, 'btn-danger': !cliente.status}">
-                                        <span *ngIf="cliente.status" >Activo</span>
-                                        <span *ngIf="!cliente.status" >Deshabilitado</span>
-                                    </button>
-                                </td>
-                                <td>
-                                    <button type="button" (click)="setForm(cliente)" class="btn btn-sm btn-icon btn-pure btn-outline delete-row-btn" data-toggle="modal" data-target="#updateClient">
-                                        <i class="ti ti-pencil" aria-hidden="true"></i>
-                                    </button>
-                                    <button type="button" (click)="setForm(cliente)"  class="btn btn-sm btn-icon btn-pure btn-outline delete-row-btn text-warning" data-toggle="modal" data-target="#alertsClient">
-                                        <i class="ti ti-alert" aria-hidden="true"></i>
-                                    </button>
-                                </td>
-                            </tr>
-                        </tbody>
-                        <tfoot>
-                            <tr>
-
-                                <td colspan="8">
-
-                                    <div class="btn-group" role="group" aria-label="First group">
-                                        <button [disabled]="query.desde === 0" (click)="cambiarPagina(query.hasta * -1)" type="button" class="btn btn-dark text-white">Atras</button>
-                                        <button [disabled]="( query.desde + query.hasta ) >= total" (click)="cambiarPagina(query.hasta)" type="button" class="btn btn-dark text-white">Siguiente</button>
-                                    </div>
-
-                                </td>
-                            </tr>
-                        </tfoot>
-                    </table>
+            <div class="col-12 col-sm-8 col-lg-3">
+                <label for="demo-input-search2" class="form-label mb-1">Buscar</label>
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text"><i class="bi bi-search"></i></span>
+                    <input
+                        type="text"
+                        #searchI
+                        [value]="searchTerm"
+                        (input)="search(searchI.value)"
+                        (keyup.enter)="search(searchI.value, true)"
+                        id="demo-input-search2"
+                        placeholder="Nombre, teléfono o cédula..."
+                        class="form-control"
+                        autocomplete="off">
+                    <button
+                        *ngIf="searchTerm"
+                        type="button"
+                        class="btn btn-default"
+                        (click)="clearSearch()"
+                        title="Limpiar búsqueda"
+                        aria-label="Limpiar búsqueda">
+                        <i class="bi bi-x-lg"></i>
+                    </button>
                 </div>
             </div>
         </div>
     </div>
+
+    <!-- Franja de resultados de búsqueda / filtro -->
+    <div *ngIf="hasActiveFilters" class="app-results-strip">
+        <div class="d-flex flex-wrap align-items-center gap-2 tabular-nums">
+            <i class="bi bi-funnel-fill text-primary"></i>
+            <span *ngIf="filteredTotal !== null">
+                Se encontraron <strong>{{ filteredTotal }}</strong> resultado(s)
+                <ng-container *ngIf="lastAppliedSearch"> para <strong>"{{ lastAppliedSearch }}"</strong></ng-container>
+                <ng-container *ngIf="totalGeneral > 0"> de <strong>{{ totalGeneral }}</strong> clientes registrados</ng-container>.
+            </span>
+            <span *ngIf="filteredTotal === null">
+                Mostrando <strong>{{ rangoInicio }}–{{ rangoFin }}</strong> resultados
+                <ng-container *ngIf="lastAppliedSearch"> para <strong>"{{ lastAppliedSearch }}"</strong></ng-container>
+                <ng-container *ngIf="totalGeneral > 0"> (de <strong>{{ totalGeneral }}</strong> clientes registrados)</ng-container>.
+            </span>
+        </div>
+        <button
+            *ngIf="searchTerm"
+            type="button"
+            class="btn btn-sm btn-default py-0 px-2 d-inline-flex align-items-center gap-1"
+            (click)="clearSearch()">
+            <i class="bi bi-x-lg"></i>
+            <span>Limpiar búsqueda</span>
+        </button>
+    </div>
+
+    <!-- Tabla con Virtual Scroll -->
+    <div class="app-vtable-scroll">
+        <div class="app-vtable-inner clients-vtable-inner">
+            <div class="app-vtable-head clients-vtable-grid">
+                <div class="app-vtable-th ps-4">Cliente</div>
+                <div class="app-vtable-th">Teléfono</div>
+                <div class="app-vtable-th">Cédula</div>
+                <div class="app-vtable-th">Dirección</div>
+                <div class="app-vtable-th">Ruta</div>
+                <div class="app-vtable-th text-center">Estado</div>
+                <div class="app-vtable-th text-end pe-4">Acciones</div>
+            </div>
+
+            <div *ngIf="clients.length === 0 && !loadingClients" class="app-empty-state">
+                <i class="bi bi-people"></i>
+                <h6 class="mb-1">No existen registros de clientes</h6>
+                <p class="small mb-0">
+                    {{ hasActiveFilters ? 'No hay coincidencias con la búsqueda o filtros aplicados.' : 'Crea un cliente o ajusta los filtros de búsqueda.' }}
+                </p>
+            </div>
+
+            <cdk-virtual-scroll-viewport
+                #clientsViewport
+                *ngIf="clients.length > 0"
+                class="app-vtable-viewport"
+                [itemSize]="clientRowHeight"
+                [minBufferPx]="400"
+                [maxBufferPx]="800"
+                [style.height.px]="clientViewportHeight">
+
+                <div
+                    *cdkVirtualFor="let cliente of clients; trackBy: trackByClientId"
+                    class="app-vtable-row clients-vtable-grid"
+                    [style.height.px]="clientRowHeight">
+
+                    <div class="app-vtable-td ps-4">
+                        <div class="app-cell-primary text-truncate" [title]="cliente.nombre">{{ cliente.nombre }}</div>
+                        <div class="app-cell-secondary text-truncate" *ngIf="cliente.correo" [title]="cliente.correo">{{ cliente.correo }}</div>
+                    </div>
+
+                    <div class="app-vtable-td tabular-nums text-nowrap">
+                        <i class="bi bi-phone text-primary me-1"></i>{{ cliente.codigo + cliente.telefono }}
+                    </div>
+
+                    <div class="app-vtable-td tabular-nums app-cell-secondary text-nowrap">
+                        {{ cliente.cedula || '—' }}
+                    </div>
+
+                    <div class="app-vtable-td">
+                        <div class="app-cell-secondary text-truncate" [title]="cliente.direccion || ''">
+                            {{ cliente.direccion || 'Sin dirección' }}
+                        </div>
+                    </div>
+
+                    <div class="app-vtable-td">
+                        <span class="app-badge app-badge-info" *ngIf="cliente.ruta?.name">
+                            <i class="bi bi-signpost-split"></i>
+                            <span class="text-truncate" style="max-width: 115px;">{{ cliente.ruta.name }}</span>
+                        </span>
+                        <span class="app-cell-secondary" *ngIf="!cliente.ruta?.name">—</span>
+                    </div>
+
+                    <div class="app-vtable-td text-center">
+                        <button
+                            (click)="updateSttatus(cliente)"
+                            type="button"
+                            class="app-badge app-status-toggle"
+                            [ngClass]="cliente.status ? 'app-badge-success' : 'app-badge-danger'"
+                            title="Cambiar estado">
+                            <span class="app-badge-dot"></span>
+                            <span>{{ cliente.status ? 'Activo' : 'Deshabilitado' }}</span>
+                        </button>
+                    </div>
+
+                    <div class="app-vtable-td text-end pe-4">
+                        <div class="d-inline-flex align-items-center justify-content-end gap-1">
+                            <button
+                                type="button"
+                                (click)="setForm(cliente)"
+                                class="app-row-action is-primary"
+                                data-bs-toggle="modal"
+                                data-bs-target="#updateClient"
+                                title="Editar cliente"
+                                aria-label="Editar cliente">
+                                <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                            </button>
+                            <button
+                                type="button"
+                                (click)="setForm(cliente)"
+                                class="app-row-action is-warning"
+                                data-bs-toggle="modal"
+                                data-bs-target="#alertsClient"
+                                title="Advertencias del cliente"
+                                aria-label="Advertencias del cliente">
+                                <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                </div>
+            </cdk-virtual-scroll-viewport>
+        </div>
+    </div>
+
+    <!-- Pie de paginación -->
+    <div class="app-table-footer">
+        <span class="tabular-nums">
+            <ng-container *ngIf="clients.length > 0; else sinClientesFooter">
+                Mostrando <strong>{{ rangoInicio }}–{{ rangoFin }}</strong>
+                <ng-container *ngIf="filteredTotal !== null; else resultadosPaginados">
+                    de <strong>{{ filteredTotal }}</strong> {{ hasActiveFilters ? 'resultado(s)' : 'clientes' }}
+                </ng-container>
+                <ng-template #resultadosPaginados>
+                    resultados en esta página
+                </ng-template>
+                <span *ngIf="hasActiveFilters && totalGeneral > 0" class="text-secondary"> (Total general: {{ totalGeneral }})</span>
+            </ng-container>
+            <ng-template #sinClientesFooter>
+                Mostrando <strong>0</strong> {{ hasActiveFilters ? 'resultados' : 'de ' + total + ' clientes' }}
+                <span *ngIf="hasActiveFilters && totalGeneral > 0" class="text-secondary"> (Total general: {{ totalGeneral }})</span>
+            </ng-template>
+        </span>
+        <div class="d-flex align-items-center gap-2">
+            <button
+                [disabled]="query.desde === 0"
+                (click)="cambiarPagina(query.hasta * -1)"
+                type="button"
+                class="btn btn-sm btn-default d-inline-flex align-items-center gap-1">
+                <i class="bi bi-chevron-left"></i>
+                <span>Anterior</span>
+            </button>
+            <button
+                [disabled]="!hasNextPage"
+                (click)="cambiarPagina(query.hasta)"
+                type="button"
+                class="btn btn-sm btn-default d-inline-flex align-items-center gap-1">
+                <span>Siguiente</span>
+                <i class="bi bi-chevron-right"></i>
+            </button>
+        </div>
+    </div>
+
 </div>
 
 <!-- ========================================================= 
 MODAL CREATE
 ======================================================== -->
-<div id="createClient" class="modal fade in" tabindex="-1" role="dialog" aria-labelledby="createClient" aria-hidden="true" #modalNewUser>
+<div id="createClient" class="modal fade" tabindex="-1" aria-labelledby="createClientLabel" aria-hidden="true" #modalNewUser>
     <div class="modal-dialog">
         <div class="modal-content">
             <div class="modal-header">
-                <button type="button" class="close" data-dismiss="modal" aria-hidden="true">×</button>
-                <h4 class="modal-title" id="createClient">Nuevo Cliente</h4>
+                <h4 class="modal-title" id="createClientLabel">Nuevo Cliente</h4>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body">
 
@@ -186,7 +308,7 @@ MODAL CREATE
 
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-default waves-effect" data-dismiss="modal">Cerrar</button>
+                <button type="button" class="btn btn-default" data-bs-dismiss="modal">Cerrar</button>
             </div>
         </div>
         <!-- /.modal-content -->
@@ -197,16 +319,16 @@ MODAL CREATE
 <!-- ========================================================= 
 MODAL UPDATE
 ======================================================== -->
-<div id="updateClient" class="modal fade in" tabindex="-1" role="dialog" aria-labelledby="updateClient" aria-hidden="true" #modalNewUser>
+<div id="updateClient" class="modal fade" tabindex="-1" aria-labelledby="updateClientLabel" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">
             <div class="modal-header">
-                <button type="button" class="close" data-dismiss="modal" aria-hidden="true">×</button>
-                <h4 class="modal-title" id="updateClient">Actualizar Cliente</h4>
+                <h4 class="modal-title" id="updateClientLabel">Actualizar Cliente</h4>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body">
 
-                <form class="form-horizontal form-material" autocomplete="off" [formGroup]="updateForm" (ngSubmit)="update()">
+                <form class="" autocomplete="off" [formGroup]="updateForm" (ngSubmit)="update()">
                     <div class="form-group has-danger">
                         <div class="col-md-12">
                             <input formControlName="nombre" type="text" class="form-control" placeholder="Nombres">
@@ -218,7 +340,7 @@ MODAL UPDATE
                     <div class="form-group has-danger">
                         <div class="col-md-12">
                             <label class="control-label">Codigo</label>
-                            <select class="form-control" #cs formControlName="codigo" class="form-control custom-select" [ngClass]="{'is-invalid': cs.value === '' && formSubmit, 'is-valid': cs.value !== '' && formSubmit }">
+                            <select #cs formControlName="codigo" class="form-select" [ngClass]="{'is-invalid': cs.value === '' && formSubmit, 'is-valid': cs.value !== '' && formSubmit }">
                                 <option value="">Seleccionar Codigo</option>
                                 <option *ngFor="let pais of paises" [value]="pais.phoneCode">
                                     {{ pais.nameES }} (+{{ pais.phoneCode }})
@@ -263,23 +385,23 @@ MODAL UPDATE
                     <div class="form-group has-danger">
                         <div class="col-md-12">
                             <label class="control-label">Ruta</label>
-                            <select class="form-control" formControlName="ruta" class="form-control custom-select">
+                            <select formControlName="ruta" class="form-select">
                                 <option value="">Seleccionar ruta</option>
                                 <option *ngFor="let ruta of rutas" [value]="ruta.ruid">
                                     {{ ruta.name }}
                                 </option>
                             </select>
-                            <small class="text-muted">La ruta es obligatoria <a *ngIf="rutas.length === 0" routerLink="/dashboard/rutas" data-dismiss="modal">ir a rutas</a></small>
+                            <small class="text-muted">La ruta es obligatoria <a *ngIf="rutas.length === 0" routerLink="/dashboard/rutas" data-bs-dismiss="modal">ir a rutas</a></small>
                         </div>
                     </div>
-                    <button [disabled]="formSubmit" type="submit" class="btn btn-info waves-effect btn-block">
+                    <button [disabled]="formSubmit" type="submit" class="btn btn-info w-100">
                         <span *ngIf="!formSubmit">Actualizar</span>
                         <span *ngIf="formSubmit">Actualizando...</span>
                     </button>
                 </form>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-default waves-effect" data-dismiss="modal">Cerrar</button>
+                <button type="button" class="btn btn-default" data-bs-dismiss="modal">Cerrar</button>
             </div>
         </div>
         <!-- /.modal-content -->
@@ -290,14 +412,14 @@ MODAL UPDATE
 <!-- ========================================================= 
 MODAL UPDATE
 ======================================================== -->
-<div *ngIf="clienteSelect" id="alertsClient" class="modal fade in" tabindex="-1" role="dialog" aria-labelledby="alertsClient" aria-hidden="true" #modalNewUser>
+<div id="alertsClient" class="modal fade" tabindex="-1" aria-labelledby="alertsClientLabel" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">
             <div class="modal-header">
-                <button type="button" class="close" data-dismiss="modal" aria-hidden="true">×</button>
-                <h4 class="modal-title" id="alertsClient">Advertencias del Cliente</h4>
+                <h4 class="modal-title" id="alertsClientLabel">Advertencias del Cliente</h4>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
-            <div class="modal-body">
+            <div class="modal-body" *ngIf="clienteSelect">
 
                 <div class="d-flex flex-column justify-content-center" *ngIf="clienteSelect.alerts">
                     <div class="alert alert-warning mb-3" role="alert">
@@ -305,7 +427,7 @@ MODAL UPDATE
                     </div>
 
                     <button type="button" class="btn btn-danger" (click)="deleteAlerts()">
-                        <i class="ti ti-trash"></i> Eliminar advertencia
+                        <i class="bi bi-trash"></i> Eliminar advertencia
                     </button>
                 </div>
 
@@ -317,7 +439,7 @@ MODAL UPDATE
                 
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-default waves-effect" data-dismiss="modal">Cerrar</button>
+                <button type="button" class="btn btn-default" data-bs-dismiss="modal">Cerrar</button>
             </div>
         </div>
         <!-- /.modal-content -->
@@ -328,12 +450,12 @@ MODAL UPDATE
 <!-- ========================================================= 
 MODAL WHATSAPP MASIVE
 ======================================================== -->
-<div id="whatsappmasive" class="modal fade in" tabindex="-1" role="dialog" aria-labelledby="whatsappmasive">
+<div id="whatsappmasive" class="modal fade" tabindex="-1" aria-labelledby="whatsappmasiveLabel" aria-hidden="true">
         <div class="modal-dialog modal-lg">
             <div class="modal-content">
                 <div class="modal-header">
-                    <button type="button" class="close" data-dismiss="modal">×</button>
-                    <h4 class="modal-title" id="whatsappmasive">Enviar Mensaje Masivo</h4>
+                    <h4 class="modal-title" id="whatsappmasiveLabel">Enviar Mensaje Masivo</h4>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                 </div>
                 <div class="modal-body">
 
@@ -342,7 +464,7 @@ MODAL WHATSAPP MASIVE
 
                         <div class="form-group">
                             <label>Plantillas de WATI</label>
-                            <select class="form-control" class="custom-select col-12" id="templatesWati" (change)="seleccionarPlantilla(st.value)" #st>
+                            <select class="form-select" id="templatesWati" (change)="seleccionarPlantilla(st.value)" #st>
                                 <option value="none">seleccionar</option>
                                 <option *ngFor="let template of templates" [value]="template.id"> {{ template.elementName }} </option>
                             </select>
@@ -353,7 +475,7 @@ MODAL WHATSAPP MASIVE
                             <textarea class="form-control" rows="5" [value]="templateSelected!.bodyOriginal || 'empty'" disabled></textarea>
                         </div>
 
-                        <button [disabled]="sendMasive && st.value != 'none'" (click)="sendMassiveWATI()" type="button" class="btn btn-success btn-rounded ms-auto"><i class="mdi mdi-whatsapp"></i> 
+                        <button [disabled]="sendMasive && st.value != 'none'" (click)="sendMassiveWATI()" type="button" class="btn btn-success btn-rounded ms-auto"><i class="bi bi-whatsapp"></i> 
                             <span *ngIf="sendMasive">Enviando...</span>
                             <span *ngIf="!sendMasive">Enviar</span>
                         </button>
@@ -380,7 +502,7 @@ MODAL WHATSAPP MASIVE
                                                 Agregar Imagen
                                             </h5>
                                             <p class="text-center card-text fs-2 mb-0">
-                                                <i class="mdi mdi-plus"></i>
+                                                <i class="bi bi-plus-lg"></i>
                                             </p>
                                             <p class="text-center card-text fs-sm">Arrastre la imagen ó dar click aquí</p>
                                         </div>
@@ -417,7 +539,7 @@ MODAL WHATSAPP MASIVE
                                 <small class="text-mute"> <span class="fw-bold">Nota: </span>Debes de agregar un mensaje con mas de 5 caracteres</small>
                             </div>
     
-                            <button [disabled]="sendMasive || message.length < 5" (click)="sendMasiveW(addImgMasive.checked)" type="button" class="btn btn-success btn-rounded ms-auto"><i class="mdi mdi-whatsapp"></i> 
+                            <button [disabled]="sendMasive || message.length < 5" (click)="sendMasiveW(addImgMasive.checked)" type="button" class="btn btn-success btn-rounded ms-auto"><i class="bi bi-whatsapp"></i> 
                                 <span *ngIf="sendMasive">Enviando...</span>
                                 <span *ngIf="!sendMasive">Enviar</span>
                             </button>
@@ -428,7 +550,7 @@ MODAL WHATSAPP MASIVE
 
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-default waves-effect" data-dismiss="modal">Cerrar</button>
+                    <button type="button" class="btn btn-default" data-bs-dismiss="modal">Cerrar</button>
                 </div>
             </div>
             <!-- /.modal-content -->
@@ -439,17 +561,17 @@ MODAL WHATSAPP MASIVE
 <!-- ========================================================= 
 MODAL SUBIR TICKETS MASIVOS
 ======================================================== -->
-<div id="clientesMasivosModal" class="modal fade in" tabindex="-1" role="dialog" aria-labelledby="clientesMasivosModal">
+<div id="clientesMasivosModal" class="modal fade" tabindex="-1" aria-labelledby="clientesMasivosModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-lg">
         <div class="modal-content">
             <div class="modal-header">
-                <button type="button" class="close" data-dismiss="modal">×</button>
-                <h4 class="modal-title" id="clientesMasivosModal">Subir clientes Masivos</h4>
+                <h4 class="modal-title" id="clientesMasivosModalLabel">Subir clientes Masivos</h4>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body">
                 <h3 class="fw-bold mt-4">Subir clientes masivos desde un excel</h3>
-                <p class="mb-2">Puedes descargar la plantilla de ejemplo dando <a (click)="plantilla()" class="pointer text-decoration-none text-primary"><i class="ti ti-layout-grid4-alt"></i> click aquí  </a> </p>
-                <p class="text-dark"> <b class="fw-bold"> <i class="ti ti-alert"></i> Nota:</b> es importante agregar el codigo del pais sin caracteres ni espacios 58 para venezuela, y el numero de telefono debe ir separado, los correos son en minusculas, y si no desea
+                <p class="mb-2">Puedes descargar la plantilla de ejemplo dando <a (click)="plantilla()" class="pointer text-decoration-none text-primary"><i class="bi bi-file-earmark-spreadsheet"></i> click aquí  </a> </p>
+                <p class="text-dark"> <b class="fw-bold"> <i class="bi bi-exclamation-triangle"></i> Nota:</b> es importante agregar el codigo del pais sin caracteres ni espacios 58 para venezuela, y el numero de telefono debe ir separado, los correos son en minusculas, y si no desea
                     agregar el numero de cedula puedes agregar el numero telefonico en la cedula tambien.
                 </p>
                 <hr>
@@ -458,7 +580,7 @@ MODAL SUBIR TICKETS MASIVOS
                         <input type="file" class="form-control form-control-sm" (change)="selectFileExcel($event)" placeholder="Importar" accept=".xlsx">
                     </div>
                     <div class="col-auto">
-                        <button [disabled]="sendExcel" type="button" class="btn btn-primary " (click)="UploadExcel()">
+                        <button [disabled]="sendExcel" type="button" class="btn btn-primary" (click)="UploadExcel()">
                             <span *ngIf="!sendExcel" >Subir excel</span>
                             <span *ngIf="sendExcel" >Cargando...</span>
                         </button>
@@ -466,7 +588,7 @@ MODAL SUBIR TICKETS MASIVOS
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-default waves-effect" data-dismiss="modal">Cerrar</button>
+                <button type="button" class="btn btn-default" data-bs-dismiss="modal">Cerrar</button>
             </div>
         </div>
         <!-- /.modal-content -->
@@ -477,28 +599,26 @@ MODAL SUBIR TICKETS MASIVOS
 <!-- ========================================================= 
 MODAL TEMPLATES API
 ======================================================== -->
-<div class="modal fade" [class.show]="showTemplateModal" [style.display]="showTemplateModal ? 'block' : 'none'" tabindex="-1" role="dialog">
-  <div class="modal-dialog modal-dialog-scrollable" role="document">
-    <div class="modal-content shadow-lg">
+<div class="modal fade show d-block" *ngIf="showTemplateModal" tabindex="-1" role="dialog" aria-modal="true" (click)="!isSending && (showTemplateModal = false)">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable" role="document" (click)="$event.stopPropagation()">
+    <div class="modal-content">
       
-      <div class="modal-header bg-primary text-white">
+      <div class="modal-header">
         <h5 class="modal-title">
-          <i class="ti-layout-grid2 mr-2"></i>Enviar Plantilla Masiva
+          <i class="bi bi-send me-2 text-primary"></i>Enviar Plantilla Masiva
         </h5>
-        <button type="button" class="close text-white" (click)="showTemplateModal = false">
-          <span>&times;</span>
-        </button>
+        <button type="button" class="btn-close" (click)="showTemplateModal = false" [disabled]="isSending" aria-label="Cerrar"></button>
       </div>
 
-      <div class="modal-body" style="max-height: 65vh; overflow-y: auto;">
+      <div class="modal-body">
         
-        <div class="alert alert-info py-2">
-          <small><i class="ti-info-alt mr-1"></i> Se enviará a <strong>{{ clients.length }}</strong> clientes filtrados.</small>
+        <div class="alert alert-info py-2 mb-3">
+          <small><i class="bi bi-info-circle me-1"></i> Se enviará a <strong>{{ clients.length }}</strong> clientes filtrados.</small>
         </div>
 
-        <div class="form-group">
-          <label class="font-weight-bold">Selecciona una plantilla aprobada:</label>
-          <select class="form-control custom-select" [(ngModel)]="templateSelectedApi">
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Selecciona una plantilla aprobada:</label>
+          <select class="form-select" [(ngModel)]="templateSelectedApi">
             <option [ngValue]="null">Elegir plantilla...</option>
             <option *ngFor="let t of templates" [ngValue]="t">
               {{ t.name }} ({{ t.language }})
@@ -506,51 +626,51 @@ MODAL TEMPLATES API
           </select>
         </div>
 
-        <div *ngIf="templateSelectedApi" class="mt-4">
+        <div *ngIf="templateSelectedApi" class="mt-3">
 
-            <div class="alert" [ngClass]="{'alert-primary': templateSelectedApi.category === 'UTILITY', 'alert-warning': templateSelectedApi.category === 'MARKETING'  }"  role="alert">
-                <h4 class="alert-heading mb-0"> {{ templateSelectedApi.category }} </h4>
+            <div class="alert py-2" [ngClass]="{'alert-primary': templateSelectedApi.category === 'UTILITY', 'alert-warning': templateSelectedApi.category === 'MARKETING'}" role="alert">
+                <strong class="small">{{ templateSelectedApi.category }}</strong>
             </div>
 
-          <label class="font-weight-bold text-muted small">VISTA PREVIA:</label>
+          <label class="form-label fw-semibold text-secondary small">VISTA PREVIA:</label>
           
-          <div class="p-3 rounded bg-light border" style="border-left: 5px solid #25D366 !important;">
+          <div class="p-3 rounded bg-body-tertiary border" style="border-left: 4px solid #25D366 !important;">
             
-            <div *ngIf="templateSelectedApi.headerType === 'IMAGE'" class="mb-3 text-center bg-white p-1 border rounded">
+            <div *ngIf="templateSelectedApi.headerType === 'IMAGE'" class="mb-3 text-center bg-body p-1 border rounded">
               <img [src]="templateSelectedApi.headerContent" class="img-fluid rounded" style="max-height: 180px; object-fit: cover;" alt="Vista previa de imagen">
             </div>
 
-            <div *ngIf="templateSelectedApi.headerType === 'VIDEO'" class="mb-3 text-center bg-dark rounded d-flex align-items-center justify-content-center" style="height: 180px; overflow: hidden;">
+            <div *ngIf="templateSelectedApi.headerType === 'VIDEO'" class="mb-3 text-center bg-dark rounded d-flex align-items-center justify-content-center overflow-hidden" style="height: 180px;">
                <video [src]="templateSelectedApi.headerContent" class="w-100 h-100" style="object-fit: cover;" controls controlsList="nodownload"></video>
             </div>
 
-            <strong *ngIf="templateSelectedApi.headerType === 'TEXT'" class="d-block mb-2 text-dark" style="font-size: 1.05em;">
+            <strong *ngIf="templateSelectedApi.headerType === 'TEXT'" class="d-block mb-2">
               {{ templateSelectedApi.headerContent || templateSelectedApi.headerText }}
             </strong>
 
-            <p class="mb-1 text-dark" style="white-space: pre-wrap; font-size: 0.95em;">{{ templateSelectedApi.bodyText }}</p>
+            <p class="mb-1" style="white-space: pre-wrap; font-size: 0.925rem;">{{ templateSelectedApi.bodyText }}</p>
             
-            <span *ngIf="templateSelectedApi.footerText" class="text-muted d-block mt-1" style="font-size: 0.75em;">
+            <span *ngIf="templateSelectedApi.footerText" class="text-secondary d-block mt-1 small">
               {{ templateSelectedApi.footerText }}
             </span>
 
             <div *ngIf="templateSelectedApi.buttons && templateSelectedApi.buttons.length > 0" class="mt-3 border-top pt-2">
-              <div *ngFor="let btn of templateSelectedApi.buttons" class="text-center text-primary py-1 mb-1 border rounded bg-white" style="font-size: 0.85em; font-weight: 500;">
-                <i class="ti-back-right mr-1"></i> {{ btn.text || btn }}
+              <div *ngFor="let btn of templateSelectedApi.buttons" class="text-center text-primary py-1 mb-1 border rounded bg-body small fw-medium">
+                <i class="bi bi-reply me-1"></i> {{ btn.text || btn }}
               </div>
             </div>
 
           </div>
           
-          <small class="text-muted mt-2 d-block">* Los parámetros dinámicos se reemplazarán automáticamente por los datos del cliente.</small>
+          <small class="text-secondary mt-2 d-block">* Los parámetros dinámicos se reemplazarán automáticamente por los datos del cliente.</small>
         </div>
 
         <div class="mt-4" *ngIf="isSending">
-          <label class="small d-flex justify-content-between font-weight-bold text-primary">
+          <label class="small d-flex justify-content-between fw-semibold text-primary">
             <span>Enviando campaña...</span>
             <span>{{ sendingIndex }} / {{ clients.length }}</span>
           </label>
-          <div class="progress" style="height: 12px; border-radius: 10px;">
+          <div class="progress" style="height: 10px;">
             <div class="progress-bar progress-bar-striped progress-bar-animated bg-success" 
                  [style.width]="(sendingIndex / clients.length) * 100 + '%'">
             </div>
@@ -559,13 +679,13 @@ MODAL TEMPLATES API
 
       </div>
 
-      <div class="modal-footer bg-light">
+      <div class="modal-footer">
         <button type="button" class="btn btn-secondary" (click)="showTemplateModal = false" [disabled]="isSending">
           Cancelar
         </button>
         <button type="button" class="btn btn-success" (click)="iniciarEnvioMasivo()" [disabled]="!templateSelectedApi || isSending">
-          <span *ngIf="!isSending"><i class="ti-rocket mr-1"></i> Iniciar Campaña</span>
-          <span *ngIf="isSending"><span class="spinner-border spinner-border-sm mr-2"></span>Procesando...</span>
+          <span *ngIf="!isSending"><i class="bi bi-rocket-takeoff me-1"></i> Iniciar Campaña</span>
+          <span *ngIf="isSending"><span class="spinner-border spinner-border-sm me-2"></span>Procesando...</span>
         </button>
       </div>
 

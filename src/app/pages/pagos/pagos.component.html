@@ -1,86 +1,104 @@
-<div class="container-fluid py-4">
-  <div class="row mb-4">
-    <div class="col-12 d-flex justify-content-between align-items-center">
-      <h2 class="mb-0">Historial de Recargas</h2>
-      <!-- Botón que lleva a la configuración para hacer una nueva recarga -->
-      <button class="btn btn-primary" routerLink="/dashboard/whatsapp-settings">
-        <i class="fa fa-plus"></i> Nueva Recarga
-      </button>
+<div class="app-table-card">
+
+  <!-- Cabecera -->
+  <div class="app-table-header">
+    <div>
+      <h4 class="app-table-title">
+        <i class="bi bi-wallet2 text-primary"></i>
+        <span>Historial de Recargas</span>
+        <span class="app-badge app-badge-neutral tabular-nums ms-1">{{ historialPagos.length }}</span>
+      </h4>
+      <p class="app-table-subtitle">Transacciones y comprobantes de saldo para WhatsApp Business</p>
     </div>
+
+    <button
+      type="button"
+      class="btn btn-primary d-inline-flex align-items-center gap-2"
+      routerLink="/dashboard/whatsapp-settings">
+      <i class="bi bi-plus-lg"></i>
+      <span>Nueva Recarga</span>
+    </button>
   </div>
 
-  <div class="card shadow-sm">
-    <div class="card-body p-0">
-      
-      <!-- ESTADO DE CARGA -->
-      <div class="text-center py-5" *ngIf="cargando">
-        <div class="spinner-border text-primary" role="status">
-          <span class="visually-hidden">Cargando...</span>
-        </div>
-        <p class="mt-2 text-muted">Cargando transacciones...</p>
-      </div>
-
-      <!-- ESTADO VACÍO -->
-      <div class="text-center py-5" *ngIf="!cargando && historialPagos.length === 0">
-        <i class="fa fa-receipt fa-3x text-muted mb-3"></i>
-        <h5 class="text-muted">Aún no tienes recargas registradas</h5>
-        <p class="text-muted small">Tus pagos completados y pendientes aparecerán aquí.</p>
-      </div>
-
-      <!-- TABLA DE HISTORIAL -->
-      <div class="table-responsive" *ngIf="!cargando && historialPagos.length > 0">
-        <table class="table table-hover align-middle mb-0">
-          <thead class="table-light">
-            <tr>
-              <th scope="col" class="ps-4">Fecha</th>
-              <th scope="col" class="">SPIDI ID</th>
-              <th scope="col">Referencia (SPIDI)</th>
-              <th scope="col" class="text-end">Monto</th>
-              <th scope="col" class="text-center">Estado</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let pago of historialPagos">
-              <!-- Fecha formateada -->
-              <td class="ps-4 text-muted">
-                {{ pago.createdAt | date:'dd/MM/yyyy, h:mm a' }}
-              </td>
-
-              <td>
-                <span *ngIf="pago.status !== 'pending'">{{ pago.spidiRawData.data.session_payment.spidi_transaction.id || 'N/A' }}</span>
-                <span *ngIf="pago.status === 'pending'">N/A</span>                
-              </td>
-              
-              <!-- Referencia -->
-              <td>
-                <span class="font-monospace text-secondary" style="font-size: 0.9rem;">
-                  {{ pago.externalReference }}
-                </span>
-              </td>
-              
-              <!-- Monto -->
-              <td class="text-end fw-bold">
-                {{ pago.amount | number:'1.2-2' }} USD
-              </td>
-              
-              <!-- Estado -->
-              <td class="text-center">
-                <span [class]="obtenerClaseEstado(pago.status)">
-                  {{ traducirEstado(pago.status) }}
-                </span>
-              </td>
-
-              <td>
-                <a *ngIf="pago.status !== 'pending'" href="{{pago.spidiRawData.data.session_payment.spidi_transaction.url}}" target="_blank" class="btn btn-sm text-white" [ngClass]="{'btn-success': pago.status === 'completed', 'btn-danger': pago.status !== 'completed'}">
-                    <i class="ti ti-receipt" aria-hidden="true"></i>
-                </a>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
+  <!-- Estado de carga -->
+  <div class="app-empty-state" *ngIf="cargando">
+    <div class="spinner-border text-primary mb-2" role="status">
+      <span class="visually-hidden">Cargando...</span>
     </div>
+    <p class="small mb-0">Cargando transacciones...</p>
   </div>
+
+  <!-- Estado vacío -->
+  <div class="app-empty-state" *ngIf="!cargando && historialPagos.length === 0">
+    <i class="bi bi-receipt"></i>
+    <h6 class="mb-1">Aún no tienes recargas registradas</h6>
+    <p class="small mb-0">Tus pagos completados y pendientes aparecerán aquí.</p>
+  </div>
+
+  <!-- Tabla de historial -->
+  <div class="table-responsive" *ngIf="!cargando && historialPagos.length > 0">
+    <table class="table app-data-table align-middle">
+      <thead>
+        <tr>
+          <th scope="col" class="ps-4">Fecha</th>
+          <th scope="col">SPIDI ID</th>
+          <th scope="col">Referencia (SPIDI)</th>
+          <th scope="col" class="text-end">Monto</th>
+          <th scope="col" class="text-center">Estado</th>
+          <th scope="col" class="text-end pe-4">Recibo</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let pago of historialPagos">
+          <td class="ps-4 app-cell-secondary tabular-nums text-nowrap">
+            {{ pago.createdAt | date:'dd/MM/yyyy, h:mm a' }}
+          </td>
+
+          <td class="tabular-nums">
+            <span class="app-cell-primary" *ngIf="pago.status !== 'pending'">
+              {{ pago.spidiRawData?.data?.session_payment?.spidi_transaction?.id || 'N/A' }}
+            </span>
+            <span class="app-cell-secondary" *ngIf="pago.status === 'pending'">N/A</span>
+          </td>
+
+          <td>
+            <span class="font-monospace app-cell-secondary">{{ pago.externalReference }}</span>
+          </td>
+
+          <td class="text-end fw-bold text-success tabular-nums text-nowrap">
+            {{ pago.amount | number:'1.2-2' }} USD
+          </td>
+
+          <td class="text-center">
+            <span
+              class="app-badge"
+              [ngClass]="{
+                'app-badge-success': pago.status === 'completed',
+                'app-badge-warning': pago.status === 'pending',
+                'app-badge-danger': pago.status !== 'completed' && pago.status !== 'pending'
+              }">
+              <span class="app-badge-dot"></span>
+              {{ traducirEstado(pago.status) }}
+            </span>
+          </td>
+
+          <td class="text-end pe-4">
+            <a
+              *ngIf="pago.status !== 'pending' && pago.spidiRawData?.data?.session_payment?.spidi_transaction?.url"
+              [href]="pago.spidiRawData.data.session_payment.spidi_transaction.url"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="app-row-action"
+              [ngClass]="pago.status === 'completed' ? 'is-success' : 'is-danger'"
+              title="Ver comprobante"
+              aria-label="Ver comprobante">
+              <i class="bi bi-receipt" aria-hidden="true"></i>
+            </a>
+            <span *ngIf="pago.status === 'pending'" class="app-cell-secondary">—</span>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
 </div>

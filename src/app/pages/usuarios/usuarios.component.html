@@ -1,104 +1,124 @@
-<div class="row">
-    <div class="col-12">
-        <div class="card">
-            <div class="card-body">
-                <h4 class="card-title">Lista de Vendedores</h4>
-                <h6 class="card-subtitle"></h6>
-                <div class="table-responsive">
-                    <table id="demo-foo-addrow" class="table m-t-30 table-hover contact-list" data-page-size="10">
-                        <thead>
+<div class="app-table-card">
 
-                            <!-- usuario name role address img valid status fecha -->
-                            <tr>
-                                <th></th>
-                                <th>Nombres</th>
-                                <th>Email</th>
-                                <th>Role</th>
-                                <th>Status</th>
-                                <th></th>
-                            </tr>
-                        </thead>
-                        <tbody>
-
-                            <tr *ngIf="users.length === 0">
-                                <td class="text-center" colspan="5"> No has registrado ningún vendedor en el sistema... </td>
-                            </tr>
-
-                            <tr *ngFor="let user of users">
-                                <td>
-                                    <a>
-                                        <img [src]=" user.img! | imagen: 'user' " alt="user" width="40" class="img-circle" />
-                                    </a>
-                                </td>
-                                <td>
-                                    <a [routerLink]="['/dashboard/perfil', user.uid]">
-                                        {{ user.name }} 
-                                    </a>
-                                </td>
-                                <td> {{ user.email }} </td>
-                                <td>
-                                    <span *ngIf="user.role === 'ADMIN'" class="label label-primary"> Admin </span>
-                                    <span *ngIf="user.role === 'STAFF'" class="label label-info"> Vendedor </span>
-                                    <span *ngIf="user.role === 'SUPER'" class="label label-warning"> Supervisor </span>
-                                </td>
-
-                                <td>
-
-                                    <button (click)="desactiveUser(user)" *ngIf="user.status" type="button" class="btn btn-sm btn-success">Activo</button>
-                                    <button (click)="desactiveUser(user)" *ngIf="user.status === false" type="button" class="btn btn-sm btn-danger">Desactivo</button>
-                                </td>
-                                <td>
-                                    <button type="button" (click)="setForm(user)" class="btn btn-sm btn-icon btn-pure btn-outline delete-row-btn" data-toggle="modal" data-target="#updateUser">
-                                        <i class="ti ti-pencil" aria-hidden="true"></i>
-                                    </button>
-                                </td>
-                            </tr>
-
-                        </tbody>
-                        <tfoot>
-                            <tr>
-                                <td colspan="2">
-                                    <button type="button" class="btn btn-info btn-rounded" data-toggle="modal" data-target="#add-user">Agregar Vendedor</button>
-                                </td>
-
-                                <td colspan="7">
-                                    <div class="text-right">
-                                        <ul class="pagination"> </ul>
-                                    </div>
-                                </td>
-                            </tr>
-                        </tfoot>
-                    </table>
-                </div>
-            </div>
+    <!-- Cabecera -->
+    <div class="app-table-header">
+        <div>
+            <h4 class="app-table-title">
+                <i class="bi bi-person-badge text-primary"></i>
+                <span>Lista de Vendedores</span>
+                <span class="app-badge app-badge-neutral tabular-nums ms-1">{{ users.length }}</span>
+            </h4>
+            <p class="app-table-subtitle">Equipo de ventas, supervisores y permisos de acceso</p>
         </div>
+
+        <button
+            type="button"
+            class="btn btn-primary d-inline-flex align-items-center gap-2"
+            data-bs-toggle="modal"
+            data-bs-target="#add-user">
+            <i class="bi bi-person-plus"></i>
+            <span>Agregar Vendedor</span>
+        </button>
     </div>
+
+    <!-- Tabla -->
+    <div class="table-responsive">
+        <table id="demo-foo-addrow" class="table app-data-table align-middle" data-page-size="10">
+            <thead>
+                <tr>
+                    <th class="ps-4">Vendedor</th>
+                    <th>Email</th>
+                    <th class="text-center">Rol</th>
+                    <th class="text-center">Estado</th>
+                    <th class="text-end pe-4">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr *ngIf="users.length === 0">
+                    <td colspan="5" class="p-0">
+                        <div class="app-empty-state">
+                            <i class="bi bi-person-badge"></i>
+                            <h6 class="mb-1">No has registrado ningún vendedor</h6>
+                            <p class="small mb-0">Haz clic en"Agregar Vendedor" para sumar a alguien a tu equipo.</p>
+                        </div>
+                    </td>
+                </tr>
+
+                <tr *ngFor="let user of users">
+                    <td class="ps-4">
+                        <div class="d-flex align-items-center gap-3">
+                            <img [src]="user.img! | imagen: 'user'" alt="Usuario" class="app-avatar-cell">
+                            <a [routerLink]="['/dashboard/perfil', user.uid]" class="app-cell-primary text-decoration-none">
+                                {{ user.name }}
+                            </a>
+                        </div>
+                    </td>
+                    <td>
+                        <span class="app-cell-secondary">{{ user.email }}</span>
+                    </td>
+                    <td class="text-center">
+                        <span *ngIf="user.role === 'ADMIN'" class="app-badge app-badge-primary">Admin</span>
+                        <span *ngIf="user.role === 'STAFF'" class="app-badge app-badge-info">Vendedor</span>
+                        <span *ngIf="user.role === 'SUPER'" class="app-badge app-badge-warning">Supervisor</span>
+                    </td>
+                    <td class="text-center">
+                        <button
+                            (click)="desactiveUser(user)"
+                            type="button"
+                            class="app-badge app-status-toggle"
+                            [ngClass]="user.status ? 'app-badge-success' : 'app-badge-danger'"
+                            title="Cambiar estado">
+                            <span class="app-badge-dot"></span>
+                            <span>{{ user.status ? 'Activo' : 'Inactivo' }}</span>
+                        </button>
+                    </td>
+                    <td class="text-end pe-4">
+                        <button
+                            type="button"
+                            (click)="setForm(user)"
+                            class="app-row-action is-primary"
+                            data-bs-toggle="modal"
+                            data-bs-target="#updateUser"
+                            title="Editar vendedor"
+                            aria-label="Editar vendedor">
+                            <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                        </button>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="app-table-footer">
+        <span class="tabular-nums">Total: <strong>{{ users.length }}</strong> usuario(s)</span>
+    </div>
+
 </div>
 
 <!-- ========================================================= 
 MODAL AGREGAR USUARIO
 ======================================================== -->
-<div id="add-user" class="modal fade in" tabindex="-1" role="dialog" aria-labelledby="myModalLabel" aria-hidden="true" #modalNewUser>
+<div id="add-user" class="modal fade" tabindex="-1" aria-labelledby="addUserModalLabel" aria-hidden="true" #modalNewUser>
     <div class="modal-dialog">
         <div class="modal-content">
             <div class="modal-header">
-                <button type="button" class="close" data-dismiss="modal" aria-hidden="true">×</button>
-                <h4 class="modal-title" id="myModalLabel">Nuevo Vendedor</h4>
+                <h4 class="modal-title" id="addUserModalLabel">Nuevo Vendedor</h4>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body">
 
-                <form class="form-horizontal form-material" autocomplete="off" [formGroup]="formNewUser" (ngSubmit)="createUser()">
+                <form class="" autocomplete="off" [formGroup]="formNewUser" (ngSubmit)="createUser()">
 
                     <div class="form-group has-danger">
 
-                        <div class="col-md-12 m-b-20">
+                        <div class="col-md-12 mb-3">
                             <input formControlName="name" type="text" class="form-control" placeholder="Nombres">
                             <div *ngIf="validate('name')" class="form-control-feedback">
                                 <small> Los nombres son obligatorios </small>
                             </div>
                         </div>
 
-                        <div class="col-md-12 m-b-20">
+                        <div class="col-md-12 mb-3">
                             <input formControlName="email" type="email" class="form-control" placeholder="Email">
                             <div *ngIf="validate('email')" class="form-control-feedback">
                                 <small> El email es obligatorio </small>
@@ -113,7 +133,7 @@ MODAL AGREGAR USUARIO
                             </select>
                         </div>
 
-                        <div class="col-md-12 m-b-20">
+                        <div class="col-md-12 mb-3">
                             <input formControlName="password" type="password" class="form-control" placeholder="Password">
                             <div *ngIf="validate('password')" class="form-control-feedback">
                                 <small> El password es obligatorio </small>
@@ -122,12 +142,12 @@ MODAL AGREGAR USUARIO
 
                     </div>
 
-                    <button type="submit" class="btn btn-info waves-effect btn-block">Guardar</button>
+                    <button type="submit" class="btn btn-info w-100">Guardar</button>
                 </form>
 
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-default waves-effect" data-dismiss="modal">Cerrar</button>
+                <button type="button" class="btn btn-default" data-bs-dismiss="modal">Cerrar</button>
             </div>
         </div>
         <!-- /.modal-content -->
@@ -139,27 +159,27 @@ MODAL AGREGAR USUARIO
 <!-- ========================================================= 
 MODAL EDITAR USUARIO
 ======================================================== -->
-<div id="updateUser" class="modal fade in" tabindex="-1" role="dialog" aria-labelledby="updateUser" aria-hidden="true" #modalNewUser>
+<div id="updateUser" class="modal fade" tabindex="-1" aria-labelledby="updateUserModalLabel" aria-hidden="true" #modalUpdateUser>
     <div class="modal-dialog">
         <div class="modal-content">
             <div class="modal-header">
-                <button type="button" class="close" data-dismiss="modal" aria-hidden="true">×</button>
-                <h4 class="modal-title" id="myModalLabel">Editar Vendedor</h4>
+                <h4 class="modal-title" id="updateUserModalLabel">Editar Vendedor</h4>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body">
 
-                <form class="form-horizontal form-material" autocomplete="off" [formGroup]="formUpUser" (ngSubmit)="updateUser()">
+                <form class="" autocomplete="off" [formGroup]="formUpUser" (ngSubmit)="updateUser()">
 
                     <div class="form-group has-danger">
 
-                        <div class="col-md-12 m-b-20">
+                        <div class="col-md-12 mb-3">
                             <input formControlName="name" type="text" class="form-control" placeholder="Nombres">
                             <div *ngIf="validateUp('name')" class="form-control-feedback">
                                 <small> Los nombres son obligatorios </small>
                             </div>
                         </div>
 
-                        <div class="col-md-12 m-b-20">
+                        <div class="col-md-12 mb-3">
                             <input formControlName="email" type="email" class="form-control" placeholder="Email">
                             <div *ngIf="validateUp('email')" class="form-control-feedback">
                                 <small> El email es obligatorio </small>
@@ -175,7 +195,7 @@ MODAL EDITAR USUARIO
                         </div>
                     </div>
 
-                    <button [disabled]="formUpSubmitted" type="submit" class="btn btn-info waves-effect btn-block">
+                    <button [disabled]="formUpSubmitted" type="submit" class="btn btn-info w-100">
                         <span *ngIf="!formUpSubmitted">Guardar</span>
                         <span *ngIf="formUpSubmitted">Guardando</span>
                     </button>
@@ -183,7 +203,7 @@ MODAL EDITAR USUARIO
 
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-default waves-effect" data-dismiss="modal">Cerrar</button>
+                <button type="button" class="btn btn-default" data-bs-dismiss="modal">Cerrar</button>
             </div>
         </div>
         <!-- /.modal-content -->

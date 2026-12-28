@@ -1,119 +1,142 @@
-<div class="row">
-    <div class="col-12">
-        <div class="card">
-            <div class="card-body"> 
+<div class="app-table-card">
 
-                <!-- TITULO Y BOTONES -->
-                <div class="d-flex flex-wrap justify-content-between gap-2 mb-3">
+    <!-- Cabecera -->
+    <div class="app-table-header">
+        <div>
+            <h4 class="app-table-title">
+                <i class="bi bi-credit-card text-primary"></i>
+                <span>Métodos de Pago</span>
+                <span class="app-badge app-badge-neutral tabular-nums ms-1">{{ total }}</span>
+            </h4>
+            <p class="app-table-subtitle">Cuentas, tasas de cambio y disponibilidad para tus rifas</p>
+        </div>
 
-                    <h4 class="card-title">Lista de metodos de pagos</h4>
+        <button
+            type="button"
+            class="btn btn-primary d-inline-flex align-items-center gap-2"
+            data-bs-toggle="modal"
+            data-bs-target="#createMetodo">
+            <i class="bi bi-plus-lg"></i>
+            <span>Crear Método</span>
+        </button>
+    </div>
 
-                    <div class="d-flex flex-wrap justify-content-betwenn gap-2">
-                        <button type="button" class="btn btn-primary" data-toggle="modal" data-target="#createMetodo">
-                            Crear Metodo
-                        </button>
-                    </div>
-
-
-                </div>
-
-                <div class="d-flex flex-wrap align-items-end justify-content-between">
-
-                    <div class="d-flex flex-wrap gap-2">
-
-                        <div class="form-group mb-0">
-                            <label for="statusSS" class="me-2">Estado: </label>
-                            <select class="form-control" name="statusSS" id="statusSS" #statusS (change)="statusChange(statusS.value)">
-                                <option value="Activos">Activos</option>
-                                <option value="Deshabilitados">Deshabilitados</option>
-                            </select>    
-                        </div>
-                        
-                    </div>
-
-                </div>
-
-
-                <!-- EXPORTAR Y BUSCADOR -->                
-                <div class="d-flex justify-content-between mt-3">
-                    <small><span class="fw-bold">Total:</span> {{ total }} </small>
-                </div>
-
-                <div class="table-responsive">
-                    <table id="demo-foo-addrow" class="table m-t-30 table-hover no-wrap contact-list" data-page-size="10">
-                        <thead>
-                            <tr>
-                                <th>Nombre</th>
-                                <th>Cuenta</th>
-                                <th>Moneda</th>
-                                <th>Tasa</th>
-                                <th>Saldo</th>
-                                <th>Estado</th>
-                                <th></th>
-                            </tr>
-                        </thead>
-                        <tbody>
-
-                            <tr *ngIf="metodos.length === 0">
-                                <td colspan="6"> No existen registros de métodos... </td>
-                            </tr>
-
-                            <tr *ngFor="let metodo of metodos">
-                                <td>
-                                    {{ metodo.nombre }}
-                                </td>
-                                <td>
-                                    {{ metodo.cuenta}}
-                                </td>
-                                <td>{{ metodo.moneda }}</td>
-                                <td>{{ metodo.tasa }}</td>
-                                <td>{{ metodo.saldo }}</td>
-                                <td>
-                                    <button (click)="updateSttatus(metodo)" type="button" class="btn btn-sm" [ngClass]="{'btn-success': metodo.status, 'btn-danger': !metodo.status}">
-                                        <span *ngIf="metodo.status" >Activo</span>
-                                        <span *ngIf="!metodo.status" >Deshabilitado</span>
-                                    </button>
-                                </td>
-                                <td>
-                                    <button type="button" (click)="setForm(metodo)" class="btn btn-sm btn-icon btn-pure btn-outline delete-row-btn" data-toggle="modal" data-target="#updateMetodo">
-                                        <i class="ti ti-pencil" aria-hidden="true"></i>
-                                    </button>
-                                </td>
-                            </tr>
-                        </tbody>
-                        <tfoot>
-                            <tr>
-
-                                <td colspan="8">
-
-                                    <div class="btn-group" role="group" aria-label="First group">
-                                        <button [disabled]="query.desde === 0" (click)="cambiarPagina(query.hasta * -1)" type="button" class="btn btn-dark text-white">Atras</button>
-                                        <button [disabled]="( query.desde + query.hasta ) >= total" (click)="cambiarPagina(query.hasta)" type="button" class="btn btn-dark text-white">Siguiente</button>
-                                    </div>
-
-                                </td>
-                            </tr>
-                        </tfoot>
-                    </table>
-                </div>
+    <!-- Barra de filtros -->
+    <div class="app-filter-bar">
+        <div class="row g-2 align-items-end">
+            <div class="col-12 col-sm-auto">
+                <label for="statusSS" class="form-label mb-1">Estado</label>
+                <select class="form-select form-select-sm" name="statusSS" id="statusSS" #statusS (change)="statusChange(statusS.value)">
+                    <option value="Activos">Activos</option>
+                    <option value="Deshabilitados">Deshabilitados</option>
+                </select>
             </div>
         </div>
     </div>
+
+    <!-- Tabla -->
+    <div class="table-responsive">
+        <table id="demo-foo-addrow" class="table app-data-table align-middle" data-page-size="10">
+            <thead>
+                <tr>
+                    <th class="ps-4">Nombre</th>
+                    <th>Cuenta</th>
+                    <th>Moneda</th>
+                    <th class="text-end">Tasa</th>
+                    <th class="text-end">Saldo</th>
+                    <th class="text-center">Estado</th>
+                    <th class="text-end pe-4">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr *ngIf="metodos.length === 0">
+                    <td colspan="7" class="p-0">
+                        <div class="app-empty-state">
+                            <i class="bi bi-credit-card"></i>
+                            <h6 class="mb-1">No existen registros de métodos</h6>
+                            <p class="small mb-0">Agrega un método de pago para comenzar a recibir abonos.</p>
+                        </div>
+                    </td>
+                </tr>
+
+                <tr *ngFor="let metodo of metodos">
+                    <td class="ps-4">
+                        <div class="app-cell-primary">{{ metodo.nombre }}</div>
+                    </td>
+                    <td>
+                        <span class="app-cell-secondary">{{ metodo.cuenta }}</span>
+                    </td>
+                    <td>
+                        <span class="app-badge app-badge-info text-uppercase">{{ metodo.moneda }}</span>
+                    </td>
+                    <td class="text-end tabular-nums fw-medium">{{ metodo.tasa }}</td>
+                    <td class="text-end tabular-nums fw-semibold text-success">{{ metodo.saldo }}</td>
+                    <td class="text-center">
+                        <button
+                            (click)="updateSttatus(metodo)"
+                            type="button"
+                            class="app-badge app-status-toggle"
+                            [ngClass]="metodo.status ? 'app-badge-success' : 'app-badge-danger'"
+                            title="Cambiar estado">
+                            <span class="app-badge-dot"></span>
+                            <span>{{ metodo.status ? 'Activo' : 'Deshabilitado' }}</span>
+                        </button>
+                    </td>
+                    <td class="text-end pe-4">
+                        <button
+                            type="button"
+                            (click)="setForm(metodo)"
+                            class="app-row-action is-primary"
+                            data-bs-toggle="modal"
+                            data-bs-target="#updateMetodo"
+                            title="Editar método"
+                            aria-label="Editar método">
+                            <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                        </button>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Pie de paginación -->
+    <div class="app-table-footer">
+        <span class="tabular-nums">Mostrando <strong>{{ metodos.length }}</strong> de <strong>{{ total }}</strong> métodos</span>
+        <div class="d-flex align-items-center gap-2">
+            <button
+                [disabled]="query.desde === 0"
+                (click)="cambiarPagina(query.hasta * -1)"
+                type="button"
+                class="btn btn-sm btn-default d-inline-flex align-items-center gap-1">
+                <i class="bi bi-chevron-left"></i>
+                <span>Anterior</span>
+            </button>
+            <button
+                [disabled]="(query.desde + query.hasta) >= total"
+                (click)="cambiarPagina(query.hasta)"
+                type="button"
+                class="btn btn-sm btn-default d-inline-flex align-items-center gap-1">
+                <span>Siguiente</span>
+                <i class="bi bi-chevron-right"></i>
+            </button>
+        </div>
+    </div>
+
 </div>
 
 <!-- ========================================================= 
 MODAL CREATE
 ======================================================== -->
-<div id="createMetodo" class="modal fade in" tabindex="-1" role="dialog" aria-labelledby="createMetodo" aria-hidden="true" #modalNewUser>
+<div id="createMetodo" class="modal fade" tabindex="-1" aria-labelledby="createMetodoLabel" aria-hidden="true" #modalNewUser>
     <div class="modal-dialog">
         <div class="modal-content">
             <div class="modal-header">
-                <button type="button" class="close" data-dismiss="modal" aria-hidden="true">×</button>
-                <h4 class="modal-title" id="createMetodo">Nuevo Metodo de pago</h4>
+                <h4 class="modal-title" id="createMetodoLabel">Nuevo Metodo de pago</h4>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body">
 
-                <form class="form-horizontal form-material" autocomplete="off" [formGroup]="updateForm" (ngSubmit)="create()">
+                <form class="" autocomplete="off" [formGroup]="updateForm" (ngSubmit)="create()">
                     <div class="form-group has-danger">
                         <div class="col-md-12">
                             <input formControlName="moneda" type="text" class="form-control" placeholder="moneda (BS, USD, EUR, COP, USDT, CLP, MXN)">
@@ -154,7 +177,7 @@ MODAL CREATE
                             </div>
                         </div>
                     </div>
-                    <button [disabled]="formSubmit" type="submit" class="btn btn-info waves-effect btn-block">
+                    <button [disabled]="formSubmit" type="submit" class="btn btn-info w-100">
                         <span *ngIf="!formSubmit">Guardar</span>
                         <span *ngIf="formSubmit">Guardando...</span>
                     </button>
@@ -162,7 +185,7 @@ MODAL CREATE
 
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-default waves-effect" data-dismiss="modal">Cerrar</button>
+                <button type="button" class="btn btn-default" data-bs-dismiss="modal">Cerrar</button>
             </div>
         </div>
         <!-- /.modal-content -->
@@ -173,16 +196,16 @@ MODAL CREATE
 <!-- ========================================================= 
 MODAL UPDATE
 ======================================================== -->
-<div id="updateMetodo" class="modal fade in" tabindex="-1" role="dialog" aria-labelledby="updateMetodo" aria-hidden="true" #modalNewUser>
+<div id="updateMetodo" class="modal fade" tabindex="-1" aria-labelledby="updateMetodoLabel" aria-hidden="true" #modalNewUser>
     <div class="modal-dialog">
         <div class="modal-content">
             <div class="modal-header">
-                <button type="button" class="close" data-dismiss="modal" aria-hidden="true">×</button>
-                <h4 class="modal-title" id="updateMetodo">Actualizar Metodo de pago</h4>
+                <h4 class="modal-title" id="updateMetodoLabel">Actualizar Metodo de pago</h4>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body">
 
-                <form class="form-horizontal form-material" autocomplete="off" [formGroup]="updateForm" (ngSubmit)="update()">
+                <form class="" autocomplete="off" [formGroup]="updateForm" (ngSubmit)="update()">
                     <div class="form-group has-danger">
                         <div class="col-md-12">
                             <input formControlName="moneda" type="text" class="form-control" placeholder="moneda (BS, USD, EUR, COP, USDT, CLP, MXN)">
@@ -223,14 +246,14 @@ MODAL UPDATE
                             </div>
                         </div>
                     </div>
-                    <button [disabled]="formSubmit" type="submit" class="btn btn-info waves-effect btn-block">
+                    <button [disabled]="formSubmit" type="submit" class="btn btn-info w-100">
                         <span *ngIf="!formSubmit">Guardar</span>
                         <span *ngIf="formSubmit">Guardando...</span>
                     </button>
                 </form>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-default waves-effect" data-dismiss="modal">Cerrar</button>
+                <button type="button" class="btn btn-default" data-bs-dismiss="modal">Cerrar</button>
             </div>
         </div>
         <!-- /.modal-content -->

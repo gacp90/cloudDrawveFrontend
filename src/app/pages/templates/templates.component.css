@@ -1,58 +1,320 @@
-.fade-in {
-  animation: fadeIn 0.3s ease-in-out;
+.tpl-preview-dialog {
+  max-width: 470px;
 }
 
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
+/* Toggle Claro / Oscuro para simular WhatsApp */
+.tpl-theme-toggle {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 999px;
+  background-color: var(--app-bg-elevated);
+  border: 1px solid var(--app-border-strong);
+  gap: 2px;
 }
 
-/* Fondo característico de los chats de WhatsApp */
-.whatsapp-bg {
-  background-color: #efeae2;
-  background-image: url('https://user-images.githubusercontent.com/15075759/28719144-86dc0f70-73b1-11e7-911d-60d70fcded21.png');
-  border-radius: 12px;
+.tpl-theme-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  border: 0;
+  background: transparent;
+  color: var(--app-text-secondary);
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
 }
 
-/* Burbuja estilo iOS/Android WhatsApp */
-/* Burbuja estilo iOS/Android WhatsApp */
-.whatsapp-bubble {
-  background-color: #ffffff;
-  border-radius: 7.5px;
-  /* El padding ahora está en el div interno para no afectar a los botones */
+.tpl-theme-btn.is-active {
+  background-color: var(--app-accent);
+  color: #ffffff;
+}
+
+/* Marco estilo WhatsApp Business */
+.wa-phone-frame {
+  --wa-header-bg: #202c33;
+  --wa-header-text: #e9edef;
+  --wa-header-sub: #8696a0;
+  --wa-canvas-bg: #0b141a;
+  --wa-pattern-color: rgba(255, 255, 255, 0.03);
+  --wa-date-bg: #182229;
+  --wa-date-text: #8696a0;
+  --wa-bubble-bg: #202c33;
+  --wa-bubble-text: #e9edef;
+  --wa-bubble-muted: #8696a0;
+  --wa-bubble-border: rgba(255, 255, 255, 0.08);
+  --wa-btn-text: #53bdeb;
+  --wa-btn-hover: rgba(255, 255, 255, 0.04);
+  --wa-media-bg: #111b21;
+  --wa-var-bg: rgba(0, 168, 132, 0.2);
+  --wa-var-text: #25d366;
+
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid var(--app-border-strong);
+  box-shadow: var(--app-shadow-sm);
+}
+
+.wa-phone-frame.is-wa-light {
+  --wa-header-bg: #008069;
+  --wa-header-text: #ffffff;
+  --wa-header-sub: rgba(255, 255, 255, 0.8);
+  --wa-canvas-bg: #efeae2;
+  --wa-pattern-color: rgba(17, 27, 33, 0.045);
+  --wa-date-bg: rgba(255, 255, 255, 0.88);
+  --wa-date-text: #54656f;
+  --wa-bubble-bg: #ffffff;
+  --wa-bubble-text: #111b21;
+  --wa-bubble-muted: #667781;
+  --wa-bubble-border: rgba(17, 27, 33, 0.09);
+  --wa-btn-text: #027eb5;
+  --wa-btn-hover: rgba(17, 27, 33, 0.03);
+  --wa-media-bg: #f0f2f5;
+  --wa-var-bg: rgba(0, 128, 105, 0.12);
+  --wa-var-text: #008069;
+}
+
+.wa-phone-header {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.7rem 0.9rem;
+  background-color: var(--wa-header-bg);
+  color: var(--wa-header-text);
+}
+
+.wa-phone-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background-color: rgba(37, 211, 102, 0.18);
+  color: #25d366;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.95rem;
+  flex-shrink: 0;
+}
+
+.wa-phone-frame.is-wa-light .wa-phone-avatar {
+  background-color: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+}
+
+.wa-phone-title {
+  font-size: 0.88rem;
+  font-weight: 600;
+  line-height: 1.2;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.wa-verified-icon {
+  font-size: 0.78rem;
+  color: #25d366;
+}
+
+.wa-phone-frame.is-wa-light .wa-verified-icon {
+  color: #a7f3d0;
+}
+
+.wa-phone-subtitle {
+  font-size: 0.7rem;
+  color: var(--wa-header-sub);
+  line-height: 1.2;
+}
+
+/* Lienzo con patrón sutil sin depender de URLs externas */
+.wa-preview-canvas {
+  padding: 0.95rem 1rem 1.15rem 1.2rem;
+  background-color: var(--wa-canvas-bg);
+  background-image: radial-gradient(var(--wa-pattern-color) 1.2px, transparent 1.2px);
+  background-size: 16px 16px;
+}
+
+.wa-date-pill {
+  width: fit-content;
+  margin: 0 auto 0.85rem;
+  padding: 0.2rem 0.65rem;
+  border-radius: 7px;
+  background-color: var(--wa-date-bg);
+  color: var(--wa-date-text);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.08);
+}
+
+/* Burbuja estilo WhatsApp */
+.wa-preview-bubble {
   position: relative;
-  box-shadow: 0 1px 0.5px rgba(11,20,26,.13);
-  max-width: 95%;
-  color: #111b21;
-  font-size: 14.2px;
-  line-height: 19px;
+  max-width: 96%;
+  border-radius: 0 10px 10px 10px;
+  background-color: var(--wa-bubble-bg);
+  color: var(--wa-bubble-text);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.16);
 }
 
-/* La colita de la burbuja a la izquierda */
-.whatsapp-bubble::before {
+.wa-preview-bubble::before {
   content: "";
   position: absolute;
   top: 0;
   left: -8px;
   width: 0;
   height: 0;
-  border-top: 0px solid transparent;
-  border-right: 10px solid #ffffff;
+  border-top: 0 solid transparent;
+  border-right: 9px solid var(--wa-bubble-bg);
   border-bottom: 10px solid transparent;
 }
 
-/* Botones de respuesta rápida integrados */
-.whatsapp-btn-preview {
-  border-top: 1px solid #e9edef; /* La línea delgada separadora */
-  color: #00a884; /* El azul/verde clásico de los enlaces en WhatsApp */
-  font-size: 15px;
-  cursor: default;
-  width: 100%;
-  background-color: #ffffff;
+.wa-preview-inner {
+  padding: 0.5rem 0.6rem 0.45rem;
 }
 
-/* Para redondear las esquinas del último botón y que no se salga de la burbuja */
-.whatsapp-btn-preview:last-child {
-  border-bottom-left-radius: 7.5px;
-  border-bottom-right-radius: 7.5px;
+.wa-preview-media {
+  margin-bottom: 0.55rem;
+  border-radius: 8px;
+  overflow: hidden;
+  background-color: var(--wa-media-bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 140px;
+  max-height: 300px;
+}
+
+.wa-preview-img,
+.wa-preview-video {
+  width: 100%;
+  max-height: 300px;
+  object-fit: contain;
+  display: block;
+}
+
+.wa-preview-media-fallback {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 1.75rem 1rem;
+  color: var(--wa-bubble-muted);
+  font-size: 0.8rem;
+}
+
+.wa-preview-media-fallback i {
+  font-size: 1.75rem;
+  opacity: 0.7;
+}
+
+.wa-preview-doc {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.6rem 0.7rem;
+  margin-bottom: 0.55rem;
+  border-radius: 8px;
+  background-color: var(--wa-media-bg);
+  border: 1px solid var(--wa-bubble-border);
+}
+
+.wa-preview-doc-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background-color: rgba(239, 68, 68, 0.15);
+  color: #ef4444;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.05rem;
+  flex-shrink: 0;
+}
+
+.wa-preview-doc-meta {
+  font-size: 0.7rem;
+  color: var(--wa-bubble-muted);
+}
+
+.wa-preview-header-text {
+  font-size: 0.94rem;
+  font-weight: 700;
+  line-height: 1.3;
+  margin-bottom: 0.35rem;
+  padding: 0 0.15rem;
+}
+
+.wa-preview-body {
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  padding: 0 0.15rem;
+}
+
+::ng-deep .wa-var-chip {
+  display: inline-block;
+  padding: 0 0.32rem;
+  border-radius: 4px;
+  background-color: var(--wa-var-bg);
+  color: var(--wa-var-text);
+  font-weight: 600;
+  font-size: 0.82rem;
+}
+
+.wa-preview-footer {
+  margin-top: 0.45rem;
+  padding: 0 0.15rem;
+  font-size: 0.76rem;
+  color: var(--wa-bubble-muted);
+  line-height: 1.35;
+}
+
+.wa-preview-meta {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.25rem;
+  margin-top: 0.25rem;
+  padding: 0 0.15rem;
+  font-size: 0.68rem;
+  color: var(--wa-bubble-muted);
+}
+
+.wa-preview-checks {
+  color: #53bdeb;
+  font-size: 0.85rem;
+}
+
+/* Botones de respuesta rápida / acción integrados al tema de la burbuja */
+.wa-preview-buttons {
+  border-top: 1px solid var(--wa-bubble-border);
+  display: flex;
+  flex-direction: column;
+}
+
+.wa-preview-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.62rem 0.75rem;
+  color: var(--wa-btn-text);
+  font-size: 0.86rem;
+  font-weight: 600;
+  border-bottom: 1px solid var(--wa-bubble-border);
+  transition: background-color 0.12s ease;
+}
+
+.wa-preview-btn:last-child {
+  border-bottom: 0;
+  border-bottom-left-radius: 10px;
+  border-bottom-right-radius: 10px;
+}
+
+.wa-preview-btn:hover {
+  background-color: var(--wa-btn-hover);
 }

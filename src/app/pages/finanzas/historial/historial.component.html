@@ -1,242 +1,344 @@
-<div class="row">
-    <div class="col-12">
-        <div class="card border-card">
-            <div class="card-body">
-                <h4 class="card-title"><span class="lstick"></span> Filtros de Búsqueda</h4>
-                <h6 class="card-subtitle">Utilice las siguientes opciones para auditar los pagos recibidos</h6>
-                
-                <div class="row m-t-20">
-                    <div class="col-md-3 form-group">
-                        <label>Rifa / Evento</label>
-                        <select class="form-control custom-select" [(ngModel)]="filtros.rifa" (change)="cargarPagos()">
-                            <option value="">Todas las Rifas</option>
-                            <option *ngFor="let rifa of rifasList" [value]="rifa._id || rifa.rifid">{{ rifa.name }}</option>
-                        </select>
-                    </div>
+<div class="d-flex flex-column gap-3">
 
-                    <div class="col-md-3 form-group">
-                        <label>Vendedor</label>
-                        <select class="form-control custom-select" [(ngModel)]="filtros.vendedor" (change)="cargarPagos()">
-                            <option value="">Todos los Vendedores</option>
-                            <option [value]="(user.role === 'ADMIN')? user.uid: user.admin">{{ (user.role === 'ADMIN')? user.name: 'Administrador' }}</option>
-                            <option *ngFor="let vend of vendedoresList" [value]="vend.uid">{{ vend.name }}</option>
-                        </select>
-                    </div>
+    <!-- TARJETA DE FILTROS -->
+    <div class="app-table-card">
+        <div class="app-table-header">
+            <div>
+                <h4 class="app-table-title">
+                    <i class="bi bi-funnel text-primary"></i>
+                    <span>Filtros de Búsqueda</span>
+                </h4>
+                <p class="app-table-subtitle">Audita y concilia los pagos recibidos por rifa, vendedor, ruta o método</p>
+            </div>
 
-                    <div class="col-md-3 form-group">
-                        <label>Ruta de Cobro</label>
-                        <select class="form-control custom-select" [(ngModel)]="filtros.ruta" (change)="cargarPagos()">
-                            <option value="">Todas las Rutas</option>
-                            <option *ngFor="let ruta of rutasList" [value]="ruta._id|| ruta.ruid">{{ ruta.name }}</option>
-                        </select>
-                    </div>
+            <button type="button" class="btn btn-sm btn-default d-inline-flex align-items-center gap-2" (click)="limpiarFiltros()">
+                <i class="bi bi-arrow-clockwise"></i>
+                <span>Limpiar filtros</span>
+            </button>
+        </div>
 
-                    <div class="col-md-3 form-group">
-                        <label>Banco / Método</label>
-                        <select class="form-control custom-select" [(ngModel)]="filtros.method" (change)="cargarPagos()">
-                            <option value="">Todos los Métodos</option>
-                            <option *ngFor="let met of metodosList" [value]="met._id || met.metid">{{ met.nombre }}</option>
-                        </select>
-                    </div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-sm-6 col-lg-3">
+                    <label class="form-label">Rifa / Evento</label>
+                    <select class="form-select form-select-sm" [(ngModel)]="filtros.rifa" (change)="aplicarFiltros()">
+                        <option value="">Todas las Rifas</option>
+                        <option *ngFor="let rifa of rifasList" [value]="rifa._id || rifa.rifid">{{ rifa.name }}</option>
+                    </select>
+                </div>
 
-                    <div class="col-md-3 form-group">
-                        <label>Estado del Pago</label>
-                        <select class="form-control custom-select" [(ngModel)]="filtros.estado" (change)="cargarPagos()">
-                            <option value="">Todos los Estados</option>
-                            <option value="Pendiente">Pendiente</option>
-                            <option value="Confirmado">Confirmado</option>
-                            <option value="Anulado">Anulado</option>
-                            <option value="Rechazado">Rechazado</option>
-                            <option value="Rezagado">Rezagado</option>
-                        </select>
-                    </div>
+                <div class="col-sm-6 col-lg-3">
+                    <label class="form-label">Vendedor</label>
+                    <select class="form-select form-select-sm" [(ngModel)]="filtros.vendedor" (change)="aplicarFiltros()">
+                        <option value="">Todos los Vendedores</option>
+                        <option [value]="(user.role === 'ADMIN') ? user.uid : user.admin">{{ (user.role === 'ADMIN') ? user.name : 'Administrador' }}</option>
+                        <option *ngFor="let vend of vendedoresList" [value]="vend.uid">{{ vend.name }}</option>
+                    </select>
+                </div>
 
-                    <div class="col-md-4 form-group">
-                        <label>Rango de Fechas</label>
-                        <div class="input-group">
-                            <input type="date" class="form-control" [(ngModel)]="filtros.fechaInicio" (change)="cargarPagos()">
-                            <div class="input-group-append input-group-prepend">
-                                <span class="input-group-text mx-1"> <i class="ti-arrows-horizontal"></i> </span>
+                <div class="col-sm-6 col-lg-3">
+                    <label class="form-label">Ruta de Cobro</label>
+                    <select class="form-select form-select-sm" [(ngModel)]="filtros.ruta" (change)="aplicarFiltros()">
+                        <option value="">Todas las Rutas</option>
+                        <option *ngFor="let ruta of rutasList" [value]="ruta._id || ruta.ruid">{{ ruta.name }}</option>
+                    </select>
+                </div>
+
+                <div class="col-sm-6 col-lg-3">
+                    <label class="form-label">Banco / Método</label>
+                    <select class="form-select form-select-sm" [(ngModel)]="filtros.method" (change)="aplicarFiltros()">
+                        <option value="">Todos los Métodos</option>
+                        <option *ngFor="let met of metodosList" [value]="met._id || met.metid">{{ met.nombre }}</option>
+                    </select>
+                </div>
+
+                <div class="col-sm-6 col-lg-3">
+                    <label class="form-label">Estado del Pago</label>
+                    <select class="form-select form-select-sm" [(ngModel)]="filtros.estado" (change)="aplicarFiltros()">
+                        <option value="">Todos los Estados</option>
+                        <option value="Pendiente">Pendiente</option>
+                        <option value="Confirmado">Confirmado</option>
+                        <option value="Anulado">Anulado</option>
+                        <option value="Rechazado">Rechazado</option>
+                        <option value="Rezagado">Rezagado</option>
+                    </select>
+                </div>
+
+                <div class="col-sm-12 col-lg-6">
+                    <label class="form-label">Rango de Fechas</label>
+                    <div class="input-group input-group-sm">
+                        <input type="date" class="form-control" [(ngModel)]="filtros.fechaInicio" (change)="aplicarFiltros()">
+                        <span class="input-group-text"><i class="bi bi-arrow-left-right"></i></span>
+                        <input type="date" class="form-control" [(ngModel)]="filtros.fechaFin" (change)="aplicarFiltros()">
+                    </div>
+                </div>
+
+                <div class="col-sm-6 col-lg-3">
+                    <label class="form-label">Mostrar</label>
+                    <select #mostrar class="form-select form-select-sm" [(ngModel)]="filtros.hasta" (change)="aplicarFiltros()">
+                        <option [ngValue]="10">10 registros</option>
+                        <option [ngValue]="50">50 registros</option>
+                        <option [ngValue]="100">100 registros</option>
+                        <option [ngValue]="500">500 registros</option>
+                        <option [ngValue]="1000">1000 registros</option>
+                        <option [ngValue]="2000">2000 registros</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- RESUMEN DE RECAUDACIÓN -->
+    <div class="app-summary-card" *ngIf="resumen && resumen.granTotalOperaciones > 0">
+        <div class="card-body">
+            <div class="row g-4 align-items-center">
+                <div class="col-lg-4 col-md-5 text-center text-md-start border-end-md">
+                    <span class="app-cell-secondary text-uppercase fw-semibold d-block mb-1" style="letter-spacing: 0.06em;">
+                        Recaudación Filtrada
+                    </span>
+                    <div class="fw-bold tabular-nums mb-2" style="font-size: clamp(1.85rem, 3vw, 2.4rem); letter-spacing: -0.02em;">
+                        {{ resumen.granTotalUSD | currency }}
+                    </div>
+                    <span class="app-badge app-badge-neutral tabular-nums">
+                        <i class="bi bi-receipt"></i>
+                        {{ resumen.granTotalOperaciones }} pagos procesados
+                    </span>
+                </div>
+
+                <div class="col-lg-8 col-md-7 min-w-0">
+                    <span class="app-cell-secondary text-uppercase fw-semibold d-block mb-2 text-center text-md-start" style="letter-spacing: 0.06em;">
+                        Desglose por Banco / Método
+                    </span>
+
+                    <div class="d-flex gap-2 overflow-x-auto pb-1">
+                        <div class="app-summary-tile" *ngFor="let metodo of resumen.porMetodo">
+                            <div class="app-cell-secondary fw-semibold text-truncate mb-1" style="max-width: 150px;" [title]="metodo._id">
+                                {{ metodo._id }}
                             </div>
-                            <input type="date" class="form-control" [(ngModel)]="filtros.fechaFin" (change)="cargarPagos()">
+                            <div class="text-success fw-bold fs-5 tabular-nums lh-sm">
+                                {{ metodo.totalUSD | currency }}
+                            </div>
+                            <div class="app-cell-secondary tabular-nums mt-1" *ngIf="metodo.totalMonedaLocal > 0 && metodo.totalMonedaLocal !== metodo.totalUSD">
+                                {{ metodo.totalMonedaLocal | number:'1.2-2' }} Local
+                            </div>
                         </div>
                     </div>
-
-                    <div class="col-md-2 form-group">
-                        <label>Mostrar</label>
-                        <select #mostrar class="form-control custom-select" [(ngModel)]="filtros.hasta" (change)="cargarPagos()">
-                            <option value="10">10 registros</option>
-                            <option value="50">50 registros</option>
-                            <option value="100">100 registros</option>
-                            <option value="500">500 registros</option>
-                        </select>
-                    </div>
-
-                    <div class="col-md-3 form-group d-flex align-items-end">
-                        <button type="button" class="btn btn-secondary btn-block waves-effect waves-light" (click)="limpiarFiltros()">
-                            <i class="ti-reload"></i> Limpiar Filtros
-                        </button>
-                    </div>
                 </div>
             </div>
         </div>
     </div>
 
-    <div class="col-12 mb-2" *ngIf="resumen && resumen.granTotalOperaciones > 0">
-        <div class="card border-0 bg-white animate__animated animate__fadeIn border-card">
-            <div class="card-body p-4">
-                <div class="row align-items-center">
-                    
-                    <div class="col-lg-4 col-md-5 mb-4 mb-md-0 text-center text-md-left" style="border-right: 1px solid #f1f5f9;">
-                        <span class="text-muted small font-weight-bold text-uppercase d-block mb-1" style="letter-spacing: 1px;">Recaudación Filtrada</span>
-                        <h2 class="font-weight-bolder text-dark mb-2" style="font-size: 2.8rem; letter-spacing: -1.5px;">
-                            {{ resumen.granTotalUSD | currency }}
-                        </h2>
-                        <span class="badge px-3 py-2 font-weight-bold" style="background-color: #f1f5f9; color: #64748b; border-radius: 8px; font-size: 0.85rem;">
-                            <i class="ti-receipt mr-1"></i> {{ resumen.granTotalOperaciones }} pagos procesados
-                        </span>
+    <!-- TABLA DE RESULTADOS (VIRTUAL SCROLL) -->
+    <div class="app-table-card">
+        <div class="app-table-header">
+            <div>
+                <h4 class="app-table-title">
+                    <i class="bi bi-receipt text-primary"></i>
+                    <span>Historial de Pagos</span>
+                    <span class="app-badge app-badge-neutral tabular-nums ms-1">{{ totalRegistros }}</span>
+                    <span *ngIf="loadingPagos" class="spinner-border spinner-border-sm text-primary ms-1" role="status" aria-label="Cargando pagos"></span>
+                </h4>
+                <p class="app-table-subtitle" *ngIf="pagosSeleccionados.length > 0">
+                    {{ pagosSeleccionados.length }} pago(s) seleccionado(s) para confirmar en lote
+                </p>
+            </div>
+
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <button
+                    type="button"
+                    class="btn btn-sm btn-outline-success d-inline-flex align-items-center gap-2"
+                    [disabled]="exportandoExcel || totalRegistros === 0"
+                    (click)="exportarExcel()">
+                    <i class="bi bi-download"></i>
+                    <span>{{ exportandoExcel ? 'Exportando...' : 'Exportar Excel' }}</span>
+                </button>
+
+                <button
+                    type="button"
+                    class="btn btn-sm btn-success d-inline-flex align-items-center gap-2"
+                    [disabled]="pagosSeleccionados.length === 0"
+                    (click)="confirmarLote()">
+                    <i class="bi bi-check-lg"></i>
+                    <span>Confirmar Lote ({{ pagosSeleccionados.length }})</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="app-vtable-scroll">
+            <div class="app-vtable-inner historial-vtable-inner">
+                <div class="app-vtable-head historial-vtable-grid">
+                    <div class="app-vtable-th text-center ps-3">
+                        <input
+                            type="checkbox"
+                            class="form-check-input pointer m-0"
+                            id="chkAll"
+                            (change)="toggleAll($event)"
+                            aria-label="Seleccionar todos los pagos pendientes">
                     </div>
+                    <div class="app-vtable-th"># Ticket</div>
+                    <div class="app-vtable-th">Cliente</div>
+                    <div class="app-vtable-th">Banco / Referencia</div>
+                    <div class="app-vtable-th text-end">Moneda Local</div>
+                    <div class="app-vtable-th text-end">Equivalente</div>
+                    <div class="app-vtable-th">Fecha</div>
+                    <div class="app-vtable-th">Vendedor / Ruta</div>
+                    <div class="app-vtable-th text-center">Estado</div>
+                    <div class="app-vtable-th text-end pe-4">Acciones</div>
+                </div>
 
-                    <div class="col-lg-8 col-md-7 pl-md-4" style="min-width: 0;">
-                        <span class="text-muted small font-weight-bold text-uppercase d-block mb-3 text-center text-md-left" style="letter-spacing: 1px;">Desglose por Banco / Método</span>
-                        
-                        <div class="d-flex" 
-                             style="gap: 15px; overflow-x: auto; flex-wrap: nowrap; padding-bottom: 8px; scrollbar-width: thin;">
-                            
-                            <div class="px-4 py-2 text-center text-md-left flex-shrink-0" 
-                                 style="background-color: #f8fafc; border-radius: 12px; border: 1px solid #e2e8f0; min-width: 140px;" 
-                                 *ngFor="let metodo of resumen.porMetodo">
-                                
-                                <div class="text-muted font-weight-bold text-truncate mb-1" style="font-size: 0.8rem; max-width: 150px;" [title]="metodo._id">
-                                    {{ metodo._id }}
-                                </div>
-                                <div class="text-success font-weight-bolder mb-0" style="font-size: 1.25rem; letter-spacing: -0.5px;">
-                                    {{ metodo.totalUSD | currency }}
-                                </div>
-                                
-                                <div class="text-muted font-weight-medium mt-1" style="font-size: 0.75rem;" *ngIf="metodo.totalMonedaLocal > 0 && metodo.totalMonedaLocal !== metodo.totalUSD">
-                                    {{ metodo.totalMonedaLocal | number:'1.2-2' }} Local
-                                </div>
-                            </div>
+                <div *ngIf="pagosList.length === 0 && !loadingPagos" class="app-empty-state">
+                    <i class="bi bi-receipt"></i>
+                    <h6 class="mb-1">No se encontraron pagos</h6>
+                    <p class="small mb-0">Ajusta los filtros de búsqueda para ver otros movimientos.</p>
+                </div>
 
+                <cdk-virtual-scroll-viewport
+                    #paymentsViewport
+                    *ngIf="pagosList.length > 0"
+                    class="app-vtable-viewport"
+                    [itemSize]="paymentRowHeight"
+                    [minBufferPx]="450"
+                    [maxBufferPx]="900"
+                    [style.height.px]="paymentViewportHeight">
+
+                    <div
+                        *cdkVirtualFor="let pago of pagosList; trackBy: trackByPagoId"
+                        class="app-vtable-row historial-vtable-grid"
+                        [style.height.px]="paymentRowHeight">
+
+                        <div class="app-vtable-td text-center ps-3">
+                            <input
+                                *ngIf="pago.estado === 'Pendiente'"
+                                type="checkbox"
+                                class="form-check-input pointer m-0"
+                                [id]="'chk' + (pago.payid || pago._id)"
+                                [checked]="pagosSeleccionados.includes(pago.payid || pago._id)"
+                                (change)="togglePago(pago.payid || pago._id)"
+                                aria-label="Seleccionar pago">
                         </div>
-                    </div>
 
-                </div>
+                        <div class="app-vtable-td">
+                            <span class="app-badge app-badge-primary tabular-nums">#{{ pago.ticket?.numero || 'N/A' }}</span>
+                        </div>
+
+                        <div class="app-vtable-td">
+                            <div class="app-cell-primary text-truncate" [title]="pago.cliente?.nombre || 'Sin registrar'">
+                                {{ pago.cliente?.nombre || 'Sin registrar' }}
+                            </div>
+                        </div>
+
+                        <div class="app-vtable-td">
+                            <div class="app-cell-primary text-truncate" [title]="pago.method?.nombre || 'N/A'">
+                                {{ pago.method?.nombre || 'N/A' }}
+                            </div>
+                            <div class="app-cell-secondary text-truncate" [title]="pago.descripcion || ''">
+                                {{ pago.descripcion }}
+                                <span *ngIf="pago.referencia" class="tabular-nums"> · Ref: {{ pago.referencia }}</span>
+                            </div>
+                        </div>
+
+                        <div class="app-vtable-td text-end tabular-nums text-nowrap">
+                            <span class="fw-medium">{{ pago.monto | number }}</span>
+                            <span class="app-cell-secondary ms-1">{{ pago.method?.moneda }}</span>
+                        </div>
+
+                        <div class="app-vtable-td text-end tabular-nums fw-bold text-success text-nowrap">
+                            {{ pago.equivalencia | currency:'USD' }}
+                        </div>
+
+                        <div class="app-vtable-td tabular-nums text-nowrap">
+                            <div class="app-cell-primary">{{ pago.fecha | date:'dd/MM/yyyy' }}</div>
+                            <div class="app-cell-secondary">{{ pago.fecha | date:'h:mm a' }}</div>
+                        </div>
+
+                        <div class="app-vtable-td">
+                            <div class="app-cell-primary text-truncate" [title]="pago.vendedor?.name || 'N/A'">
+                                {{ pago.vendedor?.name || 'N/A' }}
+                            </div>
+                            <div class="app-cell-secondary text-info text-truncate" [title]="pago.ruta?.name || 'Sin Ruta'">
+                                {{ pago.ruta?.name || 'Sin Ruta' }}
+                            </div>
+                        </div>
+
+                        <div class="app-vtable-td text-center">
+                            <span
+                                class="app-badge"
+                                [ngClass]="{
+                                    'app-badge-warning': pago.estado === 'Pendiente',
+                                    'app-badge-success': pago.estado === 'Confirmado',
+                                    'app-badge-info': pago.estado === 'Rezagado',
+                                    'app-badge-danger': pago.estado === 'Anulado' || pago.estado === 'Rechazado'
+                                }">
+                                <span class="app-badge-dot"></span>
+                                {{ pago.estado }}
+                            </span>
+                        </div>
+
+                        <div class="app-vtable-td text-end pe-4">
+                            <div class="d-inline-flex align-items-center justify-content-end gap-1">
+                                <button
+                                    *ngIf="pago.estado === 'Pendiente'"
+                                    type="button"
+                                    (click)="confirmarIndividual(pago.payid || pago._id)"
+                                    class="app-row-action is-success"
+                                    title="Confirmar pago"
+                                    aria-label="Confirmar pago">
+                                    <i class="bi bi-check-lg"></i>
+                                </button>
+                                <button
+                                    *ngIf="pago.estado !== 'Anulado' && pago.estado !== 'Rechazado' && pago.estado !== 'Rezagado'"
+                                    type="button"
+                                    (click)="anularPago(pago)"
+                                    class="app-row-action is-danger"
+                                    title="Anular o rechazar"
+                                    aria-label="Anular o rechazar">
+                                    <i class="bi bi-x-lg"></i>
+                                </button>
+                                <a
+                                    *ngIf="pago.img"
+                                    [href]="base_url + '/uploads/payments/' + pago.img"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    class="app-row-action is-primary overflow-hidden"
+                                    title="Ver comprobante">
+                                    <img [src]="base_url + '/uploads/payments/' + pago.img" alt="Comprobante" class="w-100 h-100 object-fit-cover">
+                                </a>
+                            </div>
+                        </div>
+
+                    </div>
+                </cdk-virtual-scroll-viewport>
+            </div>
+        </div>
+
+        <div class="app-table-footer">
+            <span class="tabular-nums">
+                <ng-container *ngIf="pagosList.length > 0; else sinPagosFooter">
+                    Mostrando <strong>{{ rangoInicio }}–{{ rangoFin }}</strong> de <strong>{{ totalRegistros }}</strong> registros
+                </ng-container>
+                <ng-template #sinPagosFooter>
+                    Mostrando <strong>0</strong> de <strong>{{ totalRegistros }}</strong> registros
+                </ng-template>
+            </span>
+            <div class="d-flex align-items-center gap-2">
+                <button
+                    type="button"
+                    class="btn btn-sm btn-default d-inline-flex align-items-center gap-1"
+                    (click)="cambiarPagina(-filtros.hasta)"
+                    [disabled]="filtros.desde <= 0">
+                    <i class="bi bi-chevron-left"></i>
+                    <span>Anterior</span>
+                </button>
+                <button
+                    type="button"
+                    class="btn btn-sm btn-default d-inline-flex align-items-center gap-1"
+                    (click)="cambiarPagina(filtros.hasta)"
+                    [disabled]="(filtros.desde + filtros.hasta) >= totalRegistros">
+                    <span>Siguiente</span>
+                    <i class="bi bi-chevron-right"></i>
+                </button>
             </div>
         </div>
     </div>
 
-    <div class="col-12">
-        <div class="card border-card">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center flex-wrap mb-3">
-                    <h4 class="card-title mb-0">Resultados ({{ totalRegistros }})</h4>
-                    
-                    <div class="d-flex align-items-center">
-                        <button type="button"
-                                class="btn btn-outline-success waves-effect waves-light mr-2"
-                                [disabled]="exportandoExcel || totalRegistros === 0"
-                                (click)="exportarExcel()">
-                            <i class="ti-download mr-1"></i>
-                            {{ exportandoExcel ? 'Exportando...' : 'Exportar Excel' }}
-                        </button>
-
-                        <button class="btn btn-success waves-effect waves-light" 
-                                [disabled]="pagosSeleccionados.length === 0"
-                                (click)="confirmarLote()">
-                            <i class="ti-check"></i> Confirmar Lote ({{ pagosSeleccionados.length }})
-                        </button>
-                    </div>
-                </div>
-
-                <div class="table-responsive">
-                    <table class="table table-hover table-bordered table-striped no-wrap">
-                        <thead class="thead-light">
-                            <tr>
-                                <th class="text-center" style="width: 50px;">
-                                    <div class="custom-control custom-checkbox">
-                                        <input type="checkbox" class="custom-control-input" id="chkAll" (change)="toggleAll($event)">
-                                        <label class="custom-control-label" for="chkAll"></label>
-                                    </div>
-                                </th>
-                                <th># Ticket</th>
-                                <th>Cliente / Comprador</th>
-                                <th>Banco / Referencia</th>
-                                <th>Moneda Local</th>
-                                <th>Equivalente (USD)</th>
-                                <th>Fecha</th>
-                                <th>Vendedor / Ruta</th>
-                                <th>Estado</th>
-                                <th>Acciones</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr *ngIf="pagosList.length === 0">
-                                <td colspan="9" class="text-center py-4">
-                                    No se encontraron pagos con los filtros seleccionados.
-                                </td>
-                            </tr>
-                            <tr *ngFor="let pago of pagosList">
-                                <td class="text-center">
-                                    <div class="custom-control custom-checkbox" *ngIf="pago.estado === 'Pendiente'">
-                                        <input type="checkbox" class="custom-control-input" [id]="'chk' + (pago.payid || pago._id)" 
-                                            [checked]="pagosSeleccionados.includes(pago.payid || pago._id)"
-                                            (change)="togglePago(pago.payid || pago._id)">
-                                        <label class="custom-control-label" [for]="'chk' + (pago.payid || pago._id)"></label>
-                                    </div>
-                                </td>
-                                <td><span class="font-weight-bold">#{{ pago.ticket?.numero || 'N/A' }}</span></td>
-                                <td>{{ pago.cliente?.nombre || 'Sin registrar' }}</td>
-                                <td>
-                                    <div>{{ pago.method?.nombre || 'N/A' }}</div>
-                                    <small class="text-muted">{{ pago.descripcion }}</small> 
-                                    <p *ngIf="pago.referencia" class="text-muted mb-0 p-0">{{ pago.referencia }}</p>
-                                </td>
-                                <td>{{ pago.monto | number }} <small>{{pago.method.moneda}}</small></td>
-                                <td class="font-weight-bold text-success">{{ pago.equivalencia | currency:'USD' }}</td>
-                                <td>{{ pago.fecha | date:'dd/MM/yyyy h:mm a' }}</td>
-                                <td>
-                                    <div>{{ pago.vendedor?.name || 'N/A' }}</div>
-                                    <small class="text-info">{{ pago.ruta?.name || 'Sin Ruta' }}</small>
-                                </td>
-                                <td>
-                                    <span class="badge" 
-                                          [ngClass]="{'badge-warning': pago.estado === 'Pendiente', 
-                                                     'badge-success': pago.estado === 'Confirmado',
-                                                     'badge-info': pago.estado === 'Rezagado',
-                                                     'badge-danger': pago.estado === 'Anulado' || pago.estado === 'Rechazado'}">
-                                        {{ pago.estado }}
-                                    </span>
-                                </td>
-                                <td>
-                                    <div class="btn-group">
-                                        <button *ngIf="pago.estado === 'Pendiente'" (click)="confirmarIndividual(pago.payid || pago._id)" class="btn btn-sm btn-success text-white" title="Confirmar Pago">
-                                            <i class="ti-check"></i>
-                                        </button>
-                                        <button *ngIf="pago.estado !== 'Anulado' && pago.estado !== 'Rechazado' && pago.estado !== 'Rezagado'" (click)="anularPago(pago)" class="btn btn-sm btn-danger text-white" title="Anular o Rechazar">
-                                            <i class="ti-close"></i>
-                                        </button>
-                                    </div>
-
-                                    <a *ngIf="pago.img" href="{{base_url}}/uploads/payments/{{pago.img}}" target="_blank">
-                                        <img src="{{base_url}}/uploads/payments/{{pago.img}}" alt="user" width="40" class="img-circle" />
-                                    </a>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-                
-                <div class="mt-3 d-flex justify-content-between align-items-center">
-                    <button class="btn btn-outline-secondary" (click)="cambiarPagina(-filtros.hasta)" [disabled]="filtros.desde <= 0">Anterior</button>
-                    <span>Mostrando {{ pagosList.length }} de {{ totalRegistros }}</span>
-                    <button class="btn btn-outline-secondary" (click)="cambiarPagina(filtros.hasta)" [disabled]="(filtros.desde + filtros.hasta) >= totalRegistros">Siguiente</button>
-                </div>
-
-            </div>
-        </div>
-    </div>
-
-    
 </div>

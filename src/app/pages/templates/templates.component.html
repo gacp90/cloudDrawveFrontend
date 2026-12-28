@@ -1,164 +1,306 @@
-<div class="container-fluid mt-3 fade-in">
-  
-  <div class="card shadow-sm border-0">
-    <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
-      <h4 class="mb-0 font-weight-bold"><i class="ti-layout-grid2 text-primary mr-2"></i> Mis Plantillas</h4>
-      <div>
-        <button class="btn btn-outline-info mr-2" (click)="sincronizarConMeta()" [disabled]="sincronizando">
-          <i class="ti-reload mr-1" [class.fa-spin]="sincronizando"></i> 
-          {{ sincronizando ? 'Sincronizando...' : 'Sincronizar' }}
-        </button>
-        <button class="btn btn-primary shadow-sm" routerLink="/dashboard/plantilla/crear">
-          <i class="ti-plus mr-1"></i> Nueva Plantilla
-        </button>
-      </div>
+<div class="app-table-card">
+
+  <!-- Cabecera -->
+  <div class="app-table-header">
+    <div>
+      <h4 class="app-table-title">
+        <i class="bi bi-file-earmark-text text-primary"></i>
+        <span>Mis Plantillas</span>
+        <span class="app-badge app-badge-neutral tabular-nums ms-1">{{ templates.length }}</span>
+      </h4>
+      <p class="app-table-subtitle">Plantillas de WhatsApp Business sincronizadas con Meta</p>
     </div>
 
-    <div class="card-body p-0">
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <button
+        type="button"
+        class="btn btn-default d-inline-flex align-items-center gap-2"
+        (click)="sincronizarConMeta()"
+        [disabled]="sincronizando">
+        <i class="bi bi-arrow-clockwise" [class.app-spin]="sincronizando"></i>
+        <span>{{ sincronizando ? 'Sincronizando...' : 'Sincronizar' }}</span>
+      </button>
 
-      <div class="d-flex flex-wrap justify-content-between my-2 gap-2">
-    
-        <div class="form-group mb-0">
-            <label for="mostrar" class="me-2">Mostrar: </label>
-            <select class="form-control" name="" id="" [value]="query.hasta" #mostrar (change)="limiteChange(mostrar.value)">
-                <option value="10">10</option>
-                <option value="25">25</option>
-                <option value="50">50</option>
-            </select>
-        </div>
-        <div class="form-group mb-0">
-            <label for="statusSS" class="me-2">Estado: </label>
-            <select class="form-control" name="statusSS" id="statusSS" #statusS (change)="statusChange(statusS.value)">
-                <option value="Activos">Activas</option>
-                <option value="Deshabilitados">Deshabilitadas</option>
-            </select>    
-        </div>
-        
+      <button
+        type="button"
+        class="btn btn-primary d-inline-flex align-items-center gap-2"
+        routerLink="/dashboard/plantilla/crear">
+        <i class="bi bi-plus-lg"></i>
+        <span>Nueva Plantilla</span>
+      </button>
     </div>
-    <div *ngIf="cargandoLista" class="text-center py-5">
-        <div class="spinner-border text-primary" role="status"></div>
-        <p class="mt-2 text-muted">Cargando plantillas...</p>
+  </div>
+
+  <!-- Barra de filtros -->
+  <div class="app-filter-bar">
+    <div class="row g-2 align-items-end">
+      <div class="col-6 col-sm-auto">
+        <label for="mostrarPlantillas" class="form-label mb-1">Mostrar</label>
+        <select
+          class="form-select form-select-sm"
+          id="mostrarPlantillas"
+          [value]="query.hasta"
+          #mostrar
+          (change)="limiteChange(mostrar.value)">
+          <option value="10">10 registros</option>
+          <option value="25">25 registros</option>
+          <option value="50">50 registros</option>
+        </select>
       </div>
 
-      <div class="table-responsive" *ngIf="!cargandoLista">
-        <table class="table table-hover mb-0 align-middle">
-          <thead class="bg-light text-muted">
-            <tr>
-              <th class="border-0 ps-4">Nombre</th>
-              <th class="border-0">Categoría</th>
-              <th class="border-0">Idioma</th>
-              <th class="border-0 text-center">Estado (Meta)</th>
-              <th class="border-0 text-center">Activa</th>
-              <th class="border-0 text-center">Acciones</th>
-            </tr>
-          </thead>
-          <tbody>
-            
-            <tr *ngIf="templates.length === 0">
-              <td colspan="6" class="text-center py-5 text-muted">
-                <i class="ti-info-alt mb-3 d-block text-primary" style="font-size: 2.5rem;"></i>
-                <h5>No tienes plantillas creadas</h5>
-                <p>Haz clic en "Nueva Plantilla" para empezar a diseñar tus mensajes.</p>
-              </td>
-            </tr>
-
-            <tr *ngFor="let p of templates">
-              <td class="font-weight-bold ps-4 text-dark">{{ p.name }}</td>
-              <td>
-                <span class="badge badge-light text-secondary border">{{ p.category }}</span>
-              </td>
-              <td class="text-uppercase text-muted">{{ p.language }}</td>
-              
-              <td class="text-center">
-                <span class="badge badge-success px-2 py-1" *ngIf="p.status === 'APPROVED'"><i class="ti-check"></i> Aprobada</span>
-                <span class="badge badge-warning px-2 py-1 text-white" *ngIf="p.status === 'PENDING'"><i class="ti-time"></i> En Revisión</span>
-                <span class="badge badge-danger px-2 py-1" *ngIf="p.status === 'REJECTED'"><i class="ti-close"></i> Rechazada</span>
-              </td>
-              
-              <td class="text-center">
-                <div class="custom-control custom-switch d-inline-block">
-                  <input type="checkbox" class="custom-control-input" 
-                         [id]="'switch_' + p._id" 
-                         [(ngModel)]="p.active"
-                         (change)="toggleActiva(p)">
-                  <label class="custom-control-label" [for]="'switch_' + p._id"></label>
-                </div>
-              </td>
-
-              <td class="text-center">
-                <button class="btn btn-sm btn-outline-primary mr-1" (click)="abrirVistaPrevia(p)" title="Vista Previa">
-                  <i class="ti-eye"></i>
-                </button>
-                <!-- <button class="btn btn-sm btn-outline-danger" (click)="eliminarPlantilla(p)" title="Eliminar">
-                  <i class="ti-trash"></i>
-                </button> -->
-              </td>
-            </tr>
-            
-          </tbody>
-        </table>
+      <div class="col-6 col-sm-auto">
+        <label for="statusSS" class="form-label mb-1">Estado</label>
+        <select
+          class="form-select form-select-sm"
+          name="statusSS"
+          id="statusSS"
+          #statusS
+          (change)="statusChange(statusS.value)">
+          <option value="Activos">Activas</option>
+          <option value="Deshabilitados">Deshabilitadas</option>
+        </select>
       </div>
     </div>
   </div>
+
+  <!-- Estado cargando -->
+  <div *ngIf="cargandoLista" class="app-empty-state">
+    <div class="spinner-border text-primary mb-2" role="status"></div>
+    <p class="mb-0 small">Cargando plantillas...</p>
+  </div>
+
+  <!-- Tabla -->
+  <div class="table-responsive" *ngIf="!cargandoLista">
+    <table class="table app-data-table align-middle">
+      <thead>
+        <tr>
+          <th class="ps-4">Nombre</th>
+          <th>Categoría</th>
+          <th>Idioma</th>
+          <th class="text-center">Estado (Meta)</th>
+          <th class="text-center">Activa</th>
+          <th class="text-end pe-4">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngIf="templates.length === 0">
+          <td colspan="6" class="p-0">
+            <div class="app-empty-state">
+              <i class="bi bi-file-earmark-text"></i>
+              <h6 class="mb-1">No tienes plantillas creadas</h6>
+              <p class="small mb-0">Haz clic en "Nueva Plantilla" para empezar a diseñar tus mensajes.</p>
+            </div>
+          </td>
+        </tr>
+
+        <tr *ngFor="let p of templates">
+          <td class="ps-4">
+            <div class="app-cell-primary">{{ p.name }}</div>
+          </td>
+          <td>
+            <span class="app-badge app-badge-neutral">{{ p.category }}</span>
+          </td>
+          <td>
+            <span class="app-cell-secondary text-uppercase fw-semibold">{{ p.language }}</span>
+          </td>
+          <td class="text-center">
+            <span class="app-badge app-badge-success" *ngIf="p.status === 'APPROVED'">
+              <i class="bi bi-check-lg"></i> Aprobada
+            </span>
+            <span class="app-badge app-badge-warning" *ngIf="p.status === 'PENDING'">
+              <i class="bi bi-clock"></i> En Revisión
+            </span>
+            <span class="app-badge app-badge-danger" *ngIf="p.status === 'REJECTED'">
+              <i class="bi bi-x-lg"></i> Rechazada
+            </span>
+          </td>
+          <td class="text-center">
+            <div class="form-check form-switch d-inline-flex justify-content-center mb-0 app-table-switch">
+              <input
+                type="checkbox"
+                role="switch"
+                class="form-check-input"
+                [id]="'switch_' + p._id"
+                [(ngModel)]="p.active"
+                (change)="toggleActiva(p)"
+                aria-label="Activar o desactivar plantilla">
+            </div>
+          </td>
+          <td class="text-end pe-4">
+            <button
+              type="button"
+              class="app-row-action is-primary"
+              (click)="abrirVistaPrevia(p)"
+              title="Vista previa"
+              aria-label="Vista previa">
+              <i class="bi bi-eye"></i>
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
 </div>
 
-<div class="modal-backdrop fade show" *ngIf="mostrarModalPreview" style="background: rgba(0,0,0,0.6); position: fixed; top:0; left:0; width:100%; height:100%; z-index: 1040;"></div>
+<!-- MODAL VISTA PREVIA -->
+<div class="modal-backdrop fade show" *ngIf="mostrarModalPreview"></div>
 
-<div class="modal fade show" *ngIf="mostrarModalPreview" style="display: block; z-index: 1050;" tabindex="-1">
-  <div class="modal-dialog modal-dialog-centered" style="max-width: 400px;">
-    <div class="modal-content border-0 rounded-lg bg-transparent shadow-none">
-      
-      <div class="position-relative">
-        <button type="button" class="btn btn-danger btn-sm position-absolute mb-2" 
-                style="top: -15px; right: -25px; z-index: 10; width: 35px; height: 35px; box-shadow: 0 2px 5px rgba(0,0,0,0.3);" 
-                (click)="cerrarVistaPrevia()">
-          <i class="ti-close" style="line-height: 0;"></i>
-        </button>
+<div class="modal fade show d-block" *ngIf="mostrarModalPreview" tabindex="-1" role="dialog" aria-modal="true" (click)="cerrarVistaPrevia()">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable tpl-preview-dialog" (click)="$event.stopPropagation()">
+    <div class="modal-content">
 
-        <div class="whatsapp-bg p-4 rounded shadow-lg border" style="background-color: #efeae2;">
-          <h6 class="text-center text-muted mb-3 font-weight-bold" style="font-size: 0.8rem;">VISTA PREVIA: {{ plantillaSeleccionada?.name | uppercase }}</h6>
-          
-          <div class="whatsapp-bubble mb-2" style="padding: 0; background: white; border-radius: 8px 8px 8px 0; box-shadow: 0 1px 1px rgba(0,0,0,0.1);">
-            
-            <div style="padding: 8px 10px;">
-              <div *ngIf="plantillaSeleccionada?.headerType === 'IMAGE'" class="mb-2 bg-light rounded d-flex align-items-center justify-content-center overflow-hidden" style="height: 160px;">
-                <img *ngIf="plantillaSeleccionada?.headerContent" [src]="plantillaSeleccionada.headerContent" class="w-100 h-100" style="object-fit: cover;">
-                <i *ngIf="!plantillaSeleccionada?.headerContent" class="ti-image text-muted" style="font-size: 3rem;"></i>
-              </div>
-              
-              <div *ngIf="plantillaSeleccionada?.headerType === 'VIDEO'" class="mb-2 bg-dark rounded d-flex align-items-center justify-content-center position-relative overflow-hidden" style="height: 160px;">
-                <video *ngIf="plantillaSeleccionada?.headerContent" [src]="plantillaSeleccionada.headerContent" class="w-100 h-100" style="object-fit: cover;" controls controlsList="nodownload"></video>
-                <i *ngIf="!plantillaSeleccionada?.headerContent" class="ti-video-camera text-muted" style="font-size: 3rem;"></i>
-              </div>
+      <div class="modal-header">
+        <div class="min-w-0 flex-grow-1 pe-2">
+          <h5 class="modal-title text-truncate mb-1">
+            {{ plantillaSeleccionada?.name }}
+          </h5>
+          <div class="d-flex flex-wrap align-items-center gap-1">
+            <span class="app-badge app-badge-neutral">{{ plantillaSeleccionada?.category || 'GENERAL' }}</span>
+            <span class="app-badge app-badge-info text-uppercase">{{ plantillaSeleccionada?.language || 'es' }}</span>
+            <span class="app-badge app-badge-success" *ngIf="plantillaSeleccionada?.status === 'APPROVED'">
+              <span class="app-badge-dot"></span> Aprobada
+            </span>
+            <span class="app-badge app-badge-warning" *ngIf="plantillaSeleccionada?.status === 'PENDING'">
+              <span class="app-badge-dot"></span> En revisión
+            </span>
+            <span class="app-badge app-badge-danger" *ngIf="plantillaSeleccionada?.status === 'REJECTED'">
+              <span class="app-badge-dot"></span> Rechazada
+            </span>
+          </div>
+        </div>
+        <button type="button" class="btn-close flex-shrink-0" (click)="cerrarVistaPrevia()" aria-label="Cerrar"></button>
+      </div>
 
-              <strong *ngIf="plantillaSeleccionada?.headerType === 'TEXT'" class="d-block mb-2" style="font-size: 1.05em; color: #000;">
-                {{ plantillaSeleccionada?.headerContent }}
-              </strong>
-
-              <p class="mb-1 text-dark" style="white-space: pre-wrap; word-wrap: break-word; font-size: 0.95rem;">
-                {{ plantillaSeleccionada?.bodyText }}
-              </p>
-
-              <span *ngIf="plantillaSeleccionada?.footerText" class="text-muted d-block mt-2" style="font-size: 0.75em;">
-                {{ plantillaSeleccionada?.footerText }}
-              </span>
-
-              <div class="text-right text-muted" style="font-size: 0.65em; margin-top: -2px;">
-                {{ plantillaSeleccionada?.createdAt | date:'shortTime' }} <i class="ti-check text-info"></i>
-              </div>
-            </div>
-
-            <div *ngIf="plantillaSeleccionada?.buttons?.length > 0" class="d-flex flex-column w-100 border-top mt-1" style="border-color: #f0f0f0;">
-              <div *ngFor="let btn of plantillaSeleccionada.buttons" class="whatsapp-btn-preview text-center py-2 text-primary" style="border-bottom: 1px solid #f0f0f0; cursor: pointer;">
-                <i class="ti-back-right mr-1" style="font-size: 0.8em;"></i> 
-                <strong>{{ btn.text ? btn.text : btn }}</strong>
-              </div>
-            </div>
-
+      <div class="modal-body">
+        <!-- Barra superior: selector de tema de previsualización WhatsApp -->
+        <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+          <span class="small text-secondary fw-medium">
+            <i class="bi bi-whatsapp text-success me-1"></i>Simulación en WhatsApp
+          </span>
+          <div class="tpl-theme-toggle" role="group" aria-label="Tema de vista previa">
+            <button
+              type="button"
+              class="tpl-theme-btn"
+              [class.is-active]="!previewDarkMode"
+              (click)="togglePreviewTheme(false)">
+              <i class="bi bi-sun"></i>
+              <span>Claro</span>
+            </button>
+            <button
+              type="button"
+              class="tpl-theme-btn"
+              [class.is-active]="previewDarkMode"
+              (click)="togglePreviewTheme(true)">
+              <i class="bi bi-moon-stars"></i>
+              <span>Oscuro</span>
+            </button>
           </div>
         </div>
 
+        <!-- Marco estilo teléfono / chat de WhatsApp -->
+        <div class="wa-phone-frame" [class.is-wa-dark]="previewDarkMode" [class.is-wa-light]="!previewDarkMode">
+          <!-- Header del chat simulado -->
+          <div class="wa-phone-header">
+            <div class="wa-phone-avatar">
+              <i class="bi bi-shop"></i>
+            </div>
+            <div class="min-w-0 flex-grow-1">
+              <div class="wa-phone-title text-truncate">
+                {{ businessDisplayName }}
+                <i class="bi bi-patch-check-fill wa-verified-icon"></i>
+              </div>
+              <div class="wa-phone-subtitle">Cuenta de empresa</div>
+            </div>
+          </div>
+
+          <!-- Lienzo del chat -->
+          <div class="wa-preview-canvas">
+            <div class="wa-date-pill">Hoy</div>
+
+            <div class="wa-preview-bubble">
+              <div class="wa-preview-inner">
+                <!-- Encabezado IMAGEN -->
+                <div *ngIf="plantillaSeleccionada?.headerType === 'IMAGE'" class="wa-preview-media">
+                  <img
+                    *ngIf="plantillaSeleccionada?.headerContent && !previewMediaError"
+                    [src]="plantillaSeleccionada.headerContent"
+                    (error)="previewMediaError = true"
+                    class="wa-preview-img"
+                    alt="Encabezado de plantilla">
+                  <div *ngIf="!plantillaSeleccionada?.headerContent || previewMediaError" class="wa-preview-media-fallback">
+                    <i class="bi bi-image"></i>
+                    <span>{{ previewMediaError ? 'Imagen no disponible' : 'Encabezado de imagen' }}</span>
+                  </div>
+                </div>
+
+                <!-- Encabezado VIDEO -->
+                <div *ngIf="plantillaSeleccionada?.headerType === 'VIDEO'" class="wa-preview-media">
+                  <video
+                    *ngIf="plantillaSeleccionada?.headerContent && !previewMediaError"
+                    [src]="plantillaSeleccionada.headerContent"
+                    (error)="previewMediaError = true"
+                    class="wa-preview-video"
+                    controls
+                    preload="metadata"
+                    controlsList="nodownload">
+                  </video>
+                  <div *ngIf="!plantillaSeleccionada?.headerContent || previewMediaError" class="wa-preview-media-fallback">
+                    <i class="bi bi-camera-video"></i>
+                    <span>{{ previewMediaError ? 'Video no disponible' : 'Encabezado de video' }}</span>
+                  </div>
+                </div>
+
+                <!-- Encabezado DOCUMENTO -->
+                <div *ngIf="plantillaSeleccionada?.headerType === 'DOCUMENT'" class="wa-preview-doc">
+                  <span class="wa-preview-doc-icon"><i class="bi bi-file-earmark-pdf"></i></span>
+                  <div class="min-w-0 flex-grow-1">
+                    <div class="fw-semibold text-truncate small">
+                      {{ getDocumentPreviewName(plantillaSeleccionada?.headerContent) }}
+                    </div>
+                    <div class="wa-preview-doc-meta">Documento adjunto</div>
+                  </div>
+                </div>
+
+                <!-- Encabezado TEXTO -->
+                <div *ngIf="plantillaSeleccionada?.headerType === 'TEXT' && plantillaSeleccionada?.headerContent" class="wa-preview-header-text">
+                  {{ plantillaSeleccionada.headerContent }}
+                </div>
+
+                <!-- Cuerpo con formato WhatsApp y chips de variables -->
+                <div class="wa-preview-body" [innerHTML]="formattedBodyHtml"></div>
+
+                <!-- Pie de mensaje -->
+                <div *ngIf="plantillaSeleccionada?.footerText" class="wa-preview-footer">
+                  {{ plantillaSeleccionada.footerText }}
+                </div>
+
+                <!-- Hora y doble check -->
+                <div class="wa-preview-meta tabular-nums">
+                  <span>{{ (plantillaSeleccionada?.createdAt | date:'shortTime') || '12:00 PM' }}</span>
+                  <i class="bi bi-check2-all wa-preview-checks"></i>
+                </div>
+              </div>
+
+              <!-- Botones interactivos -->
+              <div *ngIf="plantillaSeleccionada?.buttons?.length > 0" class="wa-preview-buttons">
+                <div *ngFor="let btn of plantillaSeleccionada.buttons" class="wa-preview-btn">
+                  <i class="bi" [ngClass]="getButtonIcon(btn)"></i>
+                  <span class="text-truncate">{{ getButtonLabel(btn) }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
+
+      <div class="modal-footer justify-content-between">
+        <span class="small text-secondary tabular-nums" *ngIf="plantillaSeleccionada?.createdAt">
+          Creada: {{ plantillaSeleccionada.createdAt | date:'dd/MM/yyyy' }}
+        </span>
+        <button type="button" class="btn btn-default ms-auto" (click)="cerrarVistaPrevia()">Cerrar</button>
+      </div>
+
     </div>
   </div>
 </div>

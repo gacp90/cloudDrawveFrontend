@@ -1,219 +1,506 @@
-<div class="chat-wrapper">
-  <aside class="sidebar-left" [class.hidden-mobile]="selectedChat">
-    <div class="profile-header">
-      <img [src]="user.img | imagen: 'user'" class="avatar-main">
-      <div class="profile-info">
-        <strong> {{ user.name }} </strong>
-        <p>{{ user.role }}</p>
+<div class="wa-shell">
+
+  <!-- PANEL IZQUIERDO: LISTA DE CONVERSACIONES -->
+  <aside class="wa-sidebar" [class.is-hidden-mobile]="selectedChat">
+    <!-- Header del agente -->
+    <div class="wa-sidebar-header">
+      <div class="d-flex align-items-center gap-2 min-w-0">
+        <img [src]="user.img | imagen: 'user'" alt="Perfil" class="wa-avatar-sm">
+        <div class="min-w-0">
+          <div class="wa-profile-name text-truncate">{{ user.name }}</div>
+          <div class="wa-profile-role text-truncate">{{ user.role }}</div>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        class="wa-icon-btn"
+        (click)="loadChatList()"
+        [disabled]="loadingChats"
+        title="Actualizar conversaciones"
+        aria-label="Actualizar conversaciones">
+        <i class="bi bi-arrow-clockwise" [class.app-spin]="loadingChats"></i>
+      </button>
+    </div>
+
+    <!-- Buscador de chats -->
+    <div class="wa-search-box">
+      <div class="wa-search-input-wrap">
+        <i class="bi bi-search wa-search-icon"></i>
+        <input
+          type="text"
+          class="wa-search-input"
+          placeholder="Buscar o filtrar un chat..."
+          [(ngModel)]="chatSearchTerm">
+        <button
+          *ngIf="chatSearchTerm"
+          type="button"
+          class="wa-search-clear"
+          (click)="chatSearchTerm = ''"
+          aria-label="Limpiar búsqueda">
+          <i class="bi bi-x-lg"></i>
+        </button>
       </div>
     </div>
 
-    <!-- <div class="search-bar">
-      <i class="ti-search"></i>
-      <input type="text" placeholder="Search">
-    </div> -->
+    <!-- Lista de conversaciones -->
+    <div class="wa-chat-list">
+      <div *ngIf="loadingChats && chats.length === 0" class="wa-list-status">
+        <div class="spinner-border spinner-border-sm text-success mb-2" role="status"></div>
+        <div class="small">Cargando conversaciones...</div>
+      </div>
 
-    <div class="chat-list-container">
-      <div class="list-label px-2">Recent Chats <i class="ti-angle-down"></i></div>
-      <div class="contact-card" 
-           *ngFor="let chat of chats" 
-           (click)="selectChat(chat)"
-           [class.active]="selectedChat?.customerPhone === chat.customerPhone">
-        <img src="assets/images/icon/avatar-de-usuario.png" class="avatar">
-        <div class="contact-info">
-          <div class="contact-name">
-            <div class="d-flex justify-content-between align-items-center">
-              <div>
-                <h6 class="mb-0 fw-bold">{{ chat.customerName || chat.customerPhone }}</h6>
-                <small class="text-muted">{{ chat.ultimoMensaje }}</small>
-              </div>
-              
-              <span *ngIf="chat.unreadCount > 0" class="badge badge-success rounded-pill px-2 py-1 text-white">
-                {{ chat.unreadCount > 10 ? '10+' : chat.unreadCount }}
-              </span>
-            </div>
-          </div>
-          <p class="last-msg">{{ chat.lastMessage?.content?.text || '📷 Media file' }}</p>
+      <div *ngIf="!loadingChats && filteredChats.length === 0" class="wa-list-status">
+        <i class="bi bi-chat-dots fs-3 mb-2 d-block opacity-50"></i>
+        <div class="small">
+          {{ chatSearchTerm ? 'No hay chats que coincidan con tu búsqueda.' : 'Aún no tienes conversaciones.' }}
         </div>
       </div>
+
+      <button
+        type="button"
+        class="wa-chat-item"
+        *ngFor="let chat of filteredChats"
+        (click)="selectChat(chat)"
+        [class.is-active]="selectedChat?.customerPhone === chat.customerPhone">
+        <div class="wa-avatar-initials">
+          {{ getInitials(chat) }}
+        </div>
+
+        <div class="wa-chat-item-body min-w-0 flex-grow-1">
+          <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
+            <span class="wa-chat-name text-truncate">{{ chat.customerName || chat.customerPhone }}</span>
+            <span class="wa-chat-time tabular-nums flex-shrink-0">
+              {{ (chat.lastMessage?.createdAt | date:'shortTime') || '' }}
+            </span>
+          </div>
+
+          <div class="d-flex align-items-center justify-content-between gap-2">
+            <span class="wa-chat-preview text-truncate">{{ getLastMessagePreview(chat) }}</span>
+            <span *ngIf="chat.unreadCount > 0" class="wa-unread-badge tabular-nums flex-shrink-0">
+              {{ chat.unreadCount > 99 ? '99+' : chat.unreadCount }}
+            </span>
+          </div>
+        </div>
+      </button>
     </div>
   </aside>
 
-  <main class="chat-area" [class.active-mobile]="selectedChat">
-    
-    <!-- <header class="chat-header" *ngIf="selectedChat">
-      <div class="user-info">
-        <button class="btn-back d-md-none" (click)="selectedChat = null">
-          <i class="ti-arrow-left"></i>
-        </button>
-        <img src="assets/images/icon/avatar-de-usuario.png" class="avatar">
-        <div>
-          <strong>{{ selectedChat?.customerName || selectedChat?.customerPhone }}</strong>
-          <p class="status online">online</p>
-        </div>
-      </div>
-    </header> -->
+  <!-- PANEL DERECHO: ÁREA DE CONVERSACIÓN -->
+  <main class="wa-conversation" [class.is-active-mobile]="selectedChat">
 
-    <header class="chat-header" *ngIf="selectedChat">
-      <div class="user-info">
-        <button class="btn-back d-md-none" (click)="selectedChat = null">
-          <i class="ti-arrow-left"></i>
+    <!-- Header del chat activo -->
+    <header class="wa-chat-header" *ngIf="selectedChat">
+      <div class="d-flex align-items-center gap-2 gap-sm-3 min-w-0 flex-grow-1">
+        <button
+          type="button"
+          class="wa-icon-btn d-md-none flex-shrink-0"
+          (click)="backToChatList()"
+          aria-label="Volver a la lista de chats">
+          <i class="bi bi-arrow-left fs-5"></i>
         </button>
-        <img src="assets/images/icon/avatar-de-usuario.png" class="avatar">
-        
-        <div>
-          <strong *ngIf="selectedChat.buscandoNombre">Buscando...</strong>
-          
-          <strong *ngIf="!selectedChat.buscandoNombre">
-            {{ selectedChat.customerName || selectedChat.customerPhone }}
-          </strong>
-          <div>
-            <button *ngIf="selectedChat.isUnknown" 
-                    class="btn btn-sm btn-outline-primary"
-                    data-bs-toggle="modal" data-bs-target="#modalAgregarCliente"
-                    (click)="abrirModalNuevoCliente(selectedChat)">
-              <i class="ti-plus"></i> Guardar contacto
-            </button>
+
+        <div class="wa-avatar-initials wa-avatar-chat flex-shrink-0">
+          {{ getInitials(selectedChat) }}
+        </div>
+
+        <div class="min-w-0">
+          <div class="wa-header-name text-truncate">
+            <span *ngIf="selectedChat.buscandoNombre">Buscando contacto...</span>
+            <span *ngIf="!selectedChat.buscandoNombre">{{ selectedChat.customerName || selectedChat.customerPhone }}</span>
           </div>
-
-          <p class="status online">online</p>
+          <div class="wa-header-sub text-truncate tabular-nums">
+            <span *ngIf="selectedChat.customerName">{{ selectedChat.customerPhone }}</span>
+            <span *ngIf="!selectedChat.customerName">WhatsApp API</span>
+          </div>
         </div>
       </div>
+
+      <button
+        *ngIf="selectedChat.isUnknown"
+        type="button"
+        class="btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-1 flex-shrink-0"
+        (click)="abrirModalNuevoCliente(selectedChat)">
+        <i class="bi bi-person-plus"></i>
+        <span class="d-none d-sm-inline">Guardar contacto</span>
+      </button>
     </header>
 
-    <div class="messages-container" [ngClass]="{'d-flex align-items-center justify-content-center': !selectedChat}" #scrollMe>
-      <div class="empty-state text-center" *ngIf="!selectedChat">
-        <i class="ti-comments fs-1"></i>
-        <p class="fs-5">Selecciona un chat para empezar</p>
+    <!-- Lienzo de mensajes -->
+    <div
+      class="wa-messages-canvas"
+      [class.is-empty]="!selectedChat || (loadingHistory && messages.length === 0)"
+      #scrollMe
+      (click)="showEmojiPicker = false">
+
+      <!-- Estado sin chat seleccionado -->
+      <div class="wa-empty-screen" *ngIf="!selectedChat">
+        <div class="wa-empty-icon">
+          <i class="bi bi-whatsapp"></i>
+        </div>
+        <h5 class="fw-semibold mb-1">WhatsApp Cloud Rifari</h5>
+        <p class="small mb-0">
+          Selecciona una conversación para responder mensajes, enviar imágenes, documentos o notas de voz.
+        </p>
       </div>
 
-      <div *ngFor="let msg of messages" class="msg-wrapper" [class.me]="msg.direction === 'outbound'">        
-        <div class="msg-body">
+      <!-- Estado cargando historial -->
+      <div class="wa-empty-screen" *ngIf="selectedChat && loadingHistory && messages.length === 0">
+        <div class="spinner-border text-success mb-3" role="status"></div>
+        <p class="small mb-0">Cargando mensajes...</p>
+      </div>
 
-          <div class="msg-bubble shadow-sm">
-  
-            <span *ngIf="msg.type === 'text' || msg.type === 'template' || msg.type === 'button'" style="display: inline-block; vertical-align: middle;">
+      <!-- Burbujas de mensajes -->
+      <ng-container *ngIf="selectedChat && (!loadingHistory || messages.length > 0)">
+        <div
+          *ngFor="let msg of messages; let i = index"
+          class="wa-msg-row"
+          [class.is-outbound]="msg.direction === 'outbound'">
+
+          <div
+            class="wa-bubble"
+            [class.is-sticker]="msg.type === 'sticker' && !isMediaExpired(msg, i)">
+
+            <!-- Texto / Template / Botón -->
+            <div *ngIf="msg.type === 'text' || msg.type === 'template' || msg.type === 'button'" class="wa-msg-text">
               {{ msg.content?.text }}
-            </span>
-
-            <div *ngIf="msg.type === 'image'" class="media-container">
-              <img [src]="msg.content.fileName | whatsappMedia" (click)="openImage(msg.content.fileName)" class="img-fluid rounded chat-img-clickable">
-              <p class="mt-2 mb-0" *ngIf="msg.content.text">{{ msg.content.text }}</p>
             </div>
 
-            <div *ngIf="msg.type === 'sticker'" class="sticker-container">
-              <img [src]="msg.content.fileName | whatsappMedia" class="sticker-img">
+            <!-- Imagen -->
+            <div *ngIf="msg.type === 'image'" class="wa-media-box">
+              <img
+                *ngIf="!isMediaExpired(msg, i)"
+                [src]="getMediaUrl(msg.content?.fileName)"
+                (click)="openImage(msg.content?.fileName)"
+                (error)="markMediaFailed(msg, i)"
+                class="wa-msg-image"
+                alt="Imagen adjunta"
+                loading="lazy">
+              <div *ngIf="isMediaExpired(msg, i)" class="wa-media-expired">
+                <i class="bi bi-image"></i>
+                <span>Archivo expirado o no disponible</span>
+              </div>
+              <p class="wa-media-caption" *ngIf="msg.content?.caption || msg.content?.text">{{ msg.content?.caption || msg.content?.text }}</p>
             </div>
 
-            <div *ngIf="msg.type === 'video'" class="media-container">
-              <video controls class="rounded w-100">
-                <source [src]="msg.content.fileName | whatsappMedia" type="video/mp4">
+            <!-- Sticker -->
+            <div *ngIf="msg.type === 'sticker'" class="wa-sticker-box">
+              <img
+                *ngIf="!isMediaExpired(msg, i)"
+                [src]="getMediaUrl(msg.content?.fileName)"
+                (error)="markMediaFailed(msg, i)"
+                class="wa-sticker-img"
+                alt="Sticker"
+                loading="lazy">
+              <div *ngIf="isMediaExpired(msg, i)" class="wa-media-expired">
+                <i class="bi bi-emoji-neutral"></i>
+                <span>Sticker expirado o no disponible</span>
+              </div>
+            </div>
+
+            <!-- Video -->
+            <div *ngIf="msg.type === 'video'" class="wa-media-box">
+              <video
+                *ngIf="!isMediaExpired(msg, i)"
+                controls
+                preload="metadata"
+                class="wa-msg-video"
+                [src]="getMediaUrl(msg.content?.fileName)"
+                (error)="markMediaFailed(msg, i)">
                 Tu navegador no soporta videos.
               </video>
-              <p class="mt-2 mb-0" *ngIf="msg.content.text">{{ msg.content.text }}</p>
+              <div *ngIf="isMediaExpired(msg, i)" class="wa-media-expired">
+                <i class="bi bi-camera-video-off"></i>
+                <span>Video expirado o no disponible</span>
+              </div>
+              <p class="wa-media-caption" *ngIf="msg.content?.caption || msg.content?.text">{{ msg.content?.caption || msg.content?.text }}</p>
             </div>
 
-            <div *ngIf="msg.type === 'audio' || msg.type === 'voice'" class="audio-container">
-              <audio controls class="audio-player">
-                <source [src]="msg.content.fileName | whatsappMedia" type="audio/mpeg">
+            <!-- Audio / Nota de voz -->
+            <div *ngIf="msg.type === 'audio' || msg.type === 'voice'" class="wa-audio-box">
+              <audio
+                *ngIf="!isMediaExpired(msg, i)"
+                controls
+                preload="metadata"
+                class="wa-audio-player"
+                [src]="getMediaUrl(msg.content?.fileName)"
+                (error)="markMediaFailed(msg, i)">
               </audio>
+              <div *ngIf="isMediaExpired(msg, i)" class="wa-media-expired">
+                <i class="bi bi-mic-mute"></i>
+                <span>Nota de voz expirada o no disponible</span>
+              </div>
             </div>
 
-            <div *ngIf="msg.type === 'document'" class="document-container">
-              <a [href]="msg.content.fileName | whatsappMedia" target="_blank" class="d-flex align-items-center text-decoration-none">
-                <i class="ti-file mr-2" style="font-size: 24px;"></i>
-                <div class="doc-info">
-                  <small class="d-block text-truncate" style="max-width: 150px;">{{ msg.content.caption || 'Documento' }}</small>
-                  <span class="text-primary" style="font-size: 10px;">Descargar</span>
+            <!-- Documento -->
+            <div *ngIf="msg.type === 'document'" class="wa-doc-box">
+              <a
+                *ngIf="getMediaUrl(msg.content?.fileName); else docExpired"
+                [href]="getMediaUrl(msg.content?.fileName)"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="wa-doc-link">
+                <span class="wa-doc-icon"><i class="bi bi-file-earmark-text"></i></span>
+                <div class="min-w-0 flex-grow-1">
+                  <div class="wa-doc-name text-truncate" [title]="getDocumentTitle(msg)">{{ getDocumentTitle(msg) }}</div>
+                  <div class="wa-doc-action">Abrir / Descargar</div>
                 </div>
+                <i class="bi bi-download flex-shrink-0"></i>
               </a>
+              <ng-template #docExpired>
+                <div class="wa-media-expired">
+                  <i class="bi bi-file-earmark-x"></i>
+                  <span>Archivo expirado o no disponible</span>
+                </div>
+              </ng-template>
             </div>
 
+            <!-- Hora integrada -->
+            <div class="wa-bubble-meta tabular-nums">
+              <span>{{ msg.createdAt | date:'shortTime' }}</span>
+              <i *ngIf="msg.direction === 'outbound'" class="bi bi-check2-all wa-check-icon"></i>
+            </div>
           </div>
 
-          <div class="msg-time">{{ msg.createdAt | date:'shortTime' }}</div>
+        </div>
+      </ng-container>
+    </div>
+
+    <!-- Barra de estado al subir archivo o audio -->
+    <div *ngIf="sendingMedia" class="wa-upload-bar">
+      <span class="spinner-border spinner-border-sm text-success" role="status" aria-hidden="true"></span>
+      <span>{{ sendingMediaLabel }}</span>
+    </div>
+
+    <!-- Footer estilo WhatsApp Web -->
+    <footer class="wa-composer" *ngIf="selectedChat">
+      <input type="file" #fileInputImage style="display: none" (change)="onFileSelected($event)" accept="image/*,video/mp4">
+      <input type="file" #fileInputDoc style="display: none" (change)="onFileSelected($event)" accept=".pdf,.doc,.docx,.xls,.xlsx">
+
+      <!-- Popover de Emojis -->
+      <div *ngIf="showEmojiPicker" class="wa-emoji-popover">
+        <emoji-mart
+          (emojiClick)="addEmoji($event)"
+          [showPreview]="false"
+          [isNative]="true"
+          [darkMode]="themeService.isDark"
+          [i18n]="emojiI18n"
+          [style]="{ width: '100%' }">
+        </emoji-mart>
+      </div>
+
+      <!-- MODO NORMAL (TEXTO + EMOJIS + ADJUNTOS + MIC) -->
+      <ng-container *ngIf="voiceState === 'idle'">
+        <div class="wa-composer-actions">
+          <button
+            type="button"
+            class="wa-icon-btn"
+            [class.is-active]="showEmojiPicker"
+            (click)="toggleEmojiPicker()"
+            title="Insertar emoji"
+            aria-label="Insertar emoji">
+            <i class="bi bi-emoji-smile"></i>
+          </button>
+
+          <button
+            type="button"
+            class="wa-icon-btn"
+            (click)="fileInputImage.click()"
+            [disabled]="sendingMedia"
+            title="Adjuntar imagen o video"
+            aria-label="Adjuntar imagen o video">
+            <i class="bi bi-image"></i>
+          </button>
+
+          <button
+            type="button"
+            class="wa-icon-btn"
+            (click)="fileInputDoc.click()"
+            [disabled]="sendingMedia"
+            title="Adjuntar documento"
+            aria-label="Adjuntar documento">
+            <i class="bi bi-paperclip"></i>
+          </button>
+        </div>
+
+        <div class="wa-input-container">
+          <textarea
+            #messageInput
+            rows="1"
+            class="wa-text-input"
+            placeholder="Escribe un mensaje..."
+            [(ngModel)]="newMessageText"
+            (input)="autoResizeTextarea()"
+            (keydown)="onInputKeydown($event)"
+            (focus)="showEmojiPicker = false">
+          </textarea>
+        </div>
+
+        <button
+          *ngIf="newMessageText.trim().length > 0"
+          type="button"
+          class="wa-primary-btn"
+          [disabled]="sendingText"
+          (click)="sendMessage()"
+          title="Enviar mensaje"
+          aria-label="Enviar mensaje">
+          <i class="bi bi-send-fill"></i>
+        </button>
+
+        <button
+          *ngIf="newMessageText.trim().length === 0"
+          type="button"
+          class="wa-primary-btn wa-mic-btn"
+          [disabled]="sendingMedia"
+          (click)="startRecording()"
+          title="Grabar nota de voz"
+          aria-label="Grabar nota de voz">
+          <i class="bi bi-mic-fill"></i>
+        </button>
+      </ng-container>
+
+      <!-- MODO INICIANDO / PROCESANDO / ENVIANDO NOTA DE VOZ -->
+      <ng-container *ngIf="voiceState === 'starting' || voiceState === 'processing' || voiceState === 'sending'">
+        <div class="wa-recording-bar">
+          <div class="wa-recording-indicator flex-grow-1">
+            <span class="spinner-border spinner-border-sm text-success flex-shrink-0" role="status" aria-hidden="true"></span>
+            <span class="wa-rec-label" *ngIf="voiceState === 'starting'">Activando micrófono...</span>
+            <span class="wa-rec-label" *ngIf="voiceState === 'processing'">Preparando nota de voz...</span>
+            <span class="wa-rec-label" *ngIf="voiceState === 'sending'">Enviando nota de voz...</span>
+          </div>
+          <button
+            type="button"
+            class="wa-primary-btn flex-shrink-0"
+            disabled
+            aria-label="Procesando audio">
+            <span class="spinner-border spinner-border-sm text-white" role="status" aria-hidden="true"></span>
+          </button>
+        </div>
+      </ng-container>
+
+      <!-- MODO GRABACIÓN ACTIVA DE NOTA DE VOZ -->
+      <ng-container *ngIf="voiceState === 'recording'">
+        <div class="wa-recording-bar">
+          <button
+            type="button"
+            class="wa-icon-btn text-danger flex-shrink-0"
+            (click)="cancelVoiceRecording()"
+            title="Cancelar grabación"
+            aria-label="Cancelar grabación">
+            <i class="bi bi-trash3 fs-5"></i>
+          </button>
+
+          <div class="wa-recording-indicator flex-grow-1 min-w-0">
+            <span class="wa-rec-dot"></span>
+            <span class="wa-rec-timer tabular-nums">{{ formattedRecordingTime }}</span>
+
+            <!-- Barras de nivel de micrófono en vivo -->
+            <div class="wa-voice-bars" aria-hidden="true">
+              <span
+                *ngFor="let lvl of voiceLevels"
+                class="wa-voice-bar"
+                [style.height.%]="lvl">
+              </span>
+            </div>
+
+            <span *ngIf="noMicSignal" class="wa-rec-warn text-warning text-truncate">
+              <i class="bi bi-mic-mute me-1"></i>Sin señal
+            </span>
+
+            <select
+              *ngIf="availableMics.length > 1"
+              class="wa-mic-select d-none d-md-inline-block ms-auto"
+              [ngModel]="selectedMicId"
+              (ngModelChange)="onMicChange($event)"
+              aria-label="Seleccionar micrófono"
+              title="Cambiar micrófono">
+              <option *ngFor="let mic of availableMics; let i = index" [value]="mic.deviceId">
+                {{ mic.label || ('Micrófono ' + (i + 1)) }}
+              </option>
+            </select>
+          </div>
+
+          <button
+            type="button"
+            class="wa-primary-btn flex-shrink-0"
+            (click)="stopAndSendRecording()"
+            title="Enviar nota de voz"
+            aria-label="Enviar nota de voz">
+            <i class="bi bi-send-fill"></i>
+          </button>
+        </div>
+      </ng-container>
+    </footer>
+  </main>
+
+</div>
+
+<!-- MODAL: VISTA DE IMAGEN -->
+<div class="modal fade show d-block" *ngIf="imageSelected" tabindex="-1" role="dialog" aria-modal="true" (click)="closeImageModal()">
+  <div class="modal-dialog modal-dialog-centered modal-lg" (click)="$event.stopPropagation()">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Vista de imagen</h5>
+        <button type="button" class="btn-close" (click)="closeImageModal()" aria-label="Cerrar"></button>
+      </div>
+      <div class="modal-body text-center">
+        <img
+          *ngIf="!imageModalError"
+          [src]="getMediaUrl(imageSelected)"
+          (error)="imageModalError = true"
+          class="img-fluid rounded"
+          style="max-height: 75vh;"
+          alt="Imagen adjunta">
+        <div *ngIf="imageModalError" class="app-empty-state py-4">
+          <i class="bi bi-image"></i>
+          <p class="small mb-0">Archivo expirado o no disponible.</p>
         </div>
       </div>
     </div>
-
-    <footer class="chat-footer-modern" *ngIf="selectedChat">
-      <input type="file" #fileInputImage style="display: none" (change)="onFileSelected($event)" accept="image/*,video/mp4">
-      <input type="file" #fileInputDoc style="display: none" (change)="onFileSelected($event)" accept=".pdf,.doc,.docx,.xls,.xlsx">
-      
-      <div class="footer-actions-left">
-        <button class="action-btn" (click)="fileInputImage.click()" title="Adjuntar Imagen">
-          <i class="ti-image"></i>
-        </button>
-        <button class="action-btn" (click)="fileInputDoc.click()" title="Adjuntar Documento">
-          <i class="ti-clip"></i>
-        </button>
-      </div>
-
-      <div class="input-wrapper">
-        <input type="text" 
-              class="chat-input" 
-              placeholder="Escribe un mensaje..." 
-              [(ngModel)]="newMessageText" 
-              (keyup.enter)="sendMessage()">
-      </div>
-
-      <div class="footer-actions-right">
-        <button class="primary-action-btn send-btn" 
-                *ngIf="newMessageText.trim().length > 0" 
-                (click)="sendMessage()">
-          <i class="ti-share"></i>
-        </button>
-
-        <button class="primary-action-btn mic-btn" 
-                *ngIf="newMessageText.trim().length === 0"
-                [class.is-recording]="isRecording"
-                (mousedown)="startRecording()" (mouseup)="stopRecording()" 
-                (touchstart)="startRecording()" (touchend)="stopRecording()">
-          <i class="ti-microphone"></i>
-        </button>
-      </div>
-    </footer>
-  </main>
+  </div>
 </div>
+<div class="modal-backdrop fade show" *ngIf="imageSelected"></div>
 
-<div class="image-viewer-modal" *ngIf="imageSelected" (click)="imageSelected = null">
-  <span class="close-viewer">&times;</span>
-  <img [src]="imageSelected | whatsappMedia" class="modal-content-img" (click)="$event.stopPropagation()">
-</div>
-
-<div class="modal fade" id="modalAgregarCliente" tabindex="-1" aria-hidden="true" 
-     [class.show]="chatParaEditar" [style.display]="chatParaEditar ? 'block' : 'none'">
-  <div class="modal-dialog modal-dialog-centered">
+<!-- MODAL: GUARDAR CONTACTO MANUAL -->
+<div class="modal fade show d-block" id="modalAgregarCliente" *ngIf="chatParaEditar" tabindex="-1" role="dialog" aria-modal="true" (click)="cerrarModal()">
+  <div class="modal-dialog modal-dialog-centered" (click)="$event.stopPropagation()">
     <div class="modal-content">
       <div class="modal-header">
-        <h5 class="modal-title">Guardar Contacto</h5>
-        <button type="button" class="btn-close" (click)="cerrarModal()" aria-label="Close"></button>
+        <h5 class="modal-title d-flex align-items-center gap-2">
+          <i class="bi bi-person-plus text-primary"></i>
+          <span>Guardar Contacto</span>
+        </h5>
+        <button type="button" class="btn-close" (click)="cerrarModal()" aria-label="Cerrar"></button>
       </div>
-      
+
       <div class="modal-body">
-        <p class="text-muted mb-3">
-          El número <strong>{{ chatParaEditar?.customerPhone }}</strong> no se encuentra en la base de datos general. Asígnale un nombre para este chat.
+        <p class="text-secondary small mb-3">
+          El número <strong class="tabular-nums">{{ chatParaEditar?.customerPhone }}</strong> no se encuentra en la base de datos general. Asígnale un nombre para identificar este chat.
         </p>
 
-        <div class="form-group">
-          <label>Nombre del Cliente</label>
-          <input type="text" class="form-control" 
-                 placeholder="Ej. Juan Pérez"
-                 [(ngModel)]="nuevoNombreManual"
-                 (keyup.enter)="guardarNombreManual()">
+        <div class="mb-2">
+          <label class="form-label" for="manualContactName">Nombre del cliente</label>
+          <input
+            id="manualContactName"
+            type="text"
+            class="form-control"
+            placeholder="Ej. Juan Pérez"
+            [(ngModel)]="nuevoNombreManual"
+            (keyup.enter)="guardarNombreManual()">
         </div>
       </div>
-      
+
       <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" (click)="cerrarModal()">Cancelar</button>
-        <button type="button" class="btn btn-primary" 
-                [disabled]="!nuevoNombreManual.trim()"
-                (click)="guardarNombreManual()">
-          Guardar Nombre
+        <button type="button" class="btn btn-default" (click)="cerrarModal()">Cancelar</button>
+        <button
+          type="button"
+          class="btn btn-primary"
+          [disabled]="!nuevoNombreManual.trim()"
+          (click)="guardarNombreManual()">
+          Guardar nombre
         </button>
       </div>
     </div>
   </div>
 </div>
-
-<div class="modal-backdrop fade show" *ngIf="chatParaEditar" (click)="cerrarModal()"></div>
+<div class="modal-backdrop fade show" *ngIf="chatParaEditar"></div>

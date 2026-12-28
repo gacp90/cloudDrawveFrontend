@@ -1,5 +1,6 @@
-import { Component } from '@angular/core';
+import { Component, DestroyRef, inject } from '@angular/core';
 import { ActivationEnd, Router } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter, map } from 'rxjs';
 
 @Component({
@@ -9,22 +10,23 @@ import { filter, map } from 'rxjs';
 })
 export class BreadcrumbsComponent {
 
-  public page!: string;
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
 
-  constructor(  private router: Router) { 
-    
+  public page = '';
+
+  constructor() {
     this.router.events
-        .pipe(
-          filter( event => event instanceof ActivationEnd ),
-          filter( (event: any) => event.snapshot.firstChild === null  ),
-          map( (event: any) => event.snapshot.data )
-        )
-        .subscribe( data => {
-
-          this.page = data.title;
-          document.title = `${data.title} - Cloud Drawve`;
-        
-        }); 
+      .pipe(
+        filter((event): event is ActivationEnd => event instanceof ActivationEnd),
+        filter((event) => event.snapshot.firstChild === null),
+        map((event) => event.snapshot.data),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe((data) => {
+        this.page = data['title'] || '';
+        document.title = this.page ? `${this.page} - Cloud Rifari` : 'Cloud Rifari';
+      });
   }
 
 }

@@ -1,252 +1,285 @@
-<!-- ============================================================== -->
-<!-- Start Page Content -->
-<!-- ============================================================== -->
-<!-- Row -->
-<div class="row">
-    <!-- Column -->
-    <div class="col-lg-4 col-xlg-3 col-md-5" *ngIf="user.role === 'ADMIN'">
-        <div class="card">
+<div class="row g-3 g-lg-4">
 
-            <!-- ACTUALIZAR IMAGEN -->
-            <div class="card-body">
+  <!-- COLUMNA IZQUIERDA (ADMIN): AVATAR, EMPRESA E IMPRESORA -->
+  <div class="col-12 col-md-5 col-lg-4 d-flex flex-column gap-3" *ngIf="user.role === 'ADMIN'">
 
-                <!-- Image Product-->
-                <ng-container *ngIf="user">
-                    <div class="m-t-30 text-center">
-                        <img *ngIf="!imgTemp" [src]="user.img | imagen:'user'" class="img-circle" width="150" />
-                        <img [src]="imgTemp" class="img-circle" width="150" />
-                    </div>
-                    <!-- <img *ngIf="!imgTemp" [src]="user.img | imagen:'user'" class="avatar-redondo-lg mx-auto" alt=""> -->
-                </ng-container>
+    <!-- Imagen y nombre de empresa -->
+    <div class="card">
+      <div class="card-body">
+        <div class="text-center mb-3" *ngIf="user">
+          <img
+            [src]="imgTemp || (user.img | imagen:'user')"
+            alt="Foto de perfil"
+            width="128"
+            height="128"
+            class="rounded-circle object-fit-cover border mb-2">
+          <div class="small text-secondary">JPG · PNG · WEBP · 400 × 400</div>
+        </div>
 
-                <!-- Description-->
-                <div class="small font-italic text-muted mb-4">JPG - PNG - WEBP | 400 x 400</div>
-                <div class="mb-3">
-                    <label for="formFileSm" class="form-label">Seleccionar Imagen</label>
-                    <input #fileImg class="form-control form-control-sm" id="formFileSm" type="file" (change)="cambiarImage($event)">
-                </div>
-                <!-- BTN upload Image -->
-                <button *ngIf="imgTemp" class="btn btnW btn-primary waves-effect waves-light px-3" [disabled]="!subirImagen" (click)="subirImg()" type="button">Actualizar Imagen</button>
+        <div class="mb-3">
+          <label for="formFileSm" class="form-label">Seleccionar imagen</label>
+          <input #fileImg class="form-control form-control-sm" id="formFileSm" type="file" (change)="cambiarImage($event)">
+        </div>
 
+        <button
+          *ngIf="imgTemp"
+          class="btn btn-primary btn-sm w-100 mb-3 d-inline-flex align-items-center justify-content-center gap-2"
+          [disabled]="!subirImagen"
+          (click)="subirImg()"
+          type="button">
+          <i class="bi bi-cloud-arrow-up"></i>
+          <span>Actualizar imagen</span>
+        </button>
+
+        <hr class="my-3">
+
+        <div class="mb-3">
+          <label for="empresaInput" class="form-label">Nombre de la empresa</label>
+          <input
+            #empresa
+            id="empresaInput"
+            type="text"
+            placeholder="El nombre de tu empresa aquí"
+            [value]="user.empresa || ''"
+            class="form-control">
+          <div class="form-text text-secondary">Aparecerá en el encabezado de tus tickets digitales.</div>
+        </div>
+
+        <button (click)="updateEmpresa(empresa.value)" type="button" class="btn btn-sm btn-primary w-100">
+          Actualizar nombre
+        </button>
+      </div>
+    </div>
+
+    <!-- Impresora Bluetooth -->
+    <div class="card">
+      <div class="card-body">
+        <h5 class="card-title d-flex align-items-center gap-2 mb-3">
+          <i class="bi bi-printer text-primary"></i>
+          <span>Impresora Bluetooth</span>
+        </h5>
+
+        <div class="d-flex flex-column gap-3">
+          <button type="button" (click)="scanDevices()" class="btn btn-sm btn-outline-primary w-100 d-inline-flex align-items-center justify-content-center gap-2">
+            <i class="bi bi-search"></i>
+            <span>Escanear dispositivos</span>
+          </button>
+
+          <div *ngIf="devices.length > 0">
+            <label for="btDeviceSelect" class="form-label">Seleccionar dispositivo</label>
+            <select class="form-select form-select-sm" id="btDeviceSelect" [(ngModel)]="selectedDevice">
+              <option *ngFor="let device of devices" [ngValue]="device">
+                {{ device.name || device.address }}
+              </option>
+            </select>
+          </div>
+
+          <div>
+            <label for="btPrinterType" class="form-label">Protocolo</label>
+            <select class="form-select form-select-sm" id="btPrinterType" #typePrinter>
+              <option value="ESC">ESC</option>
+              <option value="TSPL">TSPL</option>
+            </select>
+          </div>
+
+          <button
+            *ngIf="devices.length > 0"
+            type="button"
+            (click)="connectPrinter(typePrinter.value)"
+            class="btn btn-sm btn-primary w-100 d-inline-flex align-items-center justify-content-center gap-2">
+            <i class="bi bi-bluetooth"></i>
+            <span>Conectar</span>
+          </button>
+
+          <button
+            *ngIf="devices.length > 0"
+            type="button"
+            (click)="printReceipt()"
+            class="btn btn-sm btn-default w-100 d-inline-flex align-items-center justify-content-center gap-2">
+            <i class="bi bi-printer"></i>
+            <span>Imprimir prueba</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- COLUMNA DERECHA: REFERIDOS, PERFIL Y WATI -->
+  <div [ngClass]="user.role === 'ADMIN' ? 'col-12 col-md-7 col-lg-8' : 'col-12'" class="d-flex flex-column gap-3">
+
+    <!-- Tarjeta de código de referido y saldo -->
+    <div *ngIf="!client" class="card">
+      <div class="card-body">
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-2">
+          <div class="min-w-0 flex-grow-1">
+            <div class="small text-uppercase text-secondary fw-semibold mb-1">Código para referir</div>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <span
+                (click)="copyToClipboard()"
+                class="small text-break pointer text-primary"
+                data-bs-toggle="tooltip"
+                data-bs-placement="top"
+                title="Clic para copiar">
+                https://cloud.rifari.com/registrarme?referCode={{ user.referralCode }}
+              </span>
+              <button type="button" class="btn btn-sm btn-default d-inline-flex align-items-center gap-1" (click)="copyToClipboard()">
+                <i class="bi bi-clipboard"></i>
+                <span>Copiar</span>
+              </button>
             </div>
+          </div>
 
-            <div>
-                <hr>
-            </div>
+          <div class="text-md-end flex-shrink-0">
+            <div class="small text-uppercase text-secondary fw-semibold">Saldo</div>
+            <div class="h4 fw-bold text-success mb-0 tabular-nums">{{ user.walletBalance | currency }}</div>
+          </div>
+        </div>
 
-            <!-- ACTUALIZAR NOMBRE DE LA EMPRESA -->
-            <div class="card-body">
+        <p class="small text-secondary mb-0">
+          Comparte este enlace para que otras personas se registren y obtén una comisión por cada compra que realicen.
+        </p>
+      </div>
+    </div>
 
-                <div class="form-group">
-                    <label>Nombre de la empresa </label>
-                    <div>
-                        <input #empresa type="text" placeholder="El nombre de tu empresa aqui" [value]="user.empresa || ''" class="form-control form-control-line">
-                        <small class="form-control-feedback animated fadeIn">Este campo es obligatorio</small>
-                    </div>
+    <!-- Tarjeta con Tabs: Configuración / Wati -->
+    <div class="card">
+      <div class="card-header pb-0">
+        <ul class="nav nav-tabs card-header-tabs" role="tablist">
+          <li class="nav-item" role="presentation">
+            <a class="nav-link active" data-bs-toggle="tab" href="#settings" role="tab" aria-selected="true">
+              <i class="bi bi-person-gear me-1"></i> Configuración
+            </a>
+          </li>
+          <li class="nav-item" role="presentation">
+            <a class="nav-link" data-bs-toggle="tab" href="#wati" role="tab" aria-selected="false">
+              <i class="bi bi-chat-dots me-1"></i> Wati
+            </a>
+          </li>
+        </ul>
+      </div>
+
+      <div class="tab-content">
+        <!-- TAB PERFIL -->
+        <div class="tab-pane fade show active" id="settings" role="tabpanel">
+          <div class="card-body">
+            <form [formGroup]="formUpdate" (ngSubmit)="updateUser()" novalidate>
+              <div class="row g-3">
+                <div class="col-12 col-md-6">
+                  <label class="form-label" for="perfilEmail">Correo electrónico</label>
+                  <input
+                    id="perfilEmail"
+                    formControlName="email"
+                    type="email"
+                    placeholder="correo@ejemplo.com"
+                    class="form-control"
+                    [class.is-invalid]="validateEditForm('email')">
+                  <div *ngIf="validateEditForm('email')" class="invalid-feedback d-block">Este campo es obligatorio.</div>
                 </div>
 
-                <button (click)="updateEmpresa(empresa.value)" type="button" class="btn btn-sm btn-primary w-100">
-                    Actualizar Nombre
+                <div class="col-12 col-md-6">
+                  <label class="form-label" for="perfilName">Nombres</label>
+                  <input
+                    id="perfilName"
+                    formControlName="name"
+                    type="text"
+                    placeholder="Nombre completo"
+                    class="form-control"
+                    [class.is-invalid]="validateEditForm('name')">
+                  <div *ngIf="validateEditForm('name')" class="invalid-feedback d-block">Este campo es obligatorio.</div>
+                </div>
+
+                <div class="col-12">
+                  <label class="form-label" for="perfilPhone">Teléfono</label>
+                  <input
+                    id="perfilPhone"
+                    formControlName="phone"
+                    type="tel"
+                    placeholder="Teléfono"
+                    class="form-control tabular-nums"
+                    [class.is-invalid]="validateEditForm('phone')">
+                  <div *ngIf="validateEditForm('phone')" class="invalid-feedback d-block">Este campo es obligatorio.</div>
+                </div>
+
+                <div class="col-12 col-md-6">
+                  <label class="form-label" for="perfilPass">Nueva contraseña</label>
+                  <input
+                    id="perfilPass"
+                    formControlName="password"
+                    type="password"
+                    placeholder="Dejar vacío para no cambiar"
+                    class="form-control"
+                    [class.is-invalid]="validateEditForm('password')">
+                  <div *ngIf="validateEditForm('password')" class="invalid-feedback d-block">Este campo es obligatorio.</div>
+                </div>
+
+                <div class="col-12 col-md-6">
+                  <label class="form-label" for="perfilRepass">Confirmar contraseña</label>
+                  <input
+                    id="perfilRepass"
+                    formControlName="repassword"
+                    type="password"
+                    placeholder="Repite la contraseña"
+                    class="form-control"
+                    [class.is-invalid]="validateEditForm('repassword')">
+                  <div *ngIf="validateEditForm('repassword')" class="invalid-feedback d-block">Este campo es obligatorio.</div>
+                </div>
+              </div>
+
+              <div class="mt-4">
+                <button type="submit" class="btn btn-primary d-inline-flex align-items-center gap-2">
+                  <i class="bi bi-check-lg"></i>
+                  <span>Actualizar perfil</span>
                 </button>
-
-
-            </div>
+              </div>
+            </form>
+          </div>
         </div>
 
-        <div class="card">
-            <div class="card-body">
+        <!-- TAB WATI -->
+        <div class="tab-pane fade" id="wati" role="tabpanel">
+          <div class="card-body">
+            <form [formGroup]="formWati" (ngSubmit)="updateWati()" novalidate>
+              <div class="mb-3">
+                <label class="form-label" for="watiLinkInput">Wati Link</label>
+                <input
+                  id="watiLinkInput"
+                  formControlName="watilink"
+                  type="text"
+                  placeholder="https://live-mt-server.wati.io/000000"
+                  class="form-control"
+                  [class.is-invalid]="validateWati('watilink')">
+                <div *ngIf="validateWati('watilink')" class="invalid-feedback d-block">Este campo es obligatorio.</div>
+              </div>
 
-                <h4 class="mb-2">Vincular impresora Bluetooth</h4>
+              <div class="mb-3">
+                <label class="form-label" for="watiTokenInput">Wati Token</label>
+                <input
+                  id="watiTokenInput"
+                  formControlName="watitoken"
+                  type="text"
+                  placeholder="Bearer eyJhbGciOiJIUzI1NiI..."
+                  class="form-control"
+                  [class.is-invalid]="validateWati('watitoken')">
+                <div *ngIf="validateWati('watitoken')" class="invalid-feedback d-block">Este campo es obligatorio.</div>
+              </div>
 
-                <div class="d-flex flex-column gap-2">
+              <div class="form-check form-switch mb-4 app-table-switch">
+                <input id="switchWatiEstado" formControlName="wati" type="checkbox" role="switch" class="form-check-input">
+                <label for="switchWatiEstado" class="form-check-label pointer fw-medium">
+                  Integración Wati: {{ formWati.value.wati ? 'Activada' : 'Desactivada' }}
+                </label>
+              </div>
 
-                    <button type="button" (click)="scanDevices()" class="btn btn-sm btn-outline-primary w-100"> <i class="bi-printer"></i> Escanear</button>
-                    
-                    <div *ngIf="devices.length > 0" class="form-group">
-                        <label for="exampleFormControlSelect1">Seleccionar Dispositivo</label>
-                        <select class="form-control" id="exampleFormControlSelect1" [(ngModel)]="selectedDevice">
-                            <option *ngFor="let device of devices" [ngValue]="device">
-                                {{ device.name || device.address }}
-                            </option>
-                        </select>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="exampleFormControlSelect1">Tipo</label>
-                        <select class="form-control" id="exampleFormControlSelect1" #typePrinter>
-                            <option value="ESC">ESC</option>
-                            <option value="TSPL">TSPL</option>
-                        </select>
-                    </div>
-
-                    <button *ngIf="devices.length > 0" type="button" (click)="connectPrinter(typePrinter.value)" class="btn btn-sm btn-outline-primary w-100"> <i class="bi-printer"></i> Conectar</button>
-
-                    <hr>
-
-                    <button *ngIf="devices.length > 0" type="button" (click)="printReceipt()" class="btn btn-sm btn-outline-primary w-100"> <i class="bi-printer"></i> Imprimir Prueba</button>
-                
-                </div>
-               
-
-            </div>
+              <button type="submit" class="btn btn-primary d-inline-flex align-items-center gap-2">
+                <i class="bi bi-check-lg"></i>
+                <span>Actualizar Wati</span>
+              </button>
+            </form>
+          </div>
         </div>
-
+      </div>
     </div>
-    <!-- Column -->
-    <!-- Column -->
-    <div class="col-lg-8 col-xlg-9 col-md-7">
 
-        <div *ngIf="!client" class="card">
-            <div class="card-body">
-
-                <div class="d-flex flex-wrap justify-content-between">
-
-                    <!-- CODIGO DE REFERIDO -->
-                    <div>
-                        <h3 class="fs-base mb-0"> Codigo para referir:</h3>
-                        <small (click)="copyToClipboard()" class="text-accent fs-sm pointer" data-bs-toggle="tooltip" data-bs-placement="top" title="Clic para copiar"> https://cloud.rifari.com/registrarme?referCode={{ user.referralCode }}  <i class="ci ci-clip"></i> </small>
-                    </div>
-                    <!-- SALDO -->
-                    <div>
-                        <p class="mb-0">Saldo</p>
-                        <h3 class="fs-4"> {{ user.walletBalance | currency}} </h3>
-                    </div>
-
-                </div>
-
-                <p class="mb-0 text-muted">Comparte este codigo para que las personas se registren, y asi puedas obtener una comisión por cada compra que realicen esas personas </p>
-
-            </div>
-        </div>
-
-        <div class="card">
-            <!-- Nav tabs -->
-            <ul class="nav nav-tabs profile-tab" role="tablist">
-                <!-- <li class="nav-item">
-                    <a class="nav-link " data-toggle="tab" href="#preventives" role="tab">Preventivos</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" data-toggle="tab" href="#correctives" role="tab">Correctivos</a>
-                </li> -->
-                <li class="nav-item">
-                    <a class="nav-link active" data-toggle="tab" href="#settings" role="tab">Settings</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" data-toggle="tab" href="#wati" role="tab">Wati</a>
-                </li>
-            </ul>
-            <!-- Tab panes -->
-            <div class="tab-content">
-
-                <!-- =================================
-                    PERFIL
-                ================================== -->
-                <div class="tab-pane active" id="settings" role="tabpanel">
-                    <div class="card-body">
-                        <form class="form-horizontal form-material" [formGroup]="formUpdate" (ngSubmit)="updateUser()">
-
-                            <div class="form-group" [ngClass]="{'has-danger': validateEditForm('email')}">
-                                <label class="col-md-12"> Email </label>
-                                <div class="col-md-12">
-                                    <input formControlName="email" type="email" placeholder="jhon@example.com" class="form-control " [ngClass]="{'form-control-danger': validateEditForm('email')}">
-                                    <small *ngIf="validateEditForm('email')" class="form-control-feedback animated fadeIn">Este campo es obligatorio</small>
-                                </div>
-
-                            </div>
-
-                            <div class="form-group" [ngClass]="{'has-danger': validateEditForm('name')}">
-                                <label class="col-md-12"> Nombres </label>
-                                <div class="col-md-12">
-                                    <input formControlName="name" type="text" placeholder="Johnathan Doe" class="form-control form-control-line" [ngClass]="{'form-control-danger': validateEditForm('name')}">
-                                    <small *ngIf="validateEditForm('name')" class="form-control-feedback animated fadeIn">Este campo es obligatorio</small>
-                                </div>
-                            </div>
-
-                            <div class="form-group" [ngClass]="{'has-danger': validateEditForm('name')}">
-                                <label class="col-md-12"> Telefono </label>
-                                <div class="col-md-12">
-                                    <input formControlName="phone" type="phone" placeholder="Telefono" class="form-control form-control-line" [ngClass]="{'form-control-danger': validateEditForm('phone')}">
-                                    <small *ngIf="validateEditForm('phone')" class="form-control-feedback animated fadeIn">Este campo es obligatorio</small>
-                                </div>
-                            </div>
-
-                            <div class="form-group">
-                                <label class="col-md-12">Password</label>
-                                <div class="col-md-12">
-                                    <input formControlName="password" type="password" value="password" class="form-control form-control-line" [ngClass]="{'form-control-danger': validateEditForm('password')}">
-                                    <small *ngIf="validateEditForm('password')" class="form-control-feedback animated fadeIn">Este campo es obligatorio</small>
-                                </div>
-                            </div>
-
-                            <div class="form-group">
-                                <label class="col-md-12">Re-password</label>
-                                <div class="col-md-12">
-                                    <input formControlName="repassword" type="password" value="password" class="form-control form-control-line" [ngClass]="{'form-control-danger': validateEditForm('repassword')}">
-                                    <small *ngIf="validateEditForm('repassword')" class="form-control-feedback animated fadeIn">Este campo es obligatorio</small>
-                                </div>
-                            </div>
-
-                            <div class="form-group">
-                                <div class="col-sm-12">
-                                    <button type="submit" class="btn btn-success">Actualizar perfil</button>
-                                </div>
-                            </div>
-                        </form>
-                    </div>
-                </div>
-
-                <!-- =================================
-                    WATI
-                ================================== -->
-                <div class="tab-pane" id="wati" role="tabpanel">
-                    <div class="card-body">
-                        <form class="form-horizontal form-material" [formGroup]="formWati" (ngSubmit)="updateWati()">
-                            
-                            <div class="form-group" [ngClass]="{'has-danger': validateWati('watilink')}">
-                                <label class="col-md-12"> Wati Link </label>
-                                <div class="col-md-12">
-                                    <input formControlName="watilink" type="text" placeholder="https://live-mt-server.wati.io/000000" class="form-control " [ngClass]="{'form-control-danger': validateWati('watilink')}">
-                                    <small *ngIf="validateWati('watilink')" class="form-control-feedback animated fadeIn">Este campo es obligatorio</small>
-                                </div>
-
-                            </div>
-
-                            <div class="form-group" [ngClass]="{'has-danger': validateWati('watitoken')}">
-                                <label class="col-md-12"> Wati Token </label>
-                                <div class="col-md-12">
-                                    <input formControlName="watitoken" type="text" placeholder="Bearer eyJhbGciOiJIUzI1NiI..." class="form-control form-control-line" [ngClass]="{'form-control-danger': validateWati('watitoken')}">
-                                    <small *ngIf="validateWati('watitoken')" class="form-control-feedback animated fadeIn">Este campo es obligatorio</small>
-                                </div>
-                            </div>
-
-                            <div class="col-sm-12 mb-3">
-                                <div class="demo-switch-title">
-                                    <span *ngIf="formWati.value.wati" >Activado</span>
-                                    <span *ngIf="!formWati.value.wati" >Desactivado</span>
-                                </div>
-                                <div class="switch">
-                                    <label>
-                                        <input formControlName="wati" type="checkbox" checked=""><span class="lever switch-col-indigo"></span></label>
-                                </div>
-                            </div>
-
-                            <div class="form-group">
-                                <div class="col-sm-12">
-                                    <button type="submit" class="btn btn-success">Actualizar wati</button>
-                                </div>
-                            </div>
-                        </form>
-                    </div>
-                </div>
-
-
-
-            </div>
-        </div>
-    </div>
-    <!-- Column -->
+  </div>
 </div>
-<!-- Row -->
-<!-- ============================================================== -->
-<!-- End PAge Content -->
-<!-- ============================================================== -->

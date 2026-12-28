@@ -1,6 +1,8 @@
-import { Component, ElementRef, OnInit, TemplateRef, ViewChild } from '@angular/core';
+import { Component, ElementRef, HostListener, OnInit, TemplateRef, ViewChild } from '@angular/core';
+import { CdkVirtualScrollViewport } from '@angular/cdk/scrolling';
 import { FormBuilder, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
+import { finalize } from 'rxjs';
 import Swal from 'sweetalert2';
 
 import html2canvas from 'html2canvas';
@@ -105,6 +107,7 @@ export class RifaComponent implements OnInit {
 
   ngOnInit(): void {  
 
+    this.updateTicketGridLayout();
     this.loadMetodos();
     
   }
@@ -152,41 +155,100 @@ export class RifaComponent implements OnInit {
   }
 
   /** ================================================================
-   *  BUSCAR CLIENTES
+   *  BUSCAR CLIENTES (MODALES DE RESERVA / ASIGNACIÓN)
   ==================================================================== */
   @ViewChild ('searchIC') searchIC!:ElementRef;
   @ViewChild ('searchICC') searchICC!:ElementRef;
   public listClients: Client[] = [];
-  searchClients(busqueda: string){
+  public loadingClientsModal: boolean = false;
+  public modalClientSearchTerm: string = '';
+  private modalClientSearchTimer: any = null;
+  private modalClientSearchReqId: number = 0;
 
-    let query: any = {
-      desde: 0,
-      hasta: 50,
-      status: true
+  searchClients(busqueda: string, immediate: boolean = false){
+    this.modalClientSearchTerm = busqueda || '';
+
+    if (this.modalClientSearchTimer) {
+      clearTimeout(this.modalClientSearchTimer);
+      this.modalClientSearchTimer = null;
     }
 
-    if (busqueda.length < 2 || busqueda.length === 0) {
+    const clean = this.modalClientSearchTerm.trim();
+
+    if (clean.length < 2) {
+      this.modalClientSearchReqId++;
       this.listClients = [];
-      delete query['$or'];
-    }else{
-      const regex = { $regex: busqueda, $options: 'i' }; // Construir regex      
-      query.$or = [
-        { telefono: regex },
-        { nombre: regex },
-        { correo: regex },
-        { cedula: regex }
-      ];
+      this.loadingClientsModal = false;
+      return;
     }
 
-    this.clientesService.loadClientes(query)
-          .subscribe( ({clientes}) => {                     
-            this.listClients = clientes;            
-          }, (err) => {
-            this.listClients = [];
-            console.log(err);
-            Swal.fire('Error', err.error.msg, 'error');          
-          })
+    this.loadingClientsModal = true;
 
+    const execute = () => {
+      const reqId = ++this.modalClientSearchReqId;
+      const escaped = clean.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const regex = { $regex: escaped, $options: 'i' };
+
+      const query: any = {
+        desde: 0,
+        hasta: 30,
+        status: true,
+        $or: [
+          { telefono: regex },
+          { nombre: regex },
+          { correo: regex },
+          { cedula: regex },
+          { direccion: regex }
+        ]
+      };
+
+      this.clientesService.loadClientes(query)
+        .pipe(
+          finalize(() => {
+            if (reqId === this.modalClientSearchReqId) {
+              this.loadingClientsModal = false;
+            }
+          })
+        )
+        .subscribe({
+          next: ({clientes}) => {
+            if (reqId !== this.modalClientSearchReqId) {
+              return;
+            }
+            this.listClients = clientes || [];
+          },
+          error: (err) => {
+            if (reqId !== this.modalClientSearchReqId) {
+              return;
+            }
+            this.listClients = [];
+            Swal.fire('Error', err?.error?.msg || 'No se pudieron buscar clientes', 'error');
+          }
+        });
+    };
+
+    if (immediate) {
+      execute();
+    } else {
+      this.modalClientSearchTimer = setTimeout(execute, 300);
+    }
+  }
+
+  clearModalClientSearch(){
+    if (this.modalClientSearchTimer) {
+      clearTimeout(this.modalClientSearchTimer);
+      this.modalClientSearchTimer = null;
+    }
+    this.modalClientSearchReqId++;
+    this.modalClientSearchTerm = '';
+    this.listClients = [];
+    this.loadingClientsModal = false;
+    if (this.searchIC?.nativeElement) {
+      this.searchIC.nativeElement.value = '';
+    }
+    if (this.searchICC?.nativeElement) {
+      this.searchICC.nativeElement.value = '';
+    }
   }
 
   /** ================================================================
@@ -572,18 +634,142 @@ export class RifaComponent implements OnInit {
   /** ======================================================================
    * LOAD TICKETS
   ====================================================================== */
+  @ViewChild('ticketsViewport') ticketsViewport?: CdkVirtualScrollViewport;
+
   public tickets: Ticket[] = [];
+  public ticketRows: Ticket[][] = [];
+  public ticketColumns: number = 4;
+  public ticketRowHeight: number = 72;
+  public ticketViewportHeight: number = 560;
   public total: number = 0;
   public disponibles: number = 0;
   public apartados: number = 0;
   public pagados: number = 0;
+  public loadingTickets: boolean = false;
+  public loadingTicketsLabel: string = 'Cargando tickets...';
+  private ticketsReqId: number = 0;
   public query: any = {
     desde: 0,
     hasta: 1000,
     sort: {numero: 1}
   }
 
-  loadTickets(){
+  @HostListener('window:resize')
+  onWindowResize(): void {
+    this.updateTicketGridLayout();
+  }
+
+  private updateTicketGridLayout(): void {
+    const width = typeof window !== 'undefined' ? window.innerWidth : 1280;
+    let cols = 4;
+    let rowHeight = 70;
+
+    if (width < 360) {
+      cols = 3;
+      rowHeight = 68;
+    } else if (width < 576) {
+      cols = 4;
+      rowHeight = 70;
+    } else if (width < 768) {
+      cols = 5;
+      rowHeight = 74;
+    } else if (width < 992) {
+      cols = 6;
+      rowHeight = 76;
+    } else if (width < 1200) {
+      cols = 8;
+      rowHeight = 78;
+    } else if (width < 1440) {
+      cols = 10;
+      rowHeight = 80;
+    } else if (width < 1700) {
+      cols = 11;
+      rowHeight = 84;
+    } else if (width < 2100) {
+      cols = 12;
+      rowHeight = 88;
+    } else {
+      cols = 14;
+      rowHeight = 96;
+    }
+
+    const layoutChanged = cols !== this.ticketColumns || rowHeight !== this.ticketRowHeight;
+    this.ticketColumns = cols;
+    this.ticketRowHeight = rowHeight;
+
+    if (layoutChanged) {
+      this.rebuildTicketRows(false);
+    } else {
+      this.updateTicketViewportHeight();
+    }
+  }
+
+  private updateTicketViewportHeight(): void {
+    if (this.ticketRows.length === 0) {
+      this.ticketViewportHeight = 0;
+      return;
+    }
+
+    const winW = typeof window !== 'undefined' ? window.innerWidth : 1280;
+    const winH = typeof window !== 'undefined' ? window.innerHeight : 900;
+
+    let ratio = 0.72;
+    let minCap = 560;
+    if (winW < 768) {
+      ratio = 0.64;
+      minCap = 440;
+    } else if (winW >= 1600) {
+      ratio = 0.78;
+      minCap = 700;
+    }
+
+    const maxViewport = Math.max(minCap, Math.round(winH * ratio));
+    this.ticketViewportHeight = Math.min(this.ticketRows.length * this.ticketRowHeight + 16, maxViewport);
+
+    setTimeout(() => {
+      this.ticketsViewport?.checkViewportSize();
+    });
+  }
+
+  private rebuildTicketRows(scrollToTop: boolean = false): void {
+    const rows: Ticket[][] = [];
+    const cols = Math.max(1, this.ticketColumns);
+
+    for (let i = 0; i < this.tickets.length; i += cols) {
+      rows.push(this.tickets.slice(i, i + cols));
+    }
+
+    this.ticketRows = rows;
+    this.updateTicketViewportHeight();
+
+    setTimeout(() => {
+      this.ticketsViewport?.checkViewportSize();
+      if (scrollToTop) {
+        this.ticketsViewport?.scrollToIndex(0);
+      }
+    });
+  }
+
+  trackByRowIndex(index: number): number {
+    return index;
+  }
+
+  trackByTicketId(_index: number, ticket: Ticket): string {
+    return ticket.tid || ticket._id || ticket.numero;
+  }
+
+  get estadoActivo(): string {
+    return this.query.estado || 'total';
+  }
+
+  getPorcentajeTickets(cantidad: number): number {
+    if (!this.total || this.total <= 0) {
+      return 0;
+    }
+    return Math.round((cantidad / this.total) * 100);
+  }
+
+  loadTickets(loadingLabel: string = 'Actualizando tickets...'){
 
     this.query.rifa = this.rifa.rifid!;
 
@@ -593,18 +779,34 @@ export class RifaComponent implements OnInit {
       }
     }
 
+    const reqId = ++this.ticketsReqId;
+    this.loadingTicketsLabel = loadingLabel;
+    this.loadingTickets = true;
+
     this.ticketsService.loadTickets(this.query)
+        .pipe(
+          finalize(() => {
+            if (reqId === this.ticketsReqId) {
+              this.loadingTickets = false;
+            }
+          })
+        )
         .subscribe( ({tickets, total, disponibles, apartados, pagados}) => {
+
+          if (reqId !== this.ticketsReqId) {
+            return;
+          }
 
           this.tickets = tickets;
           this.total = total;
           this.disponibles = disponibles;
           this.apartados = apartados;
           this.pagados = pagados;
+          this.rebuildTicketRows(true);
 
         }, (err) => {
           console.log(err);
-          Swal.fire('Error', err.error.msg, 'error');          
+          Swal.fire('Error', err?.error?.msg || 'No se pudieron cargar los tickets', 'error');          
         })
 
   }
@@ -613,6 +815,13 @@ export class RifaComponent implements OnInit {
    * LOAD TICKETS POR ESTADO
   ====================================================================== */
   searchEstado(estado: string){
+
+    const labels: Record<string, string> = {
+      total: 'Cargando todos los tickets...',
+      Disponible: 'Filtrando disponibles...',
+      Apartado: 'Filtrando apartados...',
+      Pagado: 'Filtrando pagados...'
+    };
 
     if (estado === 'total') {
       delete this.query.estado;  
@@ -628,7 +837,7 @@ export class RifaComponent implements OnInit {
       }
     }   
 
-    this.loadTickets();
+    this.loadTickets(labels[estado] || 'Filtrando tickets...');
 
   }
 
@@ -730,8 +939,72 @@ export class RifaComponent implements OnInit {
       });
   }
 
+  // Sincroniza en segundo plano el ticket, sus tickets asociados y pagos del cliente
+  // sin reiniciar el modal ni romper el switch de "Unificar todos"
+  private syncTicketAfterSave(ticketId: string, preserveUnifiedMode: boolean = false): void {
+    if (!ticketId) {
+      return;
+    }
+
+    this.ticketsService.loadTicketID(ticketId)
+      .subscribe({
+        next: ({ ticket, ticketsCliente, pagosCliente }: any) => {
+          if (!ticket) {
+            return;
+          }
+
+          const currentId = this.ticketSelected?.tid || this.ticketSelected?._id;
+          const loadedId = ticket.tid || ticket._id;
+          if (currentId && loadedId && currentId !== loadedId) {
+            return;
+          }
+
+          this.ticketSelected = ticket;
+          this.ticketsCliente = ticketsCliente || [];
+          this.todosLosPagosCliente = pagosCliente || [];
+
+          if (!preserveUnifiedMode || this.ticketsCliente.length <= 1) {
+            this.verTodosTickets = false;
+          }
+
+          this.tickets.map((tic) => {
+            if ((tic.tid || tic._id) === loadedId) {
+              tic.estado = ticket.estado;
+              tic.nombre = ticket.nombre;
+              tic.disponible = ticket.disponible;
+              tic.fecha = ticket.fecha;
+              tic.totalPagado = ticket.totalPagado;
+            }
+          });
+
+          this.ticketUpdate.patchValue({
+            estado: ticket.estado,
+            disponible: ticket.disponible,
+            monto: ticket.monto
+          }, { emitEvent: false });
+
+          this.actualizarVistaTicket();
+        },
+        error: () => {
+          // Si falla el refresco silencioso, conservamos el estado ya actualizado localmente
+        }
+      });
+  }
+
+  private formatWhatsappAmount(amount: number): string {
+    const value = Math.round((Number(amount) || 0) * 100) / 100;
+    if (Number.isInteger(value)) {
+      return String(value);
+    }
+    return value.toFixed(2).replace('.', ',');
+  }
+
   // Función que se ejecuta al cargar y cada vez que el usuario cambia el Toggle
   actualizarVistaTicket() {
+    if (!this.ticketSelected) {
+      return;
+    }
+
     const idActual = this.ticketSelected.tid || this.ticketSelected._id;
 
     if (this.verTodosTickets && this.ticketsCliente.length > 1) {
@@ -739,8 +1012,8 @@ export class RifaComponent implements OnInit {
       // MODO CONSOLIDADO: TODOS LOS TICKETS
       // ==========================================
       this.numerosMostrar = this.ticketsCliente.map(t => `#${t.numero}`).join(', ');
-      this.montoMostrar = this.ticketsCliente.reduce((acc, t) => acc + (t.monto || 0), 0);
-      this.totalPaid = this.ticketsCliente.reduce((acc, t) => acc + (t.totalPagado || 0), 0);
+      this.montoMostrar = this.ticketsCliente.reduce((acc, t) => acc + (Number(t.monto) || 0), 0);
+      this.totalPaid = this.ticketsCliente.reduce((acc, t) => acc + (Number(t.totalPagado) || 0), 0);
       
       // Mostramos todos los pagos de todos sus tickets
       this.pagosDelTicket = this.todosLosPagosCliente;
@@ -755,35 +1028,43 @@ export class RifaComponent implements OnInit {
       // MODO UNITARIO: SOLO EL TICKET SELECCIONADO
       // ==========================================
       this.numerosMostrar = `#${this.ticketSelected.numero}`;
-      this.montoMostrar = this.ticketSelected.monto || 0;
-      this.totalPaid = this.ticketSelected.totalPagado || 0;
+      this.montoMostrar = Number(this.ticketSelected.monto) || 0;
+      this.totalPaid = Number(this.ticketSelected.totalPagado) || 0;
       this.estadoMostrar = this.ticketSelected.estado;
       this.paymentsTicket = this.ticketSelected.pagos || [];
 
       // Filtramos en memoria solo los pagos que pertenecen a este ticket
-      if (this.todosLosPagosCliente.length > 0) {
+      if (this.ticketSelected.estado === 'Disponible') {
+        this.pagosDelTicket = [];
+      } else if (this.todosLosPagosCliente.length > 0) {
         this.pagosDelTicket = this.todosLosPagosCliente.filter(
           p => (p.ticket?._id || p.ticket) === idActual
         );
-      } else if (this.ticketSelected.estado !== 'Disponible') {
+      } else if (idActual) {
         // Respaldo por si aún no actualizas el backend con pagosCliente
-        this.cargarPagosDelTicket(idActual!);
+        this.cargarPagosDelTicket(idActual);
       }
     }
 
     // Reconstruimos el mensaje de WhatsApp con los valores calculados
     let hora = new Date(this.rifa.fecha).getHours();
     let forma = 'AM';
-    if (hora > 12) {
-      hora -= 12;
+    if (hora >= 12) {
+      if (hora > 12) hora -= 12;
       forma = 'PM';
+    } else if (hora === 0) {
+      hora = 12;
     }
     const minutos = new Date(this.rifa.fecha).getMinutes().toString().padStart(2, '0');
     const etiquetaTicket = (this.verTodosTickets && this.ticketsCliente.length > 1) 
       ? `*Tickets (${this.ticketsCliente.length}):*` 
       : `*Ticket:*`;
 
-    this.ticketWhatsapp = `Hola, *${this.ticketSelected.nombre}* \n${this.rifa.admin.empresa} \n${this.rifa.name} \n${etiquetaTicket} ${this.numerosMostrar} \n*Valor Total:* $${this.montoMostrar.toFixed(2)} \n*Pagado:* $${this.totalPaid.toFixed(2)} \n*Resta:* $${(this.montoMostrar - this.totalPaid).toFixed(2)} \n*Agencia:* ${this.rifa.loteria} \n*Fecha:* ${new Date(this.rifa.fecha).getDate()}/${new Date(this.rifa.fecha).getMonth() + 1}/${new Date(this.rifa.fecha).getFullYear()} ${hora}:${minutos} ${forma}`;
+    const valorFmt = this.formatWhatsappAmount(this.montoMostrar);
+    const pagadoFmt = this.formatWhatsappAmount(this.totalPaid);
+    const restaFmt = this.formatWhatsappAmount(Math.max(0, this.montoMostrar - this.totalPaid));
+
+    this.ticketWhatsapp = `Hola, *${this.ticketSelected.nombre}* \n${this.rifa.admin.empresa} \n${this.rifa.name} \n${etiquetaTicket} ${this.numerosMostrar} \n*Valor Total:* $${valorFmt} \n*Pagado:* $${pagadoFmt} \n*Resta:* $${restaFmt} \n*Agencia:* ${this.rifa.loteria} \n*Fecha:* ${new Date(this.rifa.fecha).getDate()}/${new Date(this.rifa.fecha).getMonth() + 1}/${new Date(this.rifa.fecha).getFullYear()} ${hora}:${minutos} ${forma}`;
   }
 
 
@@ -825,7 +1106,11 @@ export class RifaComponent implements OnInit {
             this.cargarPagosDelTicket(ticket.tid! || ticket._id!);
           }
           
-          this.ticketWhatsapp = `Hola, *${this.ticketSelected.nombre}* \n${this.rifa.admin.empresa} \n ${this.rifa.name} \n*Ticket:* ${this.ticketSelected.numero} \n*Valor:* $${this.ticketSelected.monto} \n*Pagado:* $${this.totalPaid} \n*Resta:* $${this.ticketSelected.monto - this.totalPaid} \n*Agencia:* ${this.rifa.loteria} \n*Fecha:* ${new Date(this.rifa.fecha).getDate()}/${new Date(this.rifa.fecha).getMonth()+1}/${new Date(this.rifa.fecha).getFullYear()} ${hora}:${new Date(this.rifa.fecha).getMinutes()} ${forma}  `;
+          const valorFmt = this.formatWhatsappAmount(this.ticketSelected.monto || 0);
+      const pagadoFmt = this.formatWhatsappAmount(this.totalPaid || 0);
+      const restaFmt = this.formatWhatsappAmount(Math.max(0, (this.ticketSelected.monto || 0) - (this.totalPaid || 0)));
+      const minutos = new Date(this.rifa.fecha).getMinutes().toString().padStart(2, '0');
+      this.ticketWhatsapp = `Hola, *${this.ticketSelected.nombre}* \n${this.rifa.admin.empresa} \n${this.rifa.name} \n*Ticket:* #${this.ticketSelected.numero} \n*Valor Total:* $${valorFmt} \n*Pagado:* $${pagadoFmt} \n*Resta:* $${restaFmt} \n*Agencia:* ${this.rifa.loteria} \n*Fecha:* ${new Date(this.rifa.fecha).getDate()}/${new Date(this.rifa.fecha).getMonth()+1}/${new Date(this.rifa.fecha).getFullYear()} ${hora}:${minutos} ${forma}`;
           // this.ticketWhatsapp = `Hola, *${this.ticketSelected.nombre}* \n${this.rifa.admin.empresa} \n*Premio:* ${this.rifa.name} \n*Numero:* ${this.ticketSelected.numero} \n*Valor:* $${this.ticketSelected.monto} \n*Pagado:* $${this.totalPaid} \n*Resta:* $${this.ticketSelected.monto - this.totalPaid} \n*Loteria:* ${this.rifa.loteria} \n*Fecha:* ${new Date(this.rifa.fecha).getDate()}/${new Date(this.rifa.fecha).getMonth()+1}/${new Date(this.rifa.fecha).getFullYear()} ${hora}:${new Date(this.rifa.fecha).getMinutes()} ${forma}  \n\n Ticket ${this.ticketSelected.estado}, para estar enterado de nuestros sorteos, sigue nuestro canal de Whatsapp e Instagram abajo de dejo los links suerte. \n\n **Instagram** \nhttps://instagram.com/r_aurinegros \n\n **Whatsapp** \n https://whatsapp.com/channel/0029VbAM4QN5fM5hiVUOgQ0N`;
           
           this.tickets.map((tic) => {
@@ -948,40 +1233,48 @@ export class RifaComponent implements OnInit {
 
         // 2. Evaluamos si el único ticket enviado cayó en exitosos o fallidos
         if (resp.exitosos && resp.exitosos.length > 0) {
-          const ticketReservado = resp.exitosos[0];          
+          const ticketReservado = resp.exitosos[0];
+          const reservedId = ticketReservado.id || this.ticketUpdate.value.tid;
 
           // Actualizamos la tabla visual
           this.tickets.map((tic) => {
-            if (tic.tid === ticketReservado.id) {
+            if (tic.tid === reservedId) {
               tic.estado = ticketReservado.estado;
               tic.nombre = formData.nombre;
               tic.fecha = ticketReservado.fecha;
+              tic.disponible = false;
             }
           });
 
           this.ticketUpdateSubmitted = false;
 
-          // Reconstruimos el ticket seleccionado para el mensaje de WhatsApp
-          this.ticketSelected = { 
+          // Actualizamos el formulario y el ticket seleccionado de inmediato para reflejar el nuevo estado en todos los tabs (incluyendo Imagen)
+          this.ticketUpdate.patchValue({
+            estado: ticketReservado.estado,
+            disponible: false
+          }, { emitEvent: false });
+
+          this.ticketSelected = {
+            ...this.ticketSelected,
             ...this.ticketUpdate.value,
-            numero: ticketReservado.numero,
+            tid: reservedId,
+            _id: reservedId,
+            numero: ticketReservado.numero ?? this.ticketSelected?.numero,
             estado: ticketReservado.estado,
             fecha: ticketReservado.fecha,
+            monto: Number(this.ticketUpdate.value.monto) || 0,
+            totalPagado: 0,
+            pagos: [],
+            disponible: false
           };
 
-          // Formateo seguro de hora AM/PM
-          let hora = new Date(this.rifa.fecha).getHours();
-          let minutos = new Date(this.rifa.fecha).getMinutes().toString().padStart(2, '0'); // Evita que los minutos salgan como "5" en vez de "05"
-          let forma = 'AM';
-          
-          if (hora >= 12) {
-            if (hora > 12) hora -= 12;
-            forma = 'PM';
-          } else if (hora === 0) {
-            hora = 12;
+          this.verTodosTickets = false;
+          this.actualizarVistaTicket();
+
+          // Recargamos silenciosamente el ticket completo + ticketsCliente/pagosCliente para habilitar el switch de unificar si el cliente ya tiene más tickets
+          if (reservedId) {
+            this.syncTicketAfterSave(reservedId, false);
           }
-          
-          this.ticketWhatsapp = `Hola, *${this.ticketSelected.nombre}* \n${this.rifa.admin.empresa} \n ${this.rifa.name} \n*Ticket:* ${this.ticketSelected.numero} \n*Valor:* $${this.ticketSelected.monto} \n*Pagado:* $${this.totalPaid} \n*Resta:* $${this.ticketSelected.monto - this.totalPaid} \n*Agencia:* ${this.rifa.loteria} \n*Fecha:* ${new Date(this.rifa.fecha).getDate()}/${new Date(this.rifa.fecha).getMonth()+1}/${new Date(this.rifa.fecha).getFullYear()} ${hora}:${minutos} ${forma}  `;
           
           Swal.fire('Estupendo', 'Se ha reservado el ticket exitosamente', 'success');
 
@@ -1036,21 +1329,18 @@ export class RifaComponent implements OnInit {
             if (tic.tid === ticket.tid) {
               tic.estado = ticket.estado;
               tic.nombre = ticket.nombre;
+              tic.disponible = ticket.disponible;
             }
           });
 
           this.ticketUpdateSubmitted = false;
           this.ticketSelected = ticket;
+          this.actualizarVistaTicket();
 
-          let hora = new Date(this.rifa.fecha).getHours();
-          let forma = 'AM';
-          if (hora > 12) {
-            hora -= 12;
-            forma = 'PM';
+          const updatedId = ticket.tid || ticket._id;
+          if (updatedId) {
+            this.syncTicketAfterSave(updatedId, true);
           }
-          
-          this.ticketWhatsapp = `Hola, *${this.ticketSelected.nombre}* \n${this.rifa.admin.empresa} \n ${this.rifa.name} \n*Ticket:* ${this.ticketSelected.numero} \n*Valor:* $${this.ticketSelected.monto} \n*Pagado:* $${this.totalPaid} \n*Resta:* $${this.ticketSelected.monto - this.totalPaid} \n*Agencia:* ${this.rifa.loteria} \n*Fecha:* ${new Date(this.rifa.fecha).getDate()}/${new Date(this.rifa.fecha).getMonth()+1}/${new Date(this.rifa.fecha).getFullYear()} ${hora}:${new Date(this.rifa.fecha).getMinutes()} ${forma}  `;
-          // this.ticketWhatsapp = `Hola, *${this.ticketSelected.nombre}* \n${this.rifa.admin.empresa} \n*Premio:* ${this.rifa.name} \n*Numero:* ${this.ticketSelected.numero} \n*Valor:* $${this.ticketSelected.monto} \n*Pagado:* $${this.totalPaid} \n*Resta:* $${this.ticketSelected.monto - this.totalPaid} \n*Loteria:* ${this.rifa.loteria} \n*Fecha:* ${new Date(this.rifa.fecha).getDate()}/${new Date(this.rifa.fecha).getMonth()+1}/${new Date(this.rifa.fecha).getFullYear()} ${hora}:${new Date(this.rifa.fecha).getMinutes()} ${forma}  \n\n Ticket ${this.ticketSelected.estado}, para estar enterado de nuestros sorteos, sigue nuestro canal de Whatsapp e Instagram abajo de dejo los links suerte. \n\n **Instagram** \nhttps://instagram.com/r_aurinegros \n\n **Whatsapp** \n https://whatsapp.com/channel/0029VbAM4QN5fM5hiVUOgQ0N`;
           
           Swal.fire('Estupendo', 'Se ha actualizado el ticket exitosamente', 'success');
 
@@ -1184,9 +1474,12 @@ export class RifaComponent implements OnInit {
               
               this.ticketSelected = ticket;
               this.paymentsTicket = [];
-              this.totalPaid = ticket.totalPagado!;
+              this.totalPaid = ticket.totalPagado || 0;
               this.rifa.rezagados = rezagados;
               this.pagosDelTicket = [];
+              this.ticketsCliente = [];
+              this.todosLosPagosCliente = [];
+              this.verTodosTickets = false;
 
               this.ticketUpdate.reset({
                 tid: ticket.tid!,
@@ -1194,6 +1487,8 @@ export class RifaComponent implements OnInit {
                 vendedor: this.user.uid!,
                 disponible: true
               });
+
+              this.actualizarVistaTicket();
 
               Swal.fire('Estupendo', 'Se ha limpiado el ticket exitosamente', 'success');
 
@@ -1403,18 +1698,12 @@ export class RifaComponent implements OnInit {
           });
 
           this.ticketSelected = ticket;
+          this.actualizarVistaTicket();
 
-          let hora = new Date(this.rifa.fecha).getHours();
-          let forma = 'AM';
-
-          if (hora > 12) {
-            hora -= 12;
-            forma = 'PM';
+          const updatedId = ticket.tid || ticket._id;
+          if (updatedId) {
+            this.syncTicketAfterSave(updatedId, true);
           }
-          
-          this.ticketWhatsapp = `Hola, *${this.ticketSelected.nombre}* \n${this.rifa.admin.empresa} \n ${this.rifa.name} \n*Ticket:* ${this.ticketSelected.numero} \n*Valor:* $${this.ticketSelected.monto} \n*Pagado:* $${this.totalPaid} \n*Resta:* $${this.ticketSelected.monto - this.totalPaid} \n*Agencia:* ${this.rifa.loteria} \n*Fecha:* ${new Date(this.rifa.fecha).getDate()}/${new Date(this.rifa.fecha).getMonth()+1}/${new Date(this.rifa.fecha).getFullYear()} ${hora}:${new Date(this.rifa.fecha).getMinutes()} ${forma}  `;
-          // this.ticketWhatsapp = `Hola, *${this.ticketSelected.nombre}* \n${this.rifa.admin.empresa} \n*Premio:* ${this.rifa.name} \n*Numero:* ${this.ticketSelected.numero} \n*Valor:* $${this.ticketSelected.monto} \n*Pagado:* $${this.totalPaid} \n*Resta:* $${this.ticketSelected.monto - this.totalPaid} \n*Loteria:* ${this.rifa.loteria} \n*Fecha:* ${new Date(this.rifa.fecha).getDate()}/${new Date(this.rifa.fecha).getMonth()+1}/${new Date(this.rifa.fecha).getFullYear()} ${hora}:${new Date(this.rifa.fecha).getMinutes()} ${forma}  \n\n Ticket ${this.ticketSelected.estado}, para estar enterado de nuestros sorteos, sigue nuestro canal de Whatsapp e Instagram abajo de dejo los links suerte. \n\n **Instagram** \nhttps://instagram.com/r_aurinegros \n\n **Whatsapp** \n https://whatsapp.com/channel/0029VbAM4QN5fM5hiVUOgQ0N`;
-          
 
           this.desc.nativeElement.value = '';
           this.monto.nativeElement.value = '';
@@ -1493,18 +1782,12 @@ export class RifaComponent implements OnInit {
           });
 
           this.ticketSelected = ticket;
+          this.actualizarVistaTicket();
 
-          let hora = new Date(this.rifa.fecha).getHours();
-          let forma = 'AM';
-
-          if (hora > 12) {
-            hora -= 12;
-            forma = 'PM';
+          const updatedId = ticket.tid || ticket._id;
+          if (updatedId) {
+            this.syncTicketAfterSave(updatedId, true);
           }
-          
-          this.ticketWhatsapp = `Hola, * ${this.ticketSelected.nombre.toUpperCase()} * \n${this.rifa.admin.empresa || ''} \n ${this.rifa.name} \n*Ticket:* ${this.ticketSelected.numero} \n*Valor:* $${this.ticketSelected.monto} \n*Pagado:* $${this.totalPaid} \n*Resta:* $${this.ticketSelected.monto - this.totalPaid} \n*Agencia:* ${this.rifa.loteria} \n*Fecha:* ${new Date(this.rifa.fecha).getDate()}/${new Date(this.rifa.fecha).getMonth()+1}/${new Date(this.rifa.fecha).getFullYear()} ${hora}:${new Date(this.rifa.fecha).getMinutes()} ${forma} `;
-          // this.ticketWhatsapp = `Hola, * ${this.ticketSelected.nombre.toUpperCase()} * \n${this.rifa.admin.empresa || ''} \n*Premio:* ${this.rifa.name} \n*Numero:* ${this.ticketSelected.numero} \n*Valor:* $${this.ticketSelected.monto} \n*Pagado:* $${this.totalPaid} \n*Resta:* $${this.ticketSelected.monto - this.totalPaid} \n*Loteria:* ${this.rifa.loteria} \n*Fecha:* ${new Date(this.rifa.fecha).getDate()}/${new Date(this.rifa.fecha).getMonth()+1}/${new Date(this.rifa.fecha).getFullYear()} ${hora}:${new Date(this.rifa.fecha).getMinutes()} ${forma} \n\n Ticket ${this.ticketSelected.estado}, para estar enterado de nuestros sorteos, sigue nuestro canal de Whatsapp e Instagram abajo de dejo los links suerte. \n\n **Instagram** \nhttps://instagram.com/r_aurinegros \n\n **Whatsapp** \n https://whatsapp.com/channel/0029VbAM4QN5fM5hiVUOgQ0N`;
-          
 
           this.desc.nativeElement.value = '';
           this.monto.nativeElement.value = '';
@@ -1637,42 +1920,123 @@ export class RifaComponent implements OnInit {
   }
 
   /** ================================================================
-   *   SEARCH TICKET FOR CLIENT
+   *   SEARCH TICKET FOR CLIENT & NUMBER (DEBOUNCE + SIN RETRASO DE TECLA)
   ==================================================================== */
-  search(busqueda: string){
+  public clientSearchTerm: string = '';
+  public numberSearchTerm: string = '';
+  private clientSearchTimer: any = null;
+  private numberSearchTimer: any = null;
+  private lastAppliedClientSearch: string = '';
+  private lastAppliedNumberSearch: string = '';
 
-    if (busqueda.length < 2 || busqueda.length === 0) {
-      delete this.query['$or'];
-    }else{
-      const regex = { $regex: busqueda, $options: 'i' }; // Construir regex      
+  private escapeRegex(value: string): string {
+    return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+
+  search(busqueda: string, immediate: boolean = false){
+    this.clientSearchTerm = busqueda || '';
+
+    if (this.clientSearchTimer) {
+      clearTimeout(this.clientSearchTimer);
+      this.clientSearchTimer = null;
+    }
+
+    const execute = () => {
+      const clean = this.clientSearchTerm.trim();
+
+      if (clean.length === 0) {
+        if (this.lastAppliedClientSearch === '' && !this.query['$or']) {
+          return;
+        }
+        delete this.query['$or'];
+        this.lastAppliedClientSearch = '';
+        this.query.desde = 0;
+        this.loadTickets('Restaurando tickets...');
+        return;
+      }
+
+      if (clean.length < 2) {
+        if (this.lastAppliedClientSearch !== '') {
+          delete this.query['$or'];
+          this.lastAppliedClientSearch = '';
+          this.query.desde = 0;
+          this.loadTickets('Restaurando tickets...');
+        }
+        return;
+      }
+
+      if (clean === this.lastAppliedClientSearch) {
+        return;
+      }
+
+      const regex = { $regex: this.escapeRegex(clean), $options: 'i' };
       this.query.$or = [
         { telefono: regex },
         { nombre: regex },
         { correo: regex },
         { cedula: regex }
       ];
+      this.lastAppliedClientSearch = clean;
+      this.query.desde = 0;
+      this.loadTickets(`Buscando "${clean}"...`);
+    };
+
+    if (immediate || this.clientSearchTerm.trim().length === 0) {
+      execute();
+    } else {
+      this.clientSearchTimer = setTimeout(execute, 400);
     }
+  }
 
-    this.loadTickets();
-
+  clearClientSearch(){
+    this.search('', true);
   }
 
   /** ================================================================
-   *   SEARCH TICKET FOR CLIENT
+   *   SEARCH TICKET BY NUMBER (DEBOUNCE + DESDE 1 DÍGITO)
   ==================================================================== */
-  searchNumber(busqueda: string){
+  searchNumber(busqueda: string, immediate: boolean = false){
+    this.numberSearchTerm = busqueda || '';
 
-    if (busqueda.length < 2 || busqueda.length === 0) {
-      delete this.query['$or'];
-    }else{
-      const regex = { $regex: busqueda, $options: 'i' }; // Construir regex      
-      this.query.$or = [
-        { numero: regex }
-      ];
+    if (this.numberSearchTimer) {
+      clearTimeout(this.numberSearchTimer);
+      this.numberSearchTimer = null;
     }
 
-    this.loadTickets();
+    const execute = () => {
+      const clean = this.numberSearchTerm.trim();
 
+      if (clean.length === 0) {
+        if (this.lastAppliedNumberSearch === '' && !this.query['numero']) {
+          return;
+        }
+        delete this.query['numero'];
+        this.lastAppliedNumberSearch = '';
+        this.query.desde = 0;
+        this.loadTickets('Restaurando tickets...');
+        return;
+      }
+
+      if (clean === this.lastAppliedNumberSearch) {
+        return;
+      }
+
+      const regex = { $regex: this.escapeRegex(clean), $options: 'i' };
+      this.query.numero = regex;
+      this.lastAppliedNumberSearch = clean;
+      this.query.desde = 0;
+      this.loadTickets(`Buscando ticket #${clean}...`);
+    };
+
+    if (immediate || this.numberSearchTerm.trim().length === 0) {
+      execute();
+    } else {
+      this.numberSearchTimer = setTimeout(execute, 350);
+    }
+  }
+
+  clearNumberSearch(){
+    this.searchNumber('', true);
   }
 
   /** ================================================================
@@ -2020,10 +2384,11 @@ export class RifaComponent implements OnInit {
   ==================================================================== */
   sendWhatsappOld(msg: string){
     
-    let text = msg.replaceAll(' ','+').replaceAll('\n' , '%0A');
+    const text = encodeURIComponent(msg || '');
+    const phone = String(this.ticketSelected?.telefono || '').replace(/[^\d]/g, '');
 
-    // window.open(`https://wa.me/${this.ticketSelected.telefono}?text=${text}`, '_blank')
-    window.open(`whatsapp://send?text=${text}&phone=${this.ticketSelected.telefono}`);
+    // window.open(`https://wa.me/${phone}?text=${text}`, '_blank')
+    window.open(`whatsapp://send?phone=${phone}&text=${text}`);
     
   }
 
@@ -2383,7 +2748,7 @@ export class RifaComponent implements OnInit {
         </div>`,
       focusConfirm: false,
       showCancelButton: true,
-      confirmButtonText: '<i class="mdi mdi-whatsapp"></i> Enviar',
+      confirmButtonText: '<i class="bi bi-whatsapp"></i> Enviar',
       confirmButtonColor: '#25D366',
       cancelButtonText: 'Cancelar',
       preConfirm: () => {
@@ -4749,14 +5114,22 @@ export class RifaComponent implements OnInit {
         hora -= 12;
         forma = 'PM';
       }
-      this.ticketWhatsapp = `Hola, *${this.ticketSelected.nombre}* \n${this.rifa.admin.empresa} \n ${this.rifa.name} \n*Ticket:* ${this.ticketSelected.numero} \n*Valor:* $${this.ticketSelected.monto} \n*Pagado:* $${this.totalPaid} \n*Resta:* $${this.ticketSelected.monto - this.totalPaid} \n*Agencia:* ${this.rifa.loteria} \n*Fecha:* ${new Date(this.rifa.fecha).getDate()}/${new Date(this.rifa.fecha).getMonth()+1}/${new Date(this.rifa.fecha).getFullYear()} ${hora}:${new Date(this.rifa.fecha).getMinutes()} ${forma}  `;
+      const valorFmt = this.formatWhatsappAmount(this.ticketSelected.monto || 0);
+      const pagadoFmt = this.formatWhatsappAmount(this.totalPaid || 0);
+      const restaFmt = this.formatWhatsappAmount(Math.max(0, (this.ticketSelected.monto || 0) - (this.totalPaid || 0)));
+      const minutos = new Date(this.rifa.fecha).getMinutes().toString().padStart(2, '0');
+      this.ticketWhatsapp = `Hola, *${this.ticketSelected.nombre}* \n${this.rifa.admin.empresa} \n${this.rifa.name} \n*Ticket:* #${this.ticketSelected.numero} \n*Valor Total:* $${valorFmt} \n*Pagado:* $${pagadoFmt} \n*Resta:* $${restaFmt} \n*Agencia:* ${this.rifa.loteria} \n*Fecha:* ${new Date(this.rifa.fecha).getDate()}/${new Date(this.rifa.fecha).getMonth()+1}/${new Date(this.rifa.fecha).getFullYear()} ${hora}:${minutos} ${forma}`;
       
       this.cargarPagosDelTicket(this.ticketSelected.tid!);
 
       if (unique) {
+        this.ticketUpdate.patchValue({ estado: this.ticketSelected.estado }, { emitEvent: false });
         this.actualizarVistaTicket();
-        this.ticketUpdate.value.estado = this.ticketSelected.estado;
-        
+      }
+
+      const paidTicketId = this.ticketSelected.tid || this.ticketSelected._id;
+      if (paidTicketId) {
+        this.syncTicketAfterSave(paidTicketId, true);
       }
 
 
@@ -4805,16 +5178,91 @@ export class RifaComponent implements OnInit {
   }
 
   /** ================================================================
-   *   BUSQUEDAS
+   *   BUSQUEDAS (PAGO MÚLTIPLE)
   ==================================================================== */
+  public listClientsMulti: Client[] = [];
+  public loadingClientsMulti: boolean = false;
+  public searchMultiTerm: string = '';
+  private multiSearchTimer: any = null;
+  private multiSearchReqId: number = 0;
+
   nuevaBusquedaMulti(termino: string) {
+    this.searchMultiTerm = termino || '';
+
     // Si ya había un cliente seleccionado y el cajero vuelve a teclear, limpiamos la ficha
     if (this.clienteMulti) {
-        this.limpiarMultiAbono();
+      this.limpiarMultiAbono(false);
     }
-    
-    // Ejecutamos tu función de búsqueda normal
-    this.searchClients(termino);
+
+    if (this.multiSearchTimer) {
+      clearTimeout(this.multiSearchTimer);
+      this.multiSearchTimer = null;
+    }
+
+    const clean = this.searchMultiTerm.trim();
+
+    if (clean.length < 2) {
+      this.multiSearchReqId++;
+      this.listClientsMulti = [];
+      this.loadingClientsMulti = false;
+      return;
+    }
+
+    this.loadingClientsMulti = true;
+
+    this.multiSearchTimer = setTimeout(() => {
+      const reqId = ++this.multiSearchReqId;
+      const escaped = clean.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const regex = { $regex: escaped, $options: 'i' };
+
+      const query: any = {
+        desde: 0,
+        hasta: 30,
+        status: true,
+        $or: [
+          { nombre: regex },
+          { telefono: regex },
+          { cedula: regex },
+          { direccion: regex },
+          { correo: regex }
+        ]
+      };
+
+      this.clientesService.loadClientes(query)
+        .pipe(
+          finalize(() => {
+            if (reqId === this.multiSearchReqId) {
+              this.loadingClientsMulti = false;
+            }
+          })
+        )
+        .subscribe({
+          next: ({ clientes }) => {
+            if (reqId !== this.multiSearchReqId) {
+              return;
+            }
+            this.listClientsMulti = clientes || [];
+          },
+          error: (err) => {
+            if (reqId !== this.multiSearchReqId) {
+              return;
+            }
+            this.listClientsMulti = [];
+            Swal.fire('Error', err?.error?.msg || 'No se pudieron buscar clientes', 'error');
+          }
+        });
+    }, 250);
+  }
+
+  limpiarBusquedaMulti() {
+    if (this.multiSearchTimer) {
+      clearTimeout(this.multiSearchTimer);
+      this.multiSearchTimer = null;
+    }
+    this.multiSearchReqId++;
+    this.searchMultiTerm = '';
+    this.listClientsMulti = [];
+    this.loadingClientsMulti = false;
   }
   
 
@@ -4831,7 +5279,7 @@ export class RifaComponent implements OnInit {
   // 1. Al seleccionar el cliente en el buscador
   seleccionarClienteMulti(cliente: any) {
     this.clienteMulti = cliente;
-    this.listClients = []; // Ocultamos el dropdown de búsqueda
+    this.limpiarBusquedaMulti(); // Ocultamos la lista de búsqueda y limpiamos término
     this.loadingDeudas = true; // Encendemos el loading
 
     // Armamos el query para pedirle al backend SOLO los tickets de este cliente en ESTA rifa
@@ -4997,13 +5445,16 @@ export class RifaComponent implements OnInit {
   }
 
   // 4. Limpieza del modal
-  limpiarMultiAbono() {
+  limpiarMultiAbono(resetSearch: boolean = true) {
     this.clienteMulti = null;
     this.ticketsCliente = [];
     this.deudaTotal = 0;
     this.abonoGlobal = null;
     this.abonoRestante = 0;
     this.nuevoAbonoMulti = { metodoId: '', descripcion: '', monto: null, tasa: null, equivalencia: null };
+    if (resetSearch) {
+      this.limpiarBusquedaMulti();
+    }
   }
 
   // 5. Preparar el guardado

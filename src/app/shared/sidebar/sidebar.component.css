@@ -1,0 +1,150 @@
+.app-sidebar-header {
+  height: var(--app-topbar-height);
+  border-bottom: 1px solid var(--app-border);
+  flex-shrink: 0;
+}
+
+.app-brand-text {
+  color: var(--app-text-primary);
+  font-size: 0.95rem;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.app-nav-section + .app-nav-section {
+  margin-top: 1rem;
+}
+
+.app-nav-group-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.35rem 0.75rem;
+  margin-bottom: 0.25rem;
+  background: transparent;
+  border: 0;
+  color: var(--app-text-muted);
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.app-nav-group-btn:hover {
+  color: var(--app-text-secondary);
+}
+
+.app-nav-chevron {
+  font-size: 0.7rem;
+  transition: transform 0.18s ease;
+}
+
+.app-nav-chevron.is-open {
+  transform: rotate(180deg);
+}
+
+.app-nav-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.app-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: var(--app-radius-sm);
+  color: var(--app-text-secondary);
+  font-size: 0.875rem;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.app-nav-link i {
+  font-size: 1.05rem;
+  width: 1.25rem;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.app-nav-link:hover {
+  background-color: var(--app-bg-hover);
+  color: var(--app-text-primary);
+}
+
+.app-nav-link.active {
+  background-color: var(--app-bg-active);
+  color: var(--app-nav-active-color);
+}
+
+.app-nav-link.active i {
+  color: var(--app-accent);
+}
+
+.app-nav-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.app-sidebar-footer {
+  border-top-color: var(--app-border) !important;
+  flex-shrink: 0;
+}
+
+.app-user-card {
+  transition: background-color 0.15s ease;
+}
+
+.app-user-card:hover,
+.app-user-card.active {
+  background-color: var(--app-bg-hover);
+}
+
+.app-sidebar-avatar {
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--app-border-strong);
+  background-color: var(--app-bg-elevated);
+}
+
+.app-user-role {
+  font-size: 0.75rem;
+  color: var(--app-text-muted);
+}
+
+/* Estado colapsado solo en escritorio (lg+) */
+@media (min-width: 992px) {
+  .app-sidebar.is-collapsed .app-brand-text,
+  .app-sidebar.is-collapsed .app-nav-group-btn,
+  .app-sidebar.is-collapsed .app-nav-text,
+  .app-sidebar.is-collapsed .app-user-meta {
+    display: none;
+  }
+
+  .app-sidebar.is-collapsed .app-sidebar-header {
+    justify-content: center !important;
+    padding-inline: 0.5rem !important;
+  }
+
+  .app-sidebar.is-collapsed .app-nav-section + .app-nav-section {
+    margin-top: 0.5rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--app-border);
+  }
+
+  .app-sidebar.is-collapsed .app-nav-link {
+    justify-content: center;
+    padding: 0.65rem;
+  }
+
+  .app-sidebar.is-collapsed .app-user-card {
+    justify-content: center;
+    padding: 0.45rem !important;
+  }
+}
