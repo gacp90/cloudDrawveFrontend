@@ -4363,7 +4363,6 @@ export class RifaComponent implements OnInit {
       next: ({templates, total}) => {
         // Meta devuelve un array de plantillas. Filtramos solo las 'APPROVED'
         this.templates = templates;
-        console.log('Plantillas cargadas:', this.templates);
         this.showTemplateModal = true; // Abrimos el modal una vez cargadas
       },
       error: (err) => {
@@ -4409,28 +4408,31 @@ export class RifaComponent implements OnInit {
     const ticketsAgrupados = new Map<string, any>();
     // Asumo que iteramos sobre this.tickets (ajusta las propiedades según tu modelo de Mongoose/Angular)
 
-    let saldo = 0;
-
+    
     this.tickets.forEach(ticket => {
-
       if (ticket.disponible) {
         return;
       }
 
-      // Limpieza del número de teléfono
-      const phone = ticket.telefono.trim().replace(/\s/g, '').replace(/[^\d]/g, '');
-      saldo += (ticket.monto - ticket.totalPagado! || 0)
-      
-      if (!phone) return; // Si no hay teléfono, lo saltamos
-      // Si el teléfono ya existe en el grupo, le agregamos el ticket
+      // Limpieza segura del número de teléfono
+      const phone = (ticket.telefono || '').trim().replace(/\s/g, '').replace(/[^\d]/g, '');
+      if (!phone) return;
+
+      // Cálculo seguro del saldo pendiente de este ticket (evita NaN y saldos negativos)
+      const monto = Number(ticket.monto) || 0;
+      const pagado = Number(ticket.totalPagado) || 0;
+      const saldoTicket = Math.max(0, monto - pagado);
+
       if (ticketsAgrupados.has(phone)) {
-        ticketsAgrupados.get(phone).numeros.push(ticket.numero);
+        const cliente = ticketsAgrupados.get(phone);
+        cliente.numeros.push(ticket.numero);
+        cliente.saldo = Number((cliente.saldo + saldoTicket).toFixed(2));
       } else {
-        // Si no existe, lo creamos
         ticketsAgrupados.set(phone, {
-          phone: phone,
-          nombre: ticket.nombre, // Tomamos el nombre del cliente
-          numeros: [ticket.numero]       // Iniciamos el array de números con este primer ticket
+          phone,
+          nombre: ticket.nombre,
+          numeros: [ticket.numero],
+          saldo: Number(saldoTicket.toFixed(2))
         });
       }
     });
@@ -4446,7 +4448,7 @@ export class RifaComponent implements OnInit {
       const parametrosDinamicos = mapeoPlantilla.map((variable: string) => {
         if (variable === 'name') return grupo.nombre;
         if (variable === 'number') return ticketsString; // Aquí inyectamos el string agrupado
-        if (variable === 'saldo') return `${saldo} $`; // Saldo Pendiente
+        if (variable === 'saldo') return `${grupo.saldo}$`; // Saldo Pendiente
         
         return ''; 
       }); 
@@ -4466,7 +4468,7 @@ export class RifaComponent implements OnInit {
       langCode: this.templateSelectedApi.language,
       customers: customersPayload
     };
-    
+
     // ==========================================
     // 4. ENVÍO AL BACKEND
     // ==========================================
@@ -4673,7 +4675,7 @@ export class RifaComponent implements OnInit {
 
   public btnpaid: boolean = false;
 
-  addPaidNew(): void { 
+  addPaidNew(unique: boolean = false): void { 
 
     this.btnpaid = true;
     const deuda = this.ticketSelected.monto! - this.ticketSelected.totalPagado!;
@@ -4750,6 +4752,13 @@ export class RifaComponent implements OnInit {
       this.ticketWhatsapp = `Hola, *${this.ticketSelected.nombre}* \n${this.rifa.admin.empresa} \n ${this.rifa.name} \n*Ticket:* ${this.ticketSelected.numero} \n*Valor:* $${this.ticketSelected.monto} \n*Pagado:* $${this.totalPaid} \n*Resta:* $${this.ticketSelected.monto - this.totalPaid} \n*Agencia:* ${this.rifa.loteria} \n*Fecha:* ${new Date(this.rifa.fecha).getDate()}/${new Date(this.rifa.fecha).getMonth()+1}/${new Date(this.rifa.fecha).getFullYear()} ${hora}:${new Date(this.rifa.fecha).getMinutes()} ${forma}  `;
       
       this.cargarPagosDelTicket(this.ticketSelected.tid!);
+
+      if (unique) {
+        this.actualizarVistaTicket();
+        this.ticketUpdate.value.estado = this.ticketSelected.estado;
+        
+      }
+
 
       this.tickets.map((tic) => {
         if (tic.tid === (this.ticketSelected.tid || this.ticketSelected._id)) {

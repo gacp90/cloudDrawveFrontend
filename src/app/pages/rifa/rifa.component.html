@@ -776,7 +776,7 @@
                                     </div>
                                     
                                     <div class="col-md-12 form-group mb-3 mt-2">
-                                        <button (click)="addPaidNew()" 
+                                        <button (click)="addPaidNew(true)" 
                                                 [disabled]="btnpaid || ticketSelected.estado === 'Pagado' || nuevoPago.equivalencia <= 0 || !nuevoPago.metodoId || nuevoPago.tasa <= 0" 
                                                 type="button" 
                                                 class="btn btn-info waves-effect btn-block w-100">

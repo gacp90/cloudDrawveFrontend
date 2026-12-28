@@ -7,6 +7,7 @@ import { RifasService } from 'src/app/services/rifas.service';
 import { RutasService } from 'src/app/services/rutas.service';
 import { UsersService } from 'src/app/services/users.service';
 import Swal from 'sweetalert2';
+import * as XLSX from 'xlsx';
 
 import { environment } from '../../../../environments/environment';
 
@@ -77,44 +78,6 @@ export class HistorialComponent implements OnInit {
   }
 
   public resumen: any = null;
-  cargarPagos() {
-    // 1. Limpiar campos vacíos del payload para no enviar basura a Node.js
-    const payloadQuery: any = {};
-    
-    Object.keys(this.filtros).forEach(key => {
-      if (this.filtros[key] !== '' && this.filtros[key] !== null) {
-        payloadQuery[key] = this.filtros[key];
-      }
-    });
-
-    if (this.filtros.fechaInicio && this.filtros.fechaFin) {
-          
-        // Al concatenar 'T00:00:00', JavaScript asume automáticamente 
-        // la zona horaria del país donde está físicamente el usuario abriendo la app.
-        const startDate = new Date(`${this.filtros.fechaInicio}T00:00:00`);
-        const endDate = new Date(`${this.filtros.fechaFin}T23:59:59.999`);
-        // .toISOString() traduce esa hora local al estándar universal UTC
-        payloadQuery.fechaInicio = startDate.toISOString();
-        payloadQuery.fechaFin = endDate.toISOString();
-    }    
-
-    // 2. Llamada a tu servicio
-    this.paymentsService.loadPayments(payloadQuery)
-      .subscribe({
-        next: ({pagos, total, resumen}) =>{          
-          resumen ? this.resumen = resumen : this.resumen = null;
-          this.pagosList = pagos;
-          this.totalRegistros = total;
-
-          console.log(pagos);
-          
-        },
-        error: (error: any) =>{
-          console.log(error);
-          
-        }
-      });
-  }
 
   /** ================================================================
    *   CAMBIAR PAGINA
@@ -260,6 +223,187 @@ export class HistorialComponent implements OnInit {
         });
       }
     });
+  }
+
+  public exportandoExcel: boolean = false;
+  // Helper para no duplicar la lógica de filtros y zonas horarias
+  private construirPayloadFiltros(): any {
+    const payloadQuery: any = {};
+
+    Object.keys(this.filtros).forEach(key => {
+      if (this.filtros[key] !== '' && this.filtros[key] !== null) {
+        payloadQuery[key] = this.filtros[key];
+      }
+    });
+
+    if (this.filtros.fechaInicio && this.filtros.fechaFin) {
+      const startDate = new Date(`${this.filtros.fechaInicio}T00:00:00`);
+      const endDate = new Date(`${this.filtros.fechaFin}T23:59:59.999`);
+      payloadQuery.fechaInicio = startDate.toISOString();
+      payloadQuery.fechaFin = endDate.toISOString();
+    }
+
+    return payloadQuery;
+  }
+
+  cargarPagos() {
+    const payloadQuery = this.construirPayloadFiltros();
+
+    this.paymentsService.loadPayments(payloadQuery)
+      .subscribe({
+        next: ({ pagos, total, resumen }) => {
+          this.resumen = resumen ? resumen : null;
+          this.pagosList = pagos;
+          this.totalRegistros = total;
+        },
+        error: (error: any) => {
+          console.log(error);
+        }
+      });
+  }
+
+  // --------------------------------------------------------
+  // EXPORTAR A EXCEL (TODOS LOS REGISTROS FILTRADOS)
+  // --------------------------------------------------------
+  exportarExcel() {
+    if (this.totalRegistros === 0) {
+      Swal.fire('Sin datos', 'No hay pagos para exportar con los filtros actuales.', 'info');
+      return;
+    }
+
+    this.exportandoExcel = true;
+
+    const payloadQuery = this.construirPayloadFiltros();
+    payloadQuery.desde = 0;
+    payloadQuery.hasta = this.totalRegistros; // Trae todos los registros filtrados (verifica que el backend no limite el máximo)
+
+    this.paymentsService.loadPayments(payloadQuery).subscribe({
+      next: ({ pagos, resumen }) => {
+        if (!pagos || pagos.length === 0) {
+          this.exportandoExcel = false;
+          Swal.fire('Sin datos', 'No se encontraron pagos para exportar.', 'info');
+          return;
+        }
+
+        // 1. Mapear filas con valores numéricos reales en montos y tasa
+        const filasPagos = pagos.map((pago: any) => ({
+          '# Ticket': pago.ticket?.numero || 'N/A',
+          'Cliente / Comprador': pago.cliente?.nombre || pago.nombre || 'Sin registrar',
+          'Banco / Método': pago.method?.nombre || 'N/A',
+          'Descripción': pago.descripcion || '',
+          'Referencia': pago.referencia || '',
+          'Monto Local': Number(pago.monto) || 0,
+          'Moneda': pago.method?.moneda || '',
+          'Tasa': Number(pago.tasa) || 1,
+          'Equivalente (USD)': Number(pago.equivalencia) || 0,
+          'Fecha': this.formatearFechaExcel(pago.fecha),
+          'Vendedor': pago.vendedor?.name || 'N/A',
+          'Ruta': pago.ruta?.name || 'Sin Ruta',
+          'Estado': pago.estado || ''
+        }));
+
+        const workbook = XLSX.utils.book_new();
+        const wsPagos = XLSX.utils.json_to_sheet(filasPagos);
+
+        // Anchos de columna cómodos para lectura
+        wsPagos['!cols'] = [
+          { wch: 12 }, // # Ticket
+          { wch: 26 }, // Cliente
+          { wch: 20 }, // Banco / Método
+          { wch: 24 }, // Descripción
+          { wch: 20 }, // Referencia
+          { wch: 14 }, // Monto Local
+          { wch: 10 }, // Moneda
+          { wch: 10 }, // Tasa
+          { wch: 18 }, // Equivalente (USD)
+          { wch: 22 }, // Fecha
+          { wch: 22 }, // Vendedor
+          { wch: 18 }, // Ruta
+          { wch: 14 }  // Estado
+        ];
+
+        // Formato numérico y autofiltro en la tabla
+        if (wsPagos['!ref']) {
+          wsPagos['!autofilter'] = { ref: wsPagos['!ref'] };
+          const range = XLSX.utils.decode_range(wsPagos['!ref']);
+
+          for (let r = 1; r <= range.e.r; r++) {
+            const cellMonto = wsPagos[XLSX.utils.encode_cell({ r, c: 5 })];
+            if (cellMonto && cellMonto.t === 'n') cellMonto.z = '#,##0.00';
+
+            const cellTasa = wsPagos[XLSX.utils.encode_cell({ r, c: 7 })];
+            if (cellTasa && cellTasa.t === 'n') cellTasa.z = '#,##0.00';
+
+            const cellUSD = wsPagos[XLSX.utils.encode_cell({ r, c: 8 })];
+            if (cellUSD && cellUSD.t === 'n') cellUSD.z = '$#,##0.00';
+          }
+        }
+
+        XLSX.utils.book_append_sheet(workbook, wsPagos, 'Historial de Pagos');
+
+        // 2. Segunda hoja: Resumen por método (si el backend lo devolvió)
+        if (resumen && resumen.porMetodo?.length > 0) {
+          const filasResumen: any[] = resumen.porMetodo.map((m: any) => ({
+            'Banco / Método': m._id || 'N/A',
+            'Total USD': Number(m.totalUSD) || 0,
+            'Total Moneda Local': Number(m.totalMonedaLocal) || 0
+          }));
+
+          filasResumen.push({
+            'Banco / Método': 'TOTAL GENERAL',
+            'Total USD': Number(resumen.granTotalUSD) || 0,
+            'Total Moneda Local': ''
+          });
+
+          const wsResumen = XLSX.utils.json_to_sheet(filasResumen);
+          wsResumen['!cols'] = [{ wch: 24 }, { wch: 16 }, { wch: 20 }];
+
+          if (wsResumen['!ref']) {
+            const rRange = XLSX.utils.decode_range(wsResumen['!ref']);
+            for (let r = 1; r <= rRange.e.r; r++) {
+              const cellTotalUSD = wsResumen[XLSX.utils.encode_cell({ r, c: 1 })];
+              if (cellTotalUSD && cellTotalUSD.t === 'n') cellTotalUSD.z = '$#,##0.00';
+
+              const cellTotalLocal = wsResumen[XLSX.utils.encode_cell({ r, c: 2 })];
+              if (cellTotalLocal && cellTotalLocal.t === 'n') cellTotalLocal.z = '#,##0.00';
+            }
+          }
+
+          XLSX.utils.book_append_sheet(workbook, wsResumen, 'Resumen');
+        }
+
+        // 3. Nombre de archivo descriptivo según los filtros
+        const estado = this.filtros.estado ? this.filtros.estado.toLowerCase() : 'todos';
+        const fechaNombre = (this.filtros.fechaInicio && this.filtros.fechaFin)
+          ? `${this.filtros.fechaInicio}_a_${this.filtros.fechaFin}`
+          : new Date().toISOString().slice(0, 10);
+
+        XLSX.writeFile(workbook, `historial_pagos_${estado}_${fechaNombre}.xlsx`);
+        this.exportandoExcel = false;
+      },
+      error: (err) => {
+        console.error('Error al exportar Excel:', err);
+        this.exportandoExcel = false;
+        Swal.fire('Error', 'No se pudo generar el archivo de Excel.', 'error');
+      }
+    });
+  }
+
+  private formatearFechaExcel(fecha: string | Date): string {
+    if (!fecha) return '';
+    const d = new Date(fecha);
+    if (isNaN(d.getTime())) return '';
+
+    const dd = String(d.getDate()).padStart(2, '0');
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const yyyy = d.getFullYear();
+
+    let horas = d.getHours();
+    const minutos = String(d.getMinutes()).padStart(2, '0');
+    const ampm = horas >= 12 ? 'PM' : 'AM';
+    horas = horas % 12 || 12;
+
+    return `${dd}/${mm}/${yyyy} ${String(horas).padStart(2, '0')}:${minutos} ${ampm}`;
   }
 
 }

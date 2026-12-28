@@ -130,14 +130,24 @@
     <div class="col-12">
         <div class="card border-card">
             <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center mb-3">
+                <div class="d-flex justify-content-between align-items-center flex-wrap mb-3">
                     <h4 class="card-title mb-0">Resultados ({{ totalRegistros }})</h4>
                     
-                    <button class="btn btn-success waves-effect waves-light" 
-                            [disabled]="pagosSeleccionados.length === 0"
-                            (click)="confirmarLote()">
-                        <i class="ti-check"></i> Confirmar Lote ({{ pagosSeleccionados.length }})
-                    </button>
+                    <div class="d-flex align-items-center">
+                        <button type="button"
+                                class="btn btn-outline-success waves-effect waves-light mr-2"
+                                [disabled]="exportandoExcel || totalRegistros === 0"
+                                (click)="exportarExcel()">
+                            <i class="ti-download mr-1"></i>
+                            {{ exportandoExcel ? 'Exportando...' : 'Exportar Excel' }}
+                        </button>
+
+                        <button class="btn btn-success waves-effect waves-light" 
+                                [disabled]="pagosSeleccionados.length === 0"
+                                (click)="confirmarLote()">
+                            <i class="ti-check"></i> Confirmar Lote ({{ pagosSeleccionados.length }})
+                        </button>
+                    </div>
                 </div>
 
                 <div class="table-responsive">
