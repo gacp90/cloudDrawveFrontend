@@ -1,11 +1,11 @@
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { ScrollingModule } from '@angular/cdk/scrolling';
 
 import { FinanzasRoutingModule } from './finanzas-routing.module';
 import { HistorialComponent } from './historial/historial.component';
 import { ReportesComponent } from './reportes/reportes.component';
 import { FormsModule } from '@angular/forms';
-import { ImagenPipe } from 'src/app/pipes/imagen.pipe';
 
 
 @NgModule({
@@ -20,7 +20,8 @@ import { ImagenPipe } from 'src/app/pipes/imagen.pipe';
   imports: [
     CommonModule,
     FinanzasRoutingModule,
-    FormsModule
+    FormsModule,
+    ScrollingModule
   ]
 })
 export class FinanzasModule { }

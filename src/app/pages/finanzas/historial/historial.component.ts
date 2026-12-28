@@ -1,5 +1,7 @@
-import { Component, ElementRef, OnInit, ViewChild } from '@angular/core';
+import { Component, ElementRef, HostListener, OnInit, ViewChild } from '@angular/core';
+import { CdkVirtualScrollViewport } from '@angular/cdk/scrolling';
 import { ActivatedRoute } from '@angular/router';
+import { finalize } from 'rxjs';
 import { User } from 'src/app/models/users.model';
 import { MetodosService } from 'src/app/services/metodos.service';
 import { PaymentsService } from 'src/app/services/payments.service';
@@ -18,8 +20,12 @@ import { environment } from '../../../../environments/environment';
 })
 export class HistorialComponent implements OnInit {
 
+  @ViewChild('paymentsViewport') paymentsViewport?: CdkVirtualScrollViewport;
   public pagosList: any[] = [];
   public totalRegistros: number = 0;
+  public loadingPagos: boolean = false;
+  public paymentRowHeight: number = 76;
+  public paymentViewportHeight: number = 560;
   public base_url = environment.base_url; // environment.base_url
 
   // Listas para llenar los <select>
@@ -56,6 +62,7 @@ export class HistorialComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    this.updatePaymentsViewportHeight();
     this.cargarListasSelects();
 
     // Capturamos si la secretaria viene desde un ticket o rifa (usando queryParams)
@@ -65,6 +72,53 @@ export class HistorialComponent implements OnInit {
       
       this.cargarPagos();
     });
+  }
+
+  @HostListener('window:resize')
+  onWindowResize(): void {
+    this.updatePaymentsViewportHeight();
+  }
+
+  get rangoInicio(): number {
+    if (this.pagosList.length === 0) return 0;
+    return Number(this.filtros.desde || 0) + 1;
+  }
+
+  get rangoFin(): number {
+    return Number(this.filtros.desde || 0) + this.pagosList.length;
+  }
+
+  private updatePaymentsViewportHeight(): void {
+    const winH = typeof window !== 'undefined' ? window.innerHeight : 900;
+    const winW = typeof window !== 'undefined' ? window.innerWidth : 1280;
+
+    let ratio = 0.62;
+    let minCap = 460;
+    if (winW < 768) {
+      ratio = 0.58;
+      minCap = 400;
+    } else if (winW >= 1600) {
+      ratio = 0.72;
+      minCap = 660;
+    } else if (winW >= 1200) {
+      ratio = 0.66;
+      minCap = 540;
+    }
+
+    const maxViewport = Math.max(minCap, Math.round(winH * ratio));
+    const contentHeight = this.pagosList.length * this.paymentRowHeight + 8;
+
+    this.paymentViewportHeight = this.pagosList.length > 0
+      ? Math.min(contentHeight, maxViewport)
+      : 0;
+
+    setTimeout(() => {
+      this.paymentsViewport?.checkViewportSize();
+    });
+  }
+
+  trackByPagoId(index: number, pago: any): string {
+    return pago?.payid || pago?._id || String(index);
   }
 
   // Carga paralela de todas las opciones para los filtros
@@ -97,8 +151,8 @@ export class HistorialComponent implements OnInit {
 
   limpiarFiltros() {
     this.filtros = {
-      desde_pag: 0,
-      hasta_pag: 50,
+      desde: 0,
+      hasta: 50,
       sort: { fecha: -1 },
       rifa: '',
       vendedor: '',
@@ -108,6 +162,12 @@ export class HistorialComponent implements OnInit {
       fechaInicio: '',
       fechaFin: ''
     };
+    this.cargarPagos();
+  }
+
+  aplicarFiltros() {
+    this.filtros.desde = 0;
+    this.filtros.hasta = Number(this.filtros.hasta) || 50;
     this.cargarPagos();
   }
 
@@ -247,14 +307,21 @@ export class HistorialComponent implements OnInit {
   }
 
   cargarPagos() {
+    this.loadingPagos = true;
     const payloadQuery = this.construirPayloadFiltros();
 
     this.paymentsService.loadPayments(payloadQuery)
+      .pipe(finalize(() => { this.loadingPagos = false; }))
       .subscribe({
         next: ({ pagos, total, resumen }) => {
           this.resumen = resumen ? resumen : null;
-          this.pagosList = pagos;
-          this.totalRegistros = total;
+          this.pagosList = pagos || [];
+          this.totalRegistros = total || 0;
+          this.updatePaymentsViewportHeight();
+          setTimeout(() => {
+            this.paymentsViewport?.checkViewportSize();
+            this.paymentsViewport?.scrollToIndex(0);
+          });
         },
         error: (error: any) => {
           console.log(error);

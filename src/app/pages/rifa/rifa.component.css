@@ -598,6 +598,43 @@ MODAL VENTAS
     font-size: 0.7rem;
 }
 
+@media (min-width: 1600px) {
+    .tickets-virtual-viewport {
+        padding: 0.6rem;
+    }
+
+    .tickets-virtual-row {
+        gap: 0.6rem;
+        padding-bottom: 0.6rem;
+    }
+
+    .ticket-number {
+        font-size: 1.65rem;
+    }
+
+    .ticket-number.is-long {
+        font-size: 1.3rem;
+    }
+
+    .ticket-holder {
+        font-size: 0.8rem;
+    }
+}
+
+@media (min-width: 2100px) {
+    .ticket-number {
+        font-size: 1.85rem;
+    }
+
+    .ticket-number.is-long {
+        font-size: 1.45rem;
+    }
+
+    .ticket-holder {
+        font-size: 0.86rem;
+    }
+}
+
 @media (max-width: 575.98px) {
     .tickets-virtual-viewport {
         padding: 0.3rem;
@@ -727,4 +764,176 @@ MODAL VENTAS
     border: 1px dashed var(--app-border-strong);
     border-radius: var(--app-radius-md);
     background-color: var(--app-bg-elevated);
+}
+
+/* ===================================================
+   SELECTOR DE ESTADO DEL TICKET (APARTADO / PAGADO)
+   =================================================== */
+.ticket-state-selector {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem;
+}
+
+.ticket-state-option {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.65rem 0.85rem;
+    border-radius: var(--app-radius-md);
+    border: 1px solid var(--app-border-strong);
+    background-color: var(--app-bg-elevated);
+    color: var(--app-text-primary);
+    cursor: pointer;
+    user-select: none;
+    transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.ticket-state-option:hover {
+    background-color: var(--app-bg-hover);
+}
+
+.ticket-state-option .form-check-input {
+    border-color: var(--app-text-muted);
+    cursor: pointer;
+}
+
+.ticket-state-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.ticket-state-option.is-apartado .ticket-state-dot {
+    background-color: #f59e0b;
+}
+
+.ticket-state-option.is-pagado .ticket-state-dot {
+    background-color: #ef4444;
+}
+
+.ticket-state-option.is-apartado.is-checked {
+    border-color: #f59e0b;
+    background-color: rgba(245, 158, 11, 0.14);
+    box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.35) inset;
+}
+
+.ticket-state-option.is-pagado.is-checked {
+    border-color: #ef4444;
+    background-color: rgba(239, 68, 68, 0.14);
+    box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.35) inset;
+}
+
+/* ===================================================
+   HISTORIAL DE PAGOS DEL TICKET (FORMULARIO, RESUMEN Y TABLA)
+   =================================================== */
+.ticket-pay-form-card {
+    padding: 1rem 1.15rem;
+    border-radius: var(--app-radius-lg);
+    border: 1px solid var(--app-border);
+    background-color: var(--app-bg-elevated);
+}
+
+.ticket-payments-summary {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-bottom: 1px solid var(--app-border);
+    background-color: var(--app-bg-elevated);
+}
+
+.ticket-summary-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    padding: 0.8rem 1.1rem;
+    border-right: 1px solid var(--app-border);
+}
+
+.ticket-summary-item:last-child {
+    border-right: 0;
+}
+
+.ticket-summary-label {
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--app-text-muted);
+}
+
+.ticket-summary-value {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--app-text-primary);
+    line-height: 1.2;
+}
+
+.ticket-payments-table > thead > tr > th {
+    padding: 0.7rem 0.9rem;
+}
+
+.ticket-payments-table > tbody > tr > td {
+    padding: 0.75rem 0.9rem;
+}
+
+.ticket-pay-desc-col {
+    max-width: 220px;
+}
+
+.ticket-pay-date {
+    font-size: 0.84rem;
+    font-weight: 500;
+    color: var(--app-text-primary);
+    line-height: 1.25;
+}
+
+.ticket-payments-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    padding: 2rem 1rem;
+    color: var(--app-text-muted);
+    text-align: center;
+}
+
+.ticket-payments-empty i {
+    font-size: 1.65rem;
+    opacity: 0.6;
+}
+
+.ticket-proof-thumb {
+    width: 32px;
+    height: 32px;
+    border-radius: 0.4rem;
+    overflow: hidden;
+    display: inline-flex;
+    border: 1px solid var(--app-border-strong);
+    flex-shrink: 0;
+}
+
+.ticket-proof-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+@media (max-width: 575.98px) {
+    .ticket-pay-form-card {
+        padding: 0.9rem;
+    }
+
+    .ticket-summary-item {
+        padding: 0.7rem 0.75rem;
+    }
+
+    .ticket-summary-value {
+        font-size: 0.9rem;
+    }
+
+    .ticket-pay-desc-col {
+        max-width: 165px;
+    }
 }

@@ -1093,3 +1093,71 @@ select.form-control-sm {
   height: 1.25rem;
   cursor: pointer;
 }
+
+/* Tablas virtualizadas (CDK Virtual Scroll + CSS Grid alineado) */
+.app-vtable-scroll {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.app-vtable-inner {
+  width: 100%;
+}
+
+.app-vtable-head {
+  display: grid;
+  align-items: center;
+  background-color: var(--app-bg-elevated);
+  border-bottom: 1px solid var(--app-border-strong);
+  color: var(--app-text-secondary);
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.app-vtable-th {
+  padding: 0.8rem 0.9rem;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.app-vtable-viewport {
+  width: 100%;
+  display: block;
+  overflow-x: hidden;
+}
+
+.app-vtable-row {
+  display: grid;
+  align-items: center;
+  box-sizing: border-box;
+  border-bottom: 1px solid var(--app-border);
+  color: var(--app-text-primary);
+  background-color: transparent;
+  transition: background-color 0.14s ease;
+
+  &:hover {
+    background-color: var(--app-bg-hover);
+  }
+}
+
+.app-vtable-td {
+  padding: 0 0.9rem;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.app-results-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.65rem 1.35rem;
+  background-color: rgba(59, 130, 246, 0.08);
+  border-bottom: 1px solid var(--app-border);
+  font-size: 0.82rem;
+  color: var(--app-text-primary);
+}

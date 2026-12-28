@@ -1,0 +1,18 @@
+/* Grid virtualizado del historial de pagos */
+.historial-vtable-inner {
+    min-width: 1140px;
+}
+
+.historial-vtable-grid {
+    grid-template-columns:
+        48px
+        92px
+        minmax(150px, 1.25fr)
+        minmax(195px, 1.55fr)
+        125px
+        110px
+        112px
+        minmax(145px, 1.15fr)
+        122px
+        124px;
+}

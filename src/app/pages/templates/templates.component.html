@@ -147,59 +147,158 @@
 <div class="modal-backdrop fade show" *ngIf="mostrarModalPreview"></div>
 
 <div class="modal fade show d-block" *ngIf="mostrarModalPreview" tabindex="-1" role="dialog" aria-modal="true" (click)="cerrarVistaPrevia()">
-  <div class="modal-dialog modal-dialog-centered" style="max-width: 440px;" (click)="$event.stopPropagation()">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable tpl-preview-dialog" (click)="$event.stopPropagation()">
     <div class="modal-content">
 
       <div class="modal-header">
-        <h5 class="modal-title text-truncate">Vista previa: {{ plantillaSeleccionada?.name | uppercase }}</h5>
-        <button type="button" class="btn-close" (click)="cerrarVistaPrevia()" aria-label="Cerrar"></button>
+        <div class="min-w-0 flex-grow-1 pe-2">
+          <h5 class="modal-title text-truncate mb-1">
+            {{ plantillaSeleccionada?.name }}
+          </h5>
+          <div class="d-flex flex-wrap align-items-center gap-1">
+            <span class="app-badge app-badge-neutral">{{ plantillaSeleccionada?.category || 'GENERAL' }}</span>
+            <span class="app-badge app-badge-info text-uppercase">{{ plantillaSeleccionada?.language || 'es' }}</span>
+            <span class="app-badge app-badge-success" *ngIf="plantillaSeleccionada?.status === 'APPROVED'">
+              <span class="app-badge-dot"></span> Aprobada
+            </span>
+            <span class="app-badge app-badge-warning" *ngIf="plantillaSeleccionada?.status === 'PENDING'">
+              <span class="app-badge-dot"></span> En revisión
+            </span>
+            <span class="app-badge app-badge-danger" *ngIf="plantillaSeleccionada?.status === 'REJECTED'">
+              <span class="app-badge-dot"></span> Rechazada
+            </span>
+          </div>
+        </div>
+        <button type="button" class="btn-close flex-shrink-0" (click)="cerrarVistaPrevia()" aria-label="Cerrar"></button>
       </div>
 
       <div class="modal-body">
-        <div class="whatsapp-bg p-3 rounded-3 border" style="background-color: #111b21;">
-          <div class="whatsapp-bubble mb-0 p-2 rounded-3" style="background-color: #202c33; color: #e9edef;">
-            
-            <div class="p-1">
-              <div *ngIf="plantillaSeleccionada?.headerType === 'IMAGE'" class="mb-2 bg-dark rounded d-flex align-items-center justify-content-center overflow-hidden" style="height: 160px;">
-                <img *ngIf="plantillaSeleccionada?.headerContent" [src]="plantillaSeleccionada.headerContent" class="w-100 h-100" style="object-fit: cover;" alt="Vista previa">
-                <i *ngIf="!plantillaSeleccionada?.headerContent" class="bi bi-image text-secondary fs-1"></i>
+        <!-- Barra superior: selector de tema de previsualización WhatsApp -->
+        <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+          <span class="small text-secondary fw-medium">
+            <i class="bi bi-whatsapp text-success me-1"></i>Simulación en WhatsApp
+          </span>
+          <div class="tpl-theme-toggle" role="group" aria-label="Tema de vista previa">
+            <button
+              type="button"
+              class="tpl-theme-btn"
+              [class.is-active]="!previewDarkMode"
+              (click)="togglePreviewTheme(false)">
+              <i class="bi bi-sun"></i>
+              <span>Claro</span>
+            </button>
+            <button
+              type="button"
+              class="tpl-theme-btn"
+              [class.is-active]="previewDarkMode"
+              (click)="togglePreviewTheme(true)">
+              <i class="bi bi-moon-stars"></i>
+              <span>Oscuro</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Marco estilo teléfono / chat de WhatsApp -->
+        <div class="wa-phone-frame" [class.is-wa-dark]="previewDarkMode" [class.is-wa-light]="!previewDarkMode">
+          <!-- Header del chat simulado -->
+          <div class="wa-phone-header">
+            <div class="wa-phone-avatar">
+              <i class="bi bi-shop"></i>
+            </div>
+            <div class="min-w-0 flex-grow-1">
+              <div class="wa-phone-title text-truncate">
+                {{ businessDisplayName }}
+                <i class="bi bi-patch-check-fill wa-verified-icon"></i>
               </div>
-              
-              <div *ngIf="plantillaSeleccionada?.headerType === 'VIDEO'" class="mb-2 bg-dark rounded d-flex align-items-center justify-content-center position-relative overflow-hidden" style="height: 160px;">
-                <video *ngIf="plantillaSeleccionada?.headerContent" [src]="plantillaSeleccionada.headerContent" class="w-100 h-100" style="object-fit: cover;" controls controlsList="nodownload"></video>
-                <i *ngIf="!plantillaSeleccionada?.headerContent" class="bi bi-camera-video text-secondary fs-1"></i>
+              <div class="wa-phone-subtitle">Cuenta de empresa</div>
+            </div>
+          </div>
+
+          <!-- Lienzo del chat -->
+          <div class="wa-preview-canvas">
+            <div class="wa-date-pill">Hoy</div>
+
+            <div class="wa-preview-bubble">
+              <div class="wa-preview-inner">
+                <!-- Encabezado IMAGEN -->
+                <div *ngIf="plantillaSeleccionada?.headerType === 'IMAGE'" class="wa-preview-media">
+                  <img
+                    *ngIf="plantillaSeleccionada?.headerContent && !previewMediaError"
+                    [src]="plantillaSeleccionada.headerContent"
+                    (error)="previewMediaError = true"
+                    class="wa-preview-img"
+                    alt="Encabezado de plantilla">
+                  <div *ngIf="!plantillaSeleccionada?.headerContent || previewMediaError" class="wa-preview-media-fallback">
+                    <i class="bi bi-image"></i>
+                    <span>{{ previewMediaError ? 'Imagen no disponible' : 'Encabezado de imagen' }}</span>
+                  </div>
+                </div>
+
+                <!-- Encabezado VIDEO -->
+                <div *ngIf="plantillaSeleccionada?.headerType === 'VIDEO'" class="wa-preview-media">
+                  <video
+                    *ngIf="plantillaSeleccionada?.headerContent && !previewMediaError"
+                    [src]="plantillaSeleccionada.headerContent"
+                    (error)="previewMediaError = true"
+                    class="wa-preview-video"
+                    controls
+                    preload="metadata"
+                    controlsList="nodownload">
+                  </video>
+                  <div *ngIf="!plantillaSeleccionada?.headerContent || previewMediaError" class="wa-preview-media-fallback">
+                    <i class="bi bi-camera-video"></i>
+                    <span>{{ previewMediaError ? 'Video no disponible' : 'Encabezado de video' }}</span>
+                  </div>
+                </div>
+
+                <!-- Encabezado DOCUMENTO -->
+                <div *ngIf="plantillaSeleccionada?.headerType === 'DOCUMENT'" class="wa-preview-doc">
+                  <span class="wa-preview-doc-icon"><i class="bi bi-file-earmark-pdf"></i></span>
+                  <div class="min-w-0 flex-grow-1">
+                    <div class="fw-semibold text-truncate small">
+                      {{ getDocumentPreviewName(plantillaSeleccionada?.headerContent) }}
+                    </div>
+                    <div class="wa-preview-doc-meta">Documento adjunto</div>
+                  </div>
+                </div>
+
+                <!-- Encabezado TEXTO -->
+                <div *ngIf="plantillaSeleccionada?.headerType === 'TEXT' && plantillaSeleccionada?.headerContent" class="wa-preview-header-text">
+                  {{ plantillaSeleccionada.headerContent }}
+                </div>
+
+                <!-- Cuerpo con formato WhatsApp y chips de variables -->
+                <div class="wa-preview-body" [innerHTML]="formattedBodyHtml"></div>
+
+                <!-- Pie de mensaje -->
+                <div *ngIf="plantillaSeleccionada?.footerText" class="wa-preview-footer">
+                  {{ plantillaSeleccionada.footerText }}
+                </div>
+
+                <!-- Hora y doble check -->
+                <div class="wa-preview-meta tabular-nums">
+                  <span>{{ (plantillaSeleccionada?.createdAt | date:'shortTime') || '12:00 PM' }}</span>
+                  <i class="bi bi-check2-all wa-preview-checks"></i>
+                </div>
               </div>
 
-              <strong *ngIf="plantillaSeleccionada?.headerType === 'TEXT'" class="d-block mb-2">
-                {{ plantillaSeleccionada?.headerContent }}
-              </strong>
-
-              <p class="mb-1" style="white-space: pre-wrap; word-wrap: break-word; font-size: 0.925rem;">
-                {{ plantillaSeleccionada?.bodyText }}
-              </p>
-
-              <span *ngIf="plantillaSeleccionada?.footerText" class="text-secondary d-block mt-2" style="font-size: 0.75rem;">
-                {{ plantillaSeleccionada?.footerText }}
-              </span>
-
-              <div class="text-end text-secondary mt-1" style="font-size: 0.7rem;">
-                {{ plantillaSeleccionada?.createdAt | date:'shortTime' }} <i class="bi bi-check2-all text-info"></i>
+              <!-- Botones interactivos -->
+              <div *ngIf="plantillaSeleccionada?.buttons?.length > 0" class="wa-preview-buttons">
+                <div *ngFor="let btn of plantillaSeleccionada.buttons" class="wa-preview-btn">
+                  <i class="bi" [ngClass]="getButtonIcon(btn)"></i>
+                  <span class="text-truncate">{{ getButtonLabel(btn) }}</span>
+                </div>
               </div>
             </div>
-
-            <div *ngIf="plantillaSeleccionada?.buttons?.length > 0" class="d-flex flex-column w-100 border-top mt-2 pt-1">
-              <div *ngFor="let btn of plantillaSeleccionada.buttons" class="whatsapp-btn-preview text-center py-2 text-info border-bottom" style="cursor: pointer;">
-                <i class="bi bi-reply me-1"></i> 
-                <strong>{{ btn.text ? btn.text : btn }}</strong>
-              </div>
-            </div>
-
           </div>
         </div>
       </div>
 
-      <div class="modal-footer">
-        <button type="button" class="btn btn-default" (click)="cerrarVistaPrevia()">Cerrar</button>
+      <div class="modal-footer justify-content-between">
+        <span class="small text-secondary tabular-nums" *ngIf="plantillaSeleccionada?.createdAt">
+          Creada: {{ plantillaSeleccionada.createdAt | date:'dd/MM/yyyy' }}
+        </span>
+        <button type="button" class="btn btn-default ms-auto" (click)="cerrarVistaPrevia()">Cerrar</button>
       </div>
 
     </div>

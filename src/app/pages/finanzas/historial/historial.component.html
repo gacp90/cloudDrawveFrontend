@@ -21,7 +21,7 @@
             <div class="row g-3">
                 <div class="col-sm-6 col-lg-3">
                     <label class="form-label">Rifa / Evento</label>
-                    <select class="form-select form-select-sm" [(ngModel)]="filtros.rifa" (change)="cargarPagos()">
+                    <select class="form-select form-select-sm" [(ngModel)]="filtros.rifa" (change)="aplicarFiltros()">
                         <option value="">Todas las Rifas</option>
                         <option *ngFor="let rifa of rifasList" [value]="rifa._id || rifa.rifid">{{ rifa.name }}</option>
                     </select>
@@ -29,7 +29,7 @@
 
                 <div class="col-sm-6 col-lg-3">
                     <label class="form-label">Vendedor</label>
-                    <select class="form-select form-select-sm" [(ngModel)]="filtros.vendedor" (change)="cargarPagos()">
+                    <select class="form-select form-select-sm" [(ngModel)]="filtros.vendedor" (change)="aplicarFiltros()">
                         <option value="">Todos los Vendedores</option>
                         <option [value]="(user.role === 'ADMIN') ? user.uid : user.admin">{{ (user.role === 'ADMIN') ? user.name : 'Administrador' }}</option>
                         <option *ngFor="let vend of vendedoresList" [value]="vend.uid">{{ vend.name }}</option>
@@ -38,7 +38,7 @@
 
                 <div class="col-sm-6 col-lg-3">
                     <label class="form-label">Ruta de Cobro</label>
-                    <select class="form-select form-select-sm" [(ngModel)]="filtros.ruta" (change)="cargarPagos()">
+                    <select class="form-select form-select-sm" [(ngModel)]="filtros.ruta" (change)="aplicarFiltros()">
                         <option value="">Todas las Rutas</option>
                         <option *ngFor="let ruta of rutasList" [value]="ruta._id || ruta.ruid">{{ ruta.name }}</option>
                     </select>
@@ -46,7 +46,7 @@
 
                 <div class="col-sm-6 col-lg-3">
                     <label class="form-label">Banco / Método</label>
-                    <select class="form-select form-select-sm" [(ngModel)]="filtros.method" (change)="cargarPagos()">
+                    <select class="form-select form-select-sm" [(ngModel)]="filtros.method" (change)="aplicarFiltros()">
                         <option value="">Todos los Métodos</option>
                         <option *ngFor="let met of metodosList" [value]="met._id || met.metid">{{ met.nombre }}</option>
                     </select>
@@ -54,7 +54,7 @@
 
                 <div class="col-sm-6 col-lg-3">
                     <label class="form-label">Estado del Pago</label>
-                    <select class="form-select form-select-sm" [(ngModel)]="filtros.estado" (change)="cargarPagos()">
+                    <select class="form-select form-select-sm" [(ngModel)]="filtros.estado" (change)="aplicarFiltros()">
                         <option value="">Todos los Estados</option>
                         <option value="Pendiente">Pendiente</option>
                         <option value="Confirmado">Confirmado</option>
@@ -67,19 +67,21 @@
                 <div class="col-sm-12 col-lg-6">
                     <label class="form-label">Rango de Fechas</label>
                     <div class="input-group input-group-sm">
-                        <input type="date" class="form-control" [(ngModel)]="filtros.fechaInicio" (change)="cargarPagos()">
+                        <input type="date" class="form-control" [(ngModel)]="filtros.fechaInicio" (change)="aplicarFiltros()">
                         <span class="input-group-text"><i class="bi bi-arrow-left-right"></i></span>
-                        <input type="date" class="form-control" [(ngModel)]="filtros.fechaFin" (change)="cargarPagos()">
+                        <input type="date" class="form-control" [(ngModel)]="filtros.fechaFin" (change)="aplicarFiltros()">
                     </div>
                 </div>
 
                 <div class="col-sm-6 col-lg-3">
                     <label class="form-label">Mostrar</label>
-                    <select #mostrar class="form-select form-select-sm" [(ngModel)]="filtros.hasta" (change)="cargarPagos()">
-                        <option value="10">10 registros</option>
-                        <option value="50">50 registros</option>
-                        <option value="100">100 registros</option>
-                        <option value="500">500 registros</option>
+                    <select #mostrar class="form-select form-select-sm" [(ngModel)]="filtros.hasta" (change)="aplicarFiltros()">
+                        <option [ngValue]="10">10 registros</option>
+                        <option [ngValue]="50">50 registros</option>
+                        <option [ngValue]="100">100 registros</option>
+                        <option [ngValue]="500">500 registros</option>
+                        <option [ngValue]="1000">1000 registros</option>
+                        <option [ngValue]="2000">2000 registros</option>
                     </select>
                 </div>
             </div>
@@ -126,7 +128,7 @@
         </div>
     </div>
 
-    <!-- TABLA DE RESULTADOS -->
+    <!-- TABLA DE RESULTADOS (VIRTUAL SCROLL) -->
     <div class="app-table-card">
         <div class="app-table-header">
             <div>
@@ -134,6 +136,7 @@
                     <i class="bi bi-receipt text-primary"></i>
                     <span>Historial de Pagos</span>
                     <span class="app-badge app-badge-neutral tabular-nums ms-1">{{ totalRegistros }}</span>
+                    <span *ngIf="loadingPagos" class="spinner-border spinner-border-sm text-primary ms-1" role="status" aria-label="Cargando pagos"></span>
                 </h4>
                 <p class="app-table-subtitle" *ngIf="pagosSeleccionados.length > 0">
                     {{ pagosSeleccionados.length }} pago(s) seleccionado(s) para confirmar en lote
@@ -161,77 +164,103 @@
             </div>
         </div>
 
-        <div class="table-responsive">
-            <table class="table app-data-table align-middle">
-                <thead>
-                    <tr>
-                        <th class="text-center ps-3" style="width: 48px;">
-                            <input
-                                type="checkbox"
-                                class="form-check-input pointer"
-                                id="chkAll"
-                                (change)="toggleAll($event)"
-                                aria-label="Seleccionar todos los pagos pendientes">
-                        </th>
-                        <th># Ticket</th>
-                        <th>Cliente</th>
-                        <th>Banco / Referencia</th>
-                        <th class="text-end">Moneda Local</th>
-                        <th class="text-end">Equivalente</th>
-                        <th>Fecha</th>
-                        <th>Vendedor / Ruta</th>
-                        <th class="text-center">Estado</th>
-                        <th class="text-end pe-4">Acciones</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr *ngIf="pagosList.length === 0">
-                        <td colspan="10" class="p-0">
-                            <div class="app-empty-state">
-                                <i class="bi bi-receipt"></i>
-                                <h6 class="mb-1">No se encontraron pagos</h6>
-                                <p class="small mb-0">Ajusta los filtros de búsqueda para ver otros movimientos.</p>
-                            </div>
-                        </td>
-                    </tr>
+        <div class="app-vtable-scroll">
+            <div class="app-vtable-inner historial-vtable-inner">
+                <div class="app-vtable-head historial-vtable-grid">
+                    <div class="app-vtable-th text-center ps-3">
+                        <input
+                            type="checkbox"
+                            class="form-check-input pointer m-0"
+                            id="chkAll"
+                            (change)="toggleAll($event)"
+                            aria-label="Seleccionar todos los pagos pendientes">
+                    </div>
+                    <div class="app-vtable-th"># Ticket</div>
+                    <div class="app-vtable-th">Cliente</div>
+                    <div class="app-vtable-th">Banco / Referencia</div>
+                    <div class="app-vtable-th text-end">Moneda Local</div>
+                    <div class="app-vtable-th text-end">Equivalente</div>
+                    <div class="app-vtable-th">Fecha</div>
+                    <div class="app-vtable-th">Vendedor / Ruta</div>
+                    <div class="app-vtable-th text-center">Estado</div>
+                    <div class="app-vtable-th text-end pe-4">Acciones</div>
+                </div>
 
-                    <tr *ngFor="let pago of pagosList">
-                        <td class="text-center ps-3">
+                <div *ngIf="pagosList.length === 0 && !loadingPagos" class="app-empty-state">
+                    <i class="bi bi-receipt"></i>
+                    <h6 class="mb-1">No se encontraron pagos</h6>
+                    <p class="small mb-0">Ajusta los filtros de búsqueda para ver otros movimientos.</p>
+                </div>
+
+                <cdk-virtual-scroll-viewport
+                    #paymentsViewport
+                    *ngIf="pagosList.length > 0"
+                    class="app-vtable-viewport"
+                    [itemSize]="paymentRowHeight"
+                    [minBufferPx]="450"
+                    [maxBufferPx]="900"
+                    [style.height.px]="paymentViewportHeight">
+
+                    <div
+                        *cdkVirtualFor="let pago of pagosList; trackBy: trackByPagoId"
+                        class="app-vtable-row historial-vtable-grid"
+                        [style.height.px]="paymentRowHeight">
+
+                        <div class="app-vtable-td text-center ps-3">
                             <input
                                 *ngIf="pago.estado === 'Pendiente'"
                                 type="checkbox"
-                                class="form-check-input pointer"
+                                class="form-check-input pointer m-0"
                                 [id]="'chk' + (pago.payid || pago._id)"
                                 [checked]="pagosSeleccionados.includes(pago.payid || pago._id)"
                                 (change)="togglePago(pago.payid || pago._id)"
                                 aria-label="Seleccionar pago">
-                        </td>
-                        <td>
+                        </div>
+
+                        <div class="app-vtable-td">
                             <span class="app-badge app-badge-primary tabular-nums">#{{ pago.ticket?.numero || 'N/A' }}</span>
-                        </td>
-                        <td>
-                            <div class="app-cell-primary">{{ pago.cliente?.nombre || 'Sin registrar' }}</div>
-                        </td>
-                        <td>
-                            <div class="app-cell-primary">{{ pago.method?.nombre || 'N/A' }}</div>
-                            <div class="app-cell-secondary text-truncate" style="max-width: 220px;" [title]="pago.descripcion">{{ pago.descripcion }}</div>
-                            <div *ngIf="pago.referencia" class="app-cell-secondary tabular-nums">Ref: {{ pago.referencia }}</div>
-                        </td>
-                        <td class="text-end tabular-nums">
+                        </div>
+
+                        <div class="app-vtable-td">
+                            <div class="app-cell-primary text-truncate" [title]="pago.cliente?.nombre || 'Sin registrar'">
+                                {{ pago.cliente?.nombre || 'Sin registrar' }}
+                            </div>
+                        </div>
+
+                        <div class="app-vtable-td">
+                            <div class="app-cell-primary text-truncate" [title]="pago.method?.nombre || 'N/A'">
+                                {{ pago.method?.nombre || 'N/A' }}
+                            </div>
+                            <div class="app-cell-secondary text-truncate" [title]="pago.descripcion || ''">
+                                {{ pago.descripcion }}
+                                <span *ngIf="pago.referencia" class="tabular-nums"> · Ref: {{ pago.referencia }}</span>
+                            </div>
+                        </div>
+
+                        <div class="app-vtable-td text-end tabular-nums text-nowrap">
                             <span class="fw-medium">{{ pago.monto | number }}</span>
                             <span class="app-cell-secondary ms-1">{{ pago.method?.moneda }}</span>
-                        </td>
-                        <td class="text-end tabular-nums fw-bold text-success">
+                        </div>
+
+                        <div class="app-vtable-td text-end tabular-nums fw-bold text-success text-nowrap">
                             {{ pago.equivalencia | currency:'USD' }}
-                        </td>
-                        <td class="tabular-nums app-cell-secondary text-nowrap">
-                            {{ pago.fecha | date:'dd/MM/yyyy h:mm a' }}
-                        </td>
-                        <td>
-                            <div class="app-cell-primary">{{ pago.vendedor?.name || 'N/A' }}</div>
-                            <div class="app-cell-secondary text-info">{{ pago.ruta?.name || 'Sin Ruta' }}</div>
-                        </td>
-                        <td class="text-center">
+                        </div>
+
+                        <div class="app-vtable-td tabular-nums text-nowrap">
+                            <div class="app-cell-primary">{{ pago.fecha | date:'dd/MM/yyyy' }}</div>
+                            <div class="app-cell-secondary">{{ pago.fecha | date:'h:mm a' }}</div>
+                        </div>
+
+                        <div class="app-vtable-td">
+                            <div class="app-cell-primary text-truncate" [title]="pago.vendedor?.name || 'N/A'">
+                                {{ pago.vendedor?.name || 'N/A' }}
+                            </div>
+                            <div class="app-cell-secondary text-info text-truncate" [title]="pago.ruta?.name || 'Sin Ruta'">
+                                {{ pago.ruta?.name || 'Sin Ruta' }}
+                            </div>
+                        </div>
+
+                        <div class="app-vtable-td text-center">
                             <span
                                 class="app-badge"
                                 [ngClass]="{
@@ -243,8 +272,9 @@
                                 <span class="app-badge-dot"></span>
                                 {{ pago.estado }}
                             </span>
-                        </td>
-                        <td class="text-end pe-4">
+                        </div>
+
+                        <div class="app-vtable-td text-end pe-4">
                             <div class="d-inline-flex align-items-center justify-content-end gap-1">
                                 <button
                                     *ngIf="pago.estado === 'Pendiente'"
@@ -274,14 +304,22 @@
                                     <img [src]="base_url + '/uploads/payments/' + pago.img" alt="Comprobante" class="w-100 h-100 object-fit-cover">
                                 </a>
                             </div>
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
+                        </div>
+
+                    </div>
+                </cdk-virtual-scroll-viewport>
+            </div>
         </div>
 
         <div class="app-table-footer">
-            <span class="tabular-nums">Mostrando <strong>{{ pagosList.length }}</strong> de <strong>{{ totalRegistros }}</strong> registros</span>
+            <span class="tabular-nums">
+                <ng-container *ngIf="pagosList.length > 0; else sinPagosFooter">
+                    Mostrando <strong>{{ rangoInicio }}–{{ rangoFin }}</strong> de <strong>{{ totalRegistros }}</strong> registros
+                </ng-container>
+                <ng-template #sinPagosFooter>
+                    Mostrando <strong>0</strong> de <strong>{{ totalRegistros }}</strong> registros
+                </ng-template>
+            </span>
             <div class="d-flex align-items-center gap-2">
                 <button
                     type="button"

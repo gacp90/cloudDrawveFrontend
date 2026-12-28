@@ -957,17 +957,23 @@
                                         </div>
 
                                         <div class="col-md-12 mb-3">
-
-                                            <div class="form-check form-check-inline">
-                                                <input formControlName="estado" class="form-check-input" type="radio" name="estado" id="estado2" value="Apartado">
-                                                <label class="form-check-label text-dark" for="estado2">
-                                                  Apartado
+                                            <label class="form-label mb-2">Estado del ticket</label>
+                                            <div class="ticket-state-selector">
+                                                <label
+                                                    class="ticket-state-option is-apartado"
+                                                    [class.is-checked]="ticketUpdate.value.estado === 'Apartado'"
+                                                    for="estado2">
+                                                    <input formControlName="estado" class="form-check-input m-0" type="radio" name="estado" id="estado2" value="Apartado">
+                                                    <span class="ticket-state-dot"></span>
+                                                    <span class="fw-semibold">Apartado</span>
                                                 </label>
-                                            </div>
-                                            <div class="form-check form-check-inline">
-                                                <input formControlName="estado" class="form-check-input" type="radio" name="estado" id="estado3" value="Pagado">
-                                                <label class="form-check-label text-dark" for="estado3">
-                                                  Pagado
+                                                <label
+                                                    class="ticket-state-option is-pagado"
+                                                    [class.is-checked]="ticketUpdate.value.estado === 'Pagado'"
+                                                    for="estado3">
+                                                    <input formControlName="estado" class="form-check-input m-0" type="radio" name="estado" id="estado3" value="Pagado">
+                                                    <span class="ticket-state-dot"></span>
+                                                    <span class="fw-semibold">Pagado</span>
                                                 </label>
                                             </div>
                                         </div>
@@ -994,152 +1000,231 @@
                             <div class="tab-pane" id="paymentsTicket" role="tabpanel" aria-expanded="false">
 
                                 <ng-container *ngIf="permisos || ticketSelected.disponible || (ticketSelected.vendedor && user.role === 'STAFF' && user.uid === ticketSelected.vendedor._id)">
-                                <h3 class="fw-bold mt-4">Agregar Pago (Multimoneda)</h3>
-
-                                <div *ngIf="metodos.length === 0" class="alert alert-warning" role="alert">
-                                    <h4 class="alert-heading">Información</h4>
-                                    <p>Debes de agregar todos los metodos de pago que usas tanto en efectivo como digital o bancarios.</p>
-                                    <hr>
-                                    <p class="mb-0">Asegúrate de agregar la tasa de cambio de referencia segun sea el caso y si la rifa es en USD y el metodo de pago es USD la tasa puede ser 1</p> 
-                                </div>
-
-                                <a *ngIf="metodos.length === 0" routerLink="/dashboard/metodos" class="btn btn-outline-primary" data-bs-dismiss="modal">Crear Metodo de pago</a>
-
-                                <div *ngIf="metodos && metodos.length > 0" class="row align-items-center">
-                                    <div class="col-md-6 form-group mb-3">
-                                        <select class="form-control" [(ngModel)]="nuevoPago.metodoId" (change)="seleccionarMetodo()">
-                                            <option value="" disabled selected>Seleccione Método de Pago</option>
-                                            <option *ngFor="let metodo of metodos" [value]="metodo._id || metodo.metid">
-                                                {{ metodo.nombre }} (Tasa Ref: {{ metodo.tasa }})
-                                            </option>
-                                        </select>
-                                    </div>
-
-                                    <div class="col-md-6 form-group mb-3">
-                                        <input type="text" class="form-control" placeholder="Descripción / Referencia" [(ngModel)]="nuevoPago.descripcion">
-                                    </div>
-
-                                    <div *ngIf="rifa.config?.dateSeleted" class="col-md-12 form-group mb-3">
-                                        <label class="form-label text-muted fs-6 mb-0">Fecha del Pago (Opcional)</label>
-                                        <input type="datetime-local" class="form-control" [(ngModel)]="nuevoPago.fecha">
-                                        <small class="text-muted">Si no seleccionas fecha, se guardará con la fecha y hora actual.</small>
-                                    </div>
-                                    <div class="col-md-4 form-group mb-3">
-                                        <label class="form-label text-muted fs-6 mb-0">Monto Local</label>
-                                        <input type="number" min="0" class="form-control" placeholder="Monto" [(ngModel)]="nuevoPago.monto" (keyup)="calcularDesdeMonto()">
-                                    </div>
-
-                                    <div class="col-md-4 form-group mb-3">
-                                        <label class="form-label text-muted fs-6 mb-0">Tasa de Cambio</label>
-                                        <input type="number" min="0" class="form-control" placeholder="Tasa" [(ngModel)]="nuevoPago.tasa" (keyup)="calcularDesdeMonto()">
-                                    </div>
-
-                                    <div class="col-md-4 form-group mb-3">
-                                        <label class="form-label text-muted fs-6 mb-0">Equivale a (USD)</label>
-                                        <input type="number" min="0" class="form-control border-success text-success fw-bold" placeholder="USD" [(ngModel)]="nuevoPago.equivalencia" (keyup)="calcularDesdeEquivalencia()">
-                                    </div>
-                                    
-                                    <div class="col-md-12 form-group mb-3 mt-2">
-                                        <button (click)="addPaidNew(true)" 
-                                                [disabled]="btnpaid || ticketSelected.estado === 'Pagado' || nuevoPago.equivalencia <= 0 || !nuevoPago.metodoId || nuevoPago.tasa <= 0" 
-                                                type="button" 
-                                                class="btn btn-info w-100 w-100">
-                                            Registrar Abono
-                                        </button>
-                                    </div>
-                                </div>
-                                <hr>
-                            </ng-container>
-
-                                <div class="card">
-                                    <div class="card-body">
-                                        <h4 class="card-title"><span class="lstick"></span> Historial de Transacciones</h4>
-                                        <div class="table-responsive mt-3">
-                                            <table class="table vm no-th-brd no-wrap pro-of-month">
-                                                <thead>
-                                                    <tr>
-                                                        <th colspan="2">Descripción / Banco</th>
-                                                        <th>Fecha</th>
-                                                        <th>Estado</th>
-                                                        <th>Equiv. (USD)</th>
-                                                        <th></th>
-                                                    </tr>
-                                                </thead>
-                                                <tbody>
-                                                    <tr *ngIf="pagosDelTicket.length === 0 && paymentsTicket.length === 0">
-                                                        <td class="text-center" colspan="6"> No se ha registrado ningún pago válido... </td>
-                                                    </tr>
-
-                                                    <tr *ngFor="let paid of paymentsTicket; let i = index">
-                                                        <td colspan="2">
-                                                            <button *ngIf="user.role !== 'STAFF' || user.uid === ticketSelected.vendedor._id" (click)="deletePaid(i)" type="button" class="btn btn-sm btn-icon btn-pure btn-outline delete-row-btn text-danger">
-                                                            <i class="bi bi-trash"></i>
-                                                        </button> {{paid.descripcion}}
-                                                        </td>
-                                                        <td>{{ paid.fecha | date:'d/M/yy, h:mm a' }}</td>
-                                                        <td>
-                                                            <button type="button" [disabled]="user.role !== 'ADMIN'" class="btn btn-sm" [ngClass]="{'btn-warning': paid.estado === 'Pendiente', 'btn-success': paid.estado === 'Confirmado'}">
-                                                                <span> {{ paid.estado || 'Confirmado' }} </span>
-                                                            </button>
-                                                        </td>
-                                                        <td>{{ paid.monto | currency }}</td>
-                                                        <td>
-                                                            <a *ngIf="paid.img" href="{{base_url}}/uploads/payments/{{paid.img}}" target="_blank">
-                                                                <img [src]=" paid.img | imagen: 'payments'" alt="user" width="40" class="img-circle" /></a>
-                                                        </td>
-                                                    </tr>
-
-                                                    <tr *ngFor="let paid of pagosDelTicket">
-                                                        <td colspan="2">
-                                                            <button *ngIf="(user.role !== 'STAFF' || user.uid === ticketSelected.vendedor._id) && paid.estado !== 'Anulado'" 
-                                                                    (click)="cancelarPagoAction(paid.payid || paid._id)" 
-                                                                    type="button" 
-                                                                    class="btn btn-sm btn-icon btn-pure btn-outline text-danger"
-                                                                    title="Anular / Rechazar Pago">
-                                                                <i class="bi bi-x-lg"></i>
-                                                            </button> 
-                                                            
-                                                            <div>{{ paid.descripcion }}</div>
-                                                            <small class="text-muted">{{ paid.method?.nombre || 'N/A' }}</small>
-                                                        </td>
-                                                        <td>{{ paid.fecha | date:'d/M/yy, h:mm a' }}</td>
-                                                        <td>
-                                                            <span class="badge" 
-                                                                [ngClass]="{'bg-warning': paid.estado === 'Pendiente', 
-                                                                            'bg-success': paid.estado === 'Confirmado',
-                                                                            'bg-danger': paid.estado === 'Anulado'}">
-                                                                {{ paid.estado }}
-                                                            </span>
-                                                        </td>
-                                                        <td>
-                                                            {{ paid.equivalencia | currency:'USD' }}
-                                                            <br>
-                                                            <small class="text-muted">Local: {{ paid.monto | number }}</small>
-                                                        </td>
-                                                        <td>
-                                                            <a *ngIf="paid.img" href="{{base_url}}/uploads/payments/{{paid.img}}" target="_blank">
-                                                                <img [src]=" paid.img | imagen: 'payments'" alt="comprobante" width="40" class="img-circle" />
-                                                            </a>
-                                                        </td>
-                                                    </tr>
-
-                                                    
-
-                                                </tbody>
-                                                <tfoot>
-                                                    <tr class="fw-bold">
-                                                        <td colspan="4" class="text-end">Total Abonado:</td>
-                                                        <td colspan="2"> {{ totalPaid | currency:'USD' }} </td>
-                                                    </tr>
-                                                    <tr class="fw-bold">
-                                                        <td colspan="4" class="text-end">Resta:</td>
-                                                        <td colspan="2" [ngClass]="{'text-danger': (ticketSelected.monto - totalPaid!) > 0, 'text-success': (ticketSelected.monto - totalPaid!) <= 0}"> 
-                                                            {{ (ticketSelected.monto - totalPaid!) | currency:'USD' }} 
-                                                        </td>
-                                                    </tr>
-                                                </tfoot>
-                                            </table>
+                                    <div class="ticket-pay-form-card mt-3">
+                                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                                            <div>
+                                                <h5 class="fw-semibold mb-0">Agregar pago (Multimoneda)</h5>
+                                                <p class="small text-secondary mb-0">Registra un abono total o parcial para este ticket.</p>
+                                            </div>
                                         </div>
+
+                                        <div *ngIf="metodos.length === 0" class="alert alert-warning mb-3" role="alert">
+                                            <h6 class="alert-heading fw-semibold mb-1">Configura tus métodos de pago</h6>
+                                            <p class="small mb-2">Debes agregar los métodos de pago que utilizas (efectivo, transferencias o digitales) con su tasa de referencia (usa tasa 1 si el método está en USD).</p>
+                                            <a routerLink="/dashboard/metodos" class="btn btn-sm btn-outline-primary" data-bs-dismiss="modal">Crear método de pago</a>
+                                        </div>
+
+                                        <div *ngIf="metodos && metodos.length > 0" class="row g-3">
+                                            <div class="col-12 col-md-6">
+                                                <label class="form-label mb-1">Método de pago</label>
+                                                <select class="form-select" [(ngModel)]="nuevoPago.metodoId" (change)="seleccionarMetodo()">
+                                                    <option value="" disabled selected>Seleccione método de pago</option>
+                                                    <option *ngFor="let metodo of metodos" [value]="metodo._id || metodo.metid">
+                                                        {{ metodo.nombre }} (Tasa Ref: {{ metodo.tasa }})
+                                                    </option>
+                                                </select>
+                                            </div>
+
+                                            <div class="col-12 col-md-6">
+                                                <label class="form-label mb-1">Descripción / Referencia</label>
+                                                <input type="text" class="form-control" placeholder="Ej: Pago móvil #4821" [(ngModel)]="nuevoPago.descripcion">
+                                            </div>
+
+                                            <div *ngIf="rifa.config?.dateSeleted" class="col-12">
+                                                <label class="form-label mb-1">Fecha del pago (opcional)</label>
+                                                <input type="datetime-local" class="form-control" [(ngModel)]="nuevoPago.fecha">
+                                                <small class="text-secondary">Si no seleccionas fecha, se guardará con la fecha y hora actual.</small>
+                                            </div>
+
+                                            <div class="col-12 col-sm-4">
+                                                <label class="form-label mb-1">Monto local</label>
+                                                <input type="number" min="0" class="form-control tabular-nums" placeholder="0.00" [(ngModel)]="nuevoPago.monto" (keyup)="calcularDesdeMonto()">
+                                            </div>
+
+                                            <div class="col-12 col-sm-4">
+                                                <label class="form-label mb-1">Tasa de cambio</label>
+                                                <input type="number" min="0" class="form-control tabular-nums" placeholder="1" [(ngModel)]="nuevoPago.tasa" (keyup)="calcularDesdeMonto()">
+                                            </div>
+
+                                            <div class="col-12 col-sm-4">
+                                                <label class="form-label mb-1">Equivale a (USD)</label>
+                                                <input type="number" min="0" class="form-control border-success text-success fw-semibold tabular-nums" placeholder="0.00" [(ngModel)]="nuevoPago.equivalencia" (keyup)="calcularDesdeEquivalencia()">
+                                            </div>
+
+                                            <div class="col-12 pt-1">
+                                                <button
+                                                    (click)="addPaidNew(true)"
+                                                    [disabled]="btnpaid || ticketSelected.estado === 'Pagado' || nuevoPago.equivalencia <= 0 || !nuevoPago.metodoId || nuevoPago.tasa <= 0"
+                                                    type="button"
+                                                    class="btn btn-primary w-100 d-inline-flex align-items-center justify-content-center gap-2">
+                                                    <i class="bi bi-plus-circle"></i>
+                                                    <span>{{ btnpaid ? 'Registrando abono...' : 'Registrar abono' }}</span>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </ng-container>
+
+                                <div class="app-table-card mt-4">
+                                    <div class="app-table-header">
+                                        <div>
+                                            <h5 class="app-table-title">
+                                                <i class="bi bi-clock-history text-primary"></i>
+                                                <span>Historial de transacciones</span>
+                                            </h5>
+                                            <p class="app-table-subtitle">
+                                                {{ verTodosTickets && ticketsCliente.length > 1 ? 'Pagos consolidados (' + ticketsCliente.length + ' tickets)' : 'Abonos registrados para el ticket #' + ticketSelected.numero }}
+                                            </p>
+                                        </div>
+                                        <span class="app-badge app-badge-neutral tabular-nums">
+                                            {{ paymentsTicket.length + pagosDelTicket.length }} registro(s)
+                                        </span>
+                                    </div>
+
+                                    <!-- Resumen de saldos -->
+                                    <div class="ticket-payments-summary">
+                                        <div class="ticket-summary-item">
+                                            <span class="ticket-summary-label">Valor</span>
+                                            <span class="ticket-summary-value tabular-nums">{{ montoMostrar | currency:'USD' }}</span>
+                                        </div>
+                                        <div class="ticket-summary-item">
+                                            <span class="ticket-summary-label">Total abonado</span>
+                                            <span class="ticket-summary-value text-success tabular-nums">{{ totalPaid | currency:'USD' }}</span>
+                                        </div>
+                                        <div class="ticket-summary-item">
+                                            <span class="ticket-summary-label">Resta</span>
+                                            <span
+                                                class="ticket-summary-value tabular-nums"
+                                                [ngClass]="{'text-danger': (montoMostrar - totalPaid!) > 0, 'text-success': (montoMostrar - totalPaid!) <= 0}">
+                                                {{ (montoMostrar - totalPaid!) | currency:'USD' }}
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                    <div class="table-responsive">
+                                        <table class="table app-data-table ticket-payments-table mb-0">
+                                            <thead>
+                                                <tr>
+                                                    <th>Descripción / Método</th>
+                                                    <th>Fecha</th>
+                                                    <th>Estado</th>
+                                                    <th class="text-end">Equiv. (USD)</th>
+                                                    <th class="text-end">Acción</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <tr *ngIf="pagosDelTicket.length === 0 && paymentsTicket.length === 0">
+                                                    <td colspan="5" class="p-0">
+                                                        <div class="ticket-payments-empty">
+                                                            <i class="bi bi-receipt"></i>
+                                                            <p class="small mb-0">No se ha registrado ningún pago válido.</p>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+
+                                                <!-- Pagos legacy -->
+                                                <tr *ngFor="let paid of paymentsTicket; let i = index">
+                                                    <td class="ticket-pay-desc-col">
+                                                        <div class="app-cell-primary text-truncate" [title]="paid.descripcion || 'Abono'">
+                                                            {{ paid.descripcion || 'Abono' }}
+                                                        </div>
+                                                        <div class="app-cell-secondary">Registro directo</div>
+                                                    </td>
+                                                    <td class="tabular-nums text-nowrap">
+                                                        <div class="ticket-pay-date">{{ paid.fecha | date:'d/M/yy' }}</div>
+                                                        <div class="app-cell-secondary">{{ paid.fecha | date:'h:mm a' }}</div>
+                                                    </td>
+                                                    <td>
+                                                        <span
+                                                            class="app-badge"
+                                                            [ngClass]="{
+                                                                'app-badge-warning': paid.estado === 'Pendiente',
+                                                                'app-badge-success': !paid.estado || paid.estado === 'Confirmado'
+                                                            }">
+                                                            <span class="app-badge-dot"></span>
+                                                            {{ paid.estado || 'Confirmado' }}
+                                                        </span>
+                                                    </td>
+                                                    <td class="text-end tabular-nums text-nowrap">
+                                                        <div class="app-cell-primary">{{ paid.monto | currency:'USD' }}</div>
+                                                    </td>
+                                                    <td class="text-end text-nowrap">
+                                                        <div class="d-inline-flex align-items-center justify-content-end gap-2">
+                                                            <a
+                                                                *ngIf="paid.img"
+                                                                [href]="base_url + '/uploads/payments/' + paid.img"
+                                                                target="_blank"
+                                                                rel="noopener noreferrer"
+                                                                class="ticket-proof-thumb"
+                                                                title="Ver comprobante">
+                                                                <img [src]="paid.img | imagen: 'payments'" alt="Comprobante">
+                                                            </a>
+                                                            <button
+                                                                *ngIf="user.role !== 'STAFF' || user.uid === ticketSelected.vendedor?._id"
+                                                                (click)="deletePaid(i)"
+                                                                type="button"
+                                                                class="app-row-action is-danger"
+                                                                title="Eliminar pago"
+                                                                aria-label="Eliminar pago">
+                                                                <i class="bi bi-trash3"></i>
+                                                            </button>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+
+                                                <!-- Pagos multimoneda -->
+                                                <tr *ngFor="let paid of pagosDelTicket">
+                                                    <td class="ticket-pay-desc-col">
+                                                        <div class="app-cell-primary text-truncate" [title]="paid.descripcion || 'Abono'">
+                                                            {{ paid.descripcion || 'Abono' }}
+                                                        </div>
+                                                        <div class="app-cell-secondary text-truncate">{{ paid.method?.nombre || 'N/A' }}</div>
+                                                    </td>
+                                                    <td class="tabular-nums text-nowrap">
+                                                        <div class="ticket-pay-date">{{ paid.fecha | date:'d/M/yy' }}</div>
+                                                        <div class="app-cell-secondary">{{ paid.fecha | date:'h:mm a' }}</div>
+                                                    </td>
+                                                    <td>
+                                                        <span
+                                                            class="app-badge"
+                                                            [ngClass]="{
+                                                                'app-badge-warning': paid.estado === 'Pendiente',
+                                                                'app-badge-success': paid.estado === 'Confirmado',
+                                                                'app-badge-danger': paid.estado === 'Anulado'
+                                                            }">
+                                                            <span class="app-badge-dot"></span>
+                                                            {{ paid.estado }}
+                                                        </span>
+                                                    </td>
+                                                    <td class="text-end tabular-nums text-nowrap">
+                                                        <div class="app-cell-primary">{{ paid.equivalencia | currency:'USD' }}</div>
+                                                        <div class="app-cell-secondary">Local: {{ paid.monto | number }}</div>
+                                                    </td>
+                                                    <td class="text-end text-nowrap">
+                                                        <div class="d-inline-flex align-items-center justify-content-end gap-2">
+                                                            <a
+                                                                *ngIf="paid.img"
+                                                                [href]="base_url + '/uploads/payments/' + paid.img"
+                                                                target="_blank"
+                                                                rel="noopener noreferrer"
+                                                                class="ticket-proof-thumb"
+                                                                title="Ver comprobante">
+                                                                <img [src]="paid.img | imagen: 'payments'" alt="Comprobante">
+                                                            </a>
+                                                            <button
+                                                                *ngIf="(user.role !== 'STAFF' || user.uid === ticketSelected.vendedor?._id) && paid.estado !== 'Anulado'"
+                                                                (click)="cancelarPagoAction(paid.payid || paid._id)"
+                                                                type="button"
+                                                                class="app-row-action is-danger"
+                                                                title="Anular / Rechazar pago"
+                                                                aria-label="Anular o rechazar pago">
+                                                                <i class="bi bi-x-lg"></i>
+                                                            </button>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
                                     </div>
                                 </div>
                             </div>
@@ -1507,16 +1592,23 @@
                                         </div>
 
                                         <div class="col-md-12 mb-3">
-                                            <div class="form-check form-check-inline">
-                                                <input formControlName="estado" class="form-check-input" type="radio" name="estado" id="estado5" value="Apartado">
-                                                <label class="form-check-label text-dark" for="estado5">
-                                                Apartado
+                                            <label class="form-label mb-2">Estado de los tickets</label>
+                                            <div class="ticket-state-selector">
+                                                <label
+                                                    class="ticket-state-option is-apartado"
+                                                    [class.is-checked]="ticketUpdate.value.estado === 'Apartado'"
+                                                    for="estado5">
+                                                    <input formControlName="estado" class="form-check-input m-0" type="radio" name="estado" id="estado5" value="Apartado">
+                                                    <span class="ticket-state-dot"></span>
+                                                    <span class="fw-semibold">Apartado</span>
                                                 </label>
-                                            </div>
-                                            <div class="form-check form-check-inline">
-                                                <input formControlName="estado" class="form-check-input" type="radio" name="estado" id="estado6" value="Pagado">
-                                                <label class="form-check-label text-dark" for="estado6">
-                                                Pagado
+                                                <label
+                                                    class="ticket-state-option is-pagado"
+                                                    [class.is-checked]="ticketUpdate.value.estado === 'Pagado'"
+                                                    for="estado6">
+                                                    <input formControlName="estado" class="form-check-input m-0" type="radio" name="estado" id="estado6" value="Pagado">
+                                                    <span class="ticket-state-dot"></span>
+                                                    <span class="fw-semibold">Pagado</span>
                                                 </label>
                                             </div>
                                         </div>

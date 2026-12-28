@@ -660,40 +660,75 @@ export class RifaComponent implements OnInit {
   }
 
   private updateTicketGridLayout(): void {
-    const width = typeof window !== 'undefined' ? window.innerWidth : 1200;
+    const width = typeof window !== 'undefined' ? window.innerWidth : 1280;
     let cols = 4;
-    let rowHeight = 68;
+    let rowHeight = 70;
 
     if (width < 360) {
       cols = 3;
       rowHeight = 68;
     } else if (width < 576) {
       cols = 4;
-      rowHeight = 68;
+      rowHeight = 70;
     } else if (width < 768) {
       cols = 5;
-      rowHeight = 72;
+      rowHeight = 74;
     } else if (width < 992) {
       cols = 6;
-      rowHeight = 74;
+      rowHeight = 76;
     } else if (width < 1200) {
-      cols = 7;
-      rowHeight = 76;
-    } else if (width < 1400) {
-      cols = 9;
-      rowHeight = 76;
-    } else {
+      cols = 8;
+      rowHeight = 78;
+    } else if (width < 1440) {
+      cols = 10;
+      rowHeight = 80;
+    } else if (width < 1700) {
       cols = 11;
-      rowHeight = 76;
+      rowHeight = 84;
+    } else if (width < 2100) {
+      cols = 12;
+      rowHeight = 88;
+    } else {
+      cols = 14;
+      rowHeight = 96;
     }
 
-    const changed = cols !== this.ticketColumns || rowHeight !== this.ticketRowHeight;
+    const layoutChanged = cols !== this.ticketColumns || rowHeight !== this.ticketRowHeight;
     this.ticketColumns = cols;
     this.ticketRowHeight = rowHeight;
 
-    if (changed) {
+    if (layoutChanged) {
       this.rebuildTicketRows(false);
+    } else {
+      this.updateTicketViewportHeight();
     }
+  }
+
+  private updateTicketViewportHeight(): void {
+    if (this.ticketRows.length === 0) {
+      this.ticketViewportHeight = 0;
+      return;
+    }
+
+    const winW = typeof window !== 'undefined' ? window.innerWidth : 1280;
+    const winH = typeof window !== 'undefined' ? window.innerHeight : 900;
+
+    let ratio = 0.72;
+    let minCap = 560;
+    if (winW < 768) {
+      ratio = 0.64;
+      minCap = 440;
+    } else if (winW >= 1600) {
+      ratio = 0.78;
+      minCap = 700;
+    }
+
+    const maxViewport = Math.max(minCap, Math.round(winH * ratio));
+    this.ticketViewportHeight = Math.min(this.ticketRows.length * this.ticketRowHeight + 16, maxViewport);
+
+    setTimeout(() => {
+      this.ticketsViewport?.checkViewportSize();
+    });
   }
 
   private rebuildTicketRows(scrollToTop: boolean = false): void {
@@ -705,11 +740,7 @@ export class RifaComponent implements OnInit {
     }
 
     this.ticketRows = rows;
-
-    const maxViewport = (typeof window !== 'undefined' && window.innerWidth < 768) ? 500 : 580;
-    this.ticketViewportHeight = rows.length > 0
-      ? Math.min(rows.length * this.ticketRowHeight + 12, maxViewport)
-      : 0;
+    this.updateTicketViewportHeight();
 
     setTimeout(() => {
       this.ticketsViewport?.checkViewportSize();
@@ -908,8 +939,72 @@ export class RifaComponent implements OnInit {
       });
   }
 
+  // Sincroniza en segundo plano el ticket, sus tickets asociados y pagos del cliente
+  // sin reiniciar el modal ni romper el switch de "Unificar todos"
+  private syncTicketAfterSave(ticketId: string, preserveUnifiedMode: boolean = false): void {
+    if (!ticketId) {
+      return;
+    }
+
+    this.ticketsService.loadTicketID(ticketId)
+      .subscribe({
+        next: ({ ticket, ticketsCliente, pagosCliente }: any) => {
+          if (!ticket) {
+            return;
+          }
+
+          const currentId = this.ticketSelected?.tid || this.ticketSelected?._id;
+          const loadedId = ticket.tid || ticket._id;
+          if (currentId && loadedId && currentId !== loadedId) {
+            return;
+          }
+
+          this.ticketSelected = ticket;
+          this.ticketsCliente = ticketsCliente || [];
+          this.todosLosPagosCliente = pagosCliente || [];
+
+          if (!preserveUnifiedMode || this.ticketsCliente.length <= 1) {
+            this.verTodosTickets = false;
+          }
+
+          this.tickets.map((tic) => {
+            if ((tic.tid || tic._id) === loadedId) {
+              tic.estado = ticket.estado;
+              tic.nombre = ticket.nombre;
+              tic.disponible = ticket.disponible;
+              tic.fecha = ticket.fecha;
+              tic.totalPagado = ticket.totalPagado;
+            }
+          });
+
+          this.ticketUpdate.patchValue({
+            estado: ticket.estado,
+            disponible: ticket.disponible,
+            monto: ticket.monto
+          }, { emitEvent: false });
+
+          this.actualizarVistaTicket();
+        },
+        error: () => {
+          // Si falla el refresco silencioso, conservamos el estado ya actualizado localmente
+        }
+      });
+  }
+
+  private formatWhatsappAmount(amount: number): string {
+    const value = Math.round((Number(amount) || 0) * 100) / 100;
+    if (Number.isInteger(value)) {
+      return String(value);
+    }
+    return value.toFixed(2).replace('.', ',');
+  }
+
   // Función que se ejecuta al cargar y cada vez que el usuario cambia el Toggle
   actualizarVistaTicket() {
+    if (!this.ticketSelected) {
+      return;
+    }
+
     const idActual = this.ticketSelected.tid || this.ticketSelected._id;
 
     if (this.verTodosTickets && this.ticketsCliente.length > 1) {
@@ -917,8 +1012,8 @@ export class RifaComponent implements OnInit {
       // MODO CONSOLIDADO: TODOS LOS TICKETS
       // ==========================================
       this.numerosMostrar = this.ticketsCliente.map(t => `#${t.numero}`).join(', ');
-      this.montoMostrar = this.ticketsCliente.reduce((acc, t) => acc + (t.monto || 0), 0);
-      this.totalPaid = this.ticketsCliente.reduce((acc, t) => acc + (t.totalPagado || 0), 0);
+      this.montoMostrar = this.ticketsCliente.reduce((acc, t) => acc + (Number(t.monto) || 0), 0);
+      this.totalPaid = this.ticketsCliente.reduce((acc, t) => acc + (Number(t.totalPagado) || 0), 0);
       
       // Mostramos todos los pagos de todos sus tickets
       this.pagosDelTicket = this.todosLosPagosCliente;
@@ -933,35 +1028,43 @@ export class RifaComponent implements OnInit {
       // MODO UNITARIO: SOLO EL TICKET SELECCIONADO
       // ==========================================
       this.numerosMostrar = `#${this.ticketSelected.numero}`;
-      this.montoMostrar = this.ticketSelected.monto || 0;
-      this.totalPaid = this.ticketSelected.totalPagado || 0;
+      this.montoMostrar = Number(this.ticketSelected.monto) || 0;
+      this.totalPaid = Number(this.ticketSelected.totalPagado) || 0;
       this.estadoMostrar = this.ticketSelected.estado;
       this.paymentsTicket = this.ticketSelected.pagos || [];
 
       // Filtramos en memoria solo los pagos que pertenecen a este ticket
-      if (this.todosLosPagosCliente.length > 0) {
+      if (this.ticketSelected.estado === 'Disponible') {
+        this.pagosDelTicket = [];
+      } else if (this.todosLosPagosCliente.length > 0) {
         this.pagosDelTicket = this.todosLosPagosCliente.filter(
           p => (p.ticket?._id || p.ticket) === idActual
         );
-      } else if (this.ticketSelected.estado !== 'Disponible') {
+      } else if (idActual) {
         // Respaldo por si aún no actualizas el backend con pagosCliente
-        this.cargarPagosDelTicket(idActual!);
+        this.cargarPagosDelTicket(idActual);
       }
     }
 
     // Reconstruimos el mensaje de WhatsApp con los valores calculados
     let hora = new Date(this.rifa.fecha).getHours();
     let forma = 'AM';
-    if (hora > 12) {
-      hora -= 12;
+    if (hora >= 12) {
+      if (hora > 12) hora -= 12;
       forma = 'PM';
+    } else if (hora === 0) {
+      hora = 12;
     }
     const minutos = new Date(this.rifa.fecha).getMinutes().toString().padStart(2, '0');
     const etiquetaTicket = (this.verTodosTickets && this.ticketsCliente.length > 1) 
       ? `*Tickets (${this.ticketsCliente.length}):*` 
       : `*Ticket:*`;
 
-    this.ticketWhatsapp = `Hola, *${this.ticketSelected.nombre}* \n${this.rifa.admin.empresa} \n${this.rifa.name} \n${etiquetaTicket} ${this.numerosMostrar} \n*Valor Total:* $${this.montoMostrar.toFixed(2)} \n*Pagado:* $${this.totalPaid.toFixed(2)} \n*Resta:* $${(this.montoMostrar - this.totalPaid).toFixed(2)} \n*Agencia:* ${this.rifa.loteria} \n*Fecha:* ${new Date(this.rifa.fecha).getDate()}/${new Date(this.rifa.fecha).getMonth() + 1}/${new Date(this.rifa.fecha).getFullYear()} ${hora}:${minutos} ${forma}`;
+    const valorFmt = this.formatWhatsappAmount(this.montoMostrar);
+    const pagadoFmt = this.formatWhatsappAmount(this.totalPaid);
+    const restaFmt = this.formatWhatsappAmount(Math.max(0, this.montoMostrar - this.totalPaid));
+
+    this.ticketWhatsapp = `Hola, *${this.ticketSelected.nombre}* \n${this.rifa.admin.empresa} \n${this.rifa.name} \n${etiquetaTicket} ${this.numerosMostrar} \n*Valor Total:* $${valorFmt} \n*Pagado:* $${pagadoFmt} \n*Resta:* $${restaFmt} \n*Agencia:* ${this.rifa.loteria} \n*Fecha:* ${new Date(this.rifa.fecha).getDate()}/${new Date(this.rifa.fecha).getMonth() + 1}/${new Date(this.rifa.fecha).getFullYear()} ${hora}:${minutos} ${forma}`;
   }
 
 
@@ -1003,7 +1106,11 @@ export class RifaComponent implements OnInit {
             this.cargarPagosDelTicket(ticket.tid! || ticket._id!);
           }
           
-          this.ticketWhatsapp = `Hola, *${this.ticketSelected.nombre}* \n${this.rifa.admin.empresa} \n ${this.rifa.name} \n*Ticket:* ${this.ticketSelected.numero} \n*Valor:* $${this.ticketSelected.monto} \n*Pagado:* $${this.totalPaid} \n*Resta:* $${this.ticketSelected.monto - this.totalPaid} \n*Agencia:* ${this.rifa.loteria} \n*Fecha:* ${new Date(this.rifa.fecha).getDate()}/${new Date(this.rifa.fecha).getMonth()+1}/${new Date(this.rifa.fecha).getFullYear()} ${hora}:${new Date(this.rifa.fecha).getMinutes()} ${forma}  `;
+          const valorFmt = this.formatWhatsappAmount(this.ticketSelected.monto || 0);
+      const pagadoFmt = this.formatWhatsappAmount(this.totalPaid || 0);
+      const restaFmt = this.formatWhatsappAmount(Math.max(0, (this.ticketSelected.monto || 0) - (this.totalPaid || 0)));
+      const minutos = new Date(this.rifa.fecha).getMinutes().toString().padStart(2, '0');
+      this.ticketWhatsapp = `Hola, *${this.ticketSelected.nombre}* \n${this.rifa.admin.empresa} \n${this.rifa.name} \n*Ticket:* #${this.ticketSelected.numero} \n*Valor Total:* $${valorFmt} \n*Pagado:* $${pagadoFmt} \n*Resta:* $${restaFmt} \n*Agencia:* ${this.rifa.loteria} \n*Fecha:* ${new Date(this.rifa.fecha).getDate()}/${new Date(this.rifa.fecha).getMonth()+1}/${new Date(this.rifa.fecha).getFullYear()} ${hora}:${minutos} ${forma}`;
           // this.ticketWhatsapp = `Hola, *${this.ticketSelected.nombre}* \n${this.rifa.admin.empresa} \n*Premio:* ${this.rifa.name} \n*Numero:* ${this.ticketSelected.numero} \n*Valor:* $${this.ticketSelected.monto} \n*Pagado:* $${this.totalPaid} \n*Resta:* $${this.ticketSelected.monto - this.totalPaid} \n*Loteria:* ${this.rifa.loteria} \n*Fecha:* ${new Date(this.rifa.fecha).getDate()}/${new Date(this.rifa.fecha).getMonth()+1}/${new Date(this.rifa.fecha).getFullYear()} ${hora}:${new Date(this.rifa.fecha).getMinutes()} ${forma}  \n\n Ticket ${this.ticketSelected.estado}, para estar enterado de nuestros sorteos, sigue nuestro canal de Whatsapp e Instagram abajo de dejo los links suerte. \n\n **Instagram** \nhttps://instagram.com/r_aurinegros \n\n **Whatsapp** \n https://whatsapp.com/channel/0029VbAM4QN5fM5hiVUOgQ0N`;
           
           this.tickets.map((tic) => {
@@ -1126,40 +1233,48 @@ export class RifaComponent implements OnInit {
 
         // 2. Evaluamos si el único ticket enviado cayó en exitosos o fallidos
         if (resp.exitosos && resp.exitosos.length > 0) {
-          const ticketReservado = resp.exitosos[0];          
+          const ticketReservado = resp.exitosos[0];
+          const reservedId = ticketReservado.id || this.ticketUpdate.value.tid;
 
           // Actualizamos la tabla visual
           this.tickets.map((tic) => {
-            if (tic.tid === ticketReservado.id) {
+            if (tic.tid === reservedId) {
               tic.estado = ticketReservado.estado;
               tic.nombre = formData.nombre;
               tic.fecha = ticketReservado.fecha;
+              tic.disponible = false;
             }
           });
 
           this.ticketUpdateSubmitted = false;
 
-          // Reconstruimos el ticket seleccionado para el mensaje de WhatsApp
-          this.ticketSelected = { 
+          // Actualizamos el formulario y el ticket seleccionado de inmediato para reflejar el nuevo estado en todos los tabs (incluyendo Imagen)
+          this.ticketUpdate.patchValue({
+            estado: ticketReservado.estado,
+            disponible: false
+          }, { emitEvent: false });
+
+          this.ticketSelected = {
+            ...this.ticketSelected,
             ...this.ticketUpdate.value,
-            numero: ticketReservado.numero,
+            tid: reservedId,
+            _id: reservedId,
+            numero: ticketReservado.numero ?? this.ticketSelected?.numero,
             estado: ticketReservado.estado,
             fecha: ticketReservado.fecha,
+            monto: Number(this.ticketUpdate.value.monto) || 0,
+            totalPagado: 0,
+            pagos: [],
+            disponible: false
           };
 
-          // Formateo seguro de hora AM/PM
-          let hora = new Date(this.rifa.fecha).getHours();
-          let minutos = new Date(this.rifa.fecha).getMinutes().toString().padStart(2, '0'); // Evita que los minutos salgan como "5" en vez de "05"
-          let forma = 'AM';
-          
-          if (hora >= 12) {
-            if (hora > 12) hora -= 12;
-            forma = 'PM';
-          } else if (hora === 0) {
-            hora = 12;
+          this.verTodosTickets = false;
+          this.actualizarVistaTicket();
+
+          // Recargamos silenciosamente el ticket completo + ticketsCliente/pagosCliente para habilitar el switch de unificar si el cliente ya tiene más tickets
+          if (reservedId) {
+            this.syncTicketAfterSave(reservedId, false);
           }
-          
-          this.ticketWhatsapp = `Hola, *${this.ticketSelected.nombre}* \n${this.rifa.admin.empresa} \n ${this.rifa.name} \n*Ticket:* ${this.ticketSelected.numero} \n*Valor:* $${this.ticketSelected.monto} \n*Pagado:* $${this.totalPaid} \n*Resta:* $${this.ticketSelected.monto - this.totalPaid} \n*Agencia:* ${this.rifa.loteria} \n*Fecha:* ${new Date(this.rifa.fecha).getDate()}/${new Date(this.rifa.fecha).getMonth()+1}/${new Date(this.rifa.fecha).getFullYear()} ${hora}:${minutos} ${forma}  `;
           
           Swal.fire('Estupendo', 'Se ha reservado el ticket exitosamente', 'success');
 
@@ -1214,21 +1329,18 @@ export class RifaComponent implements OnInit {
             if (tic.tid === ticket.tid) {
               tic.estado = ticket.estado;
               tic.nombre = ticket.nombre;
+              tic.disponible = ticket.disponible;
             }
           });
 
           this.ticketUpdateSubmitted = false;
           this.ticketSelected = ticket;
+          this.actualizarVistaTicket();
 
-          let hora = new Date(this.rifa.fecha).getHours();
-          let forma = 'AM';
-          if (hora > 12) {
-            hora -= 12;
-            forma = 'PM';
+          const updatedId = ticket.tid || ticket._id;
+          if (updatedId) {
+            this.syncTicketAfterSave(updatedId, true);
           }
-          
-          this.ticketWhatsapp = `Hola, *${this.ticketSelected.nombre}* \n${this.rifa.admin.empresa} \n ${this.rifa.name} \n*Ticket:* ${this.ticketSelected.numero} \n*Valor:* $${this.ticketSelected.monto} \n*Pagado:* $${this.totalPaid} \n*Resta:* $${this.ticketSelected.monto - this.totalPaid} \n*Agencia:* ${this.rifa.loteria} \n*Fecha:* ${new Date(this.rifa.fecha).getDate()}/${new Date(this.rifa.fecha).getMonth()+1}/${new Date(this.rifa.fecha).getFullYear()} ${hora}:${new Date(this.rifa.fecha).getMinutes()} ${forma}  `;
-          // this.ticketWhatsapp = `Hola, *${this.ticketSelected.nombre}* \n${this.rifa.admin.empresa} \n*Premio:* ${this.rifa.name} \n*Numero:* ${this.ticketSelected.numero} \n*Valor:* $${this.ticketSelected.monto} \n*Pagado:* $${this.totalPaid} \n*Resta:* $${this.ticketSelected.monto - this.totalPaid} \n*Loteria:* ${this.rifa.loteria} \n*Fecha:* ${new Date(this.rifa.fecha).getDate()}/${new Date(this.rifa.fecha).getMonth()+1}/${new Date(this.rifa.fecha).getFullYear()} ${hora}:${new Date(this.rifa.fecha).getMinutes()} ${forma}  \n\n Ticket ${this.ticketSelected.estado}, para estar enterado de nuestros sorteos, sigue nuestro canal de Whatsapp e Instagram abajo de dejo los links suerte. \n\n **Instagram** \nhttps://instagram.com/r_aurinegros \n\n **Whatsapp** \n https://whatsapp.com/channel/0029VbAM4QN5fM5hiVUOgQ0N`;
           
           Swal.fire('Estupendo', 'Se ha actualizado el ticket exitosamente', 'success');
 
@@ -1362,9 +1474,12 @@ export class RifaComponent implements OnInit {
               
               this.ticketSelected = ticket;
               this.paymentsTicket = [];
-              this.totalPaid = ticket.totalPagado!;
+              this.totalPaid = ticket.totalPagado || 0;
               this.rifa.rezagados = rezagados;
               this.pagosDelTicket = [];
+              this.ticketsCliente = [];
+              this.todosLosPagosCliente = [];
+              this.verTodosTickets = false;
 
               this.ticketUpdate.reset({
                 tid: ticket.tid!,
@@ -1372,6 +1487,8 @@ export class RifaComponent implements OnInit {
                 vendedor: this.user.uid!,
                 disponible: true
               });
+
+              this.actualizarVistaTicket();
 
               Swal.fire('Estupendo', 'Se ha limpiado el ticket exitosamente', 'success');
 
@@ -1581,18 +1698,12 @@ export class RifaComponent implements OnInit {
           });
 
           this.ticketSelected = ticket;
+          this.actualizarVistaTicket();
 
-          let hora = new Date(this.rifa.fecha).getHours();
-          let forma = 'AM';
-
-          if (hora > 12) {
-            hora -= 12;
-            forma = 'PM';
+          const updatedId = ticket.tid || ticket._id;
+          if (updatedId) {
+            this.syncTicketAfterSave(updatedId, true);
           }
-          
-          this.ticketWhatsapp = `Hola, *${this.ticketSelected.nombre}* \n${this.rifa.admin.empresa} \n ${this.rifa.name} \n*Ticket:* ${this.ticketSelected.numero} \n*Valor:* $${this.ticketSelected.monto} \n*Pagado:* $${this.totalPaid} \n*Resta:* $${this.ticketSelected.monto - this.totalPaid} \n*Agencia:* ${this.rifa.loteria} \n*Fecha:* ${new Date(this.rifa.fecha).getDate()}/${new Date(this.rifa.fecha).getMonth()+1}/${new Date(this.rifa.fecha).getFullYear()} ${hora}:${new Date(this.rifa.fecha).getMinutes()} ${forma}  `;
-          // this.ticketWhatsapp = `Hola, *${this.ticketSelected.nombre}* \n${this.rifa.admin.empresa} \n*Premio:* ${this.rifa.name} \n*Numero:* ${this.ticketSelected.numero} \n*Valor:* $${this.ticketSelected.monto} \n*Pagado:* $${this.totalPaid} \n*Resta:* $${this.ticketSelected.monto - this.totalPaid} \n*Loteria:* ${this.rifa.loteria} \n*Fecha:* ${new Date(this.rifa.fecha).getDate()}/${new Date(this.rifa.fecha).getMonth()+1}/${new Date(this.rifa.fecha).getFullYear()} ${hora}:${new Date(this.rifa.fecha).getMinutes()} ${forma}  \n\n Ticket ${this.ticketSelected.estado}, para estar enterado de nuestros sorteos, sigue nuestro canal de Whatsapp e Instagram abajo de dejo los links suerte. \n\n **Instagram** \nhttps://instagram.com/r_aurinegros \n\n **Whatsapp** \n https://whatsapp.com/channel/0029VbAM4QN5fM5hiVUOgQ0N`;
-          
 
           this.desc.nativeElement.value = '';
           this.monto.nativeElement.value = '';
@@ -1671,18 +1782,12 @@ export class RifaComponent implements OnInit {
           });
 
           this.ticketSelected = ticket;
+          this.actualizarVistaTicket();
 
-          let hora = new Date(this.rifa.fecha).getHours();
-          let forma = 'AM';
-
-          if (hora > 12) {
-            hora -= 12;
-            forma = 'PM';
+          const updatedId = ticket.tid || ticket._id;
+          if (updatedId) {
+            this.syncTicketAfterSave(updatedId, true);
           }
-          
-          this.ticketWhatsapp = `Hola, * ${this.ticketSelected.nombre.toUpperCase()} * \n${this.rifa.admin.empresa || ''} \n ${this.rifa.name} \n*Ticket:* ${this.ticketSelected.numero} \n*Valor:* $${this.ticketSelected.monto} \n*Pagado:* $${this.totalPaid} \n*Resta:* $${this.ticketSelected.monto - this.totalPaid} \n*Agencia:* ${this.rifa.loteria} \n*Fecha:* ${new Date(this.rifa.fecha).getDate()}/${new Date(this.rifa.fecha).getMonth()+1}/${new Date(this.rifa.fecha).getFullYear()} ${hora}:${new Date(this.rifa.fecha).getMinutes()} ${forma} `;
-          // this.ticketWhatsapp = `Hola, * ${this.ticketSelected.nombre.toUpperCase()} * \n${this.rifa.admin.empresa || ''} \n*Premio:* ${this.rifa.name} \n*Numero:* ${this.ticketSelected.numero} \n*Valor:* $${this.ticketSelected.monto} \n*Pagado:* $${this.totalPaid} \n*Resta:* $${this.ticketSelected.monto - this.totalPaid} \n*Loteria:* ${this.rifa.loteria} \n*Fecha:* ${new Date(this.rifa.fecha).getDate()}/${new Date(this.rifa.fecha).getMonth()+1}/${new Date(this.rifa.fecha).getFullYear()} ${hora}:${new Date(this.rifa.fecha).getMinutes()} ${forma} \n\n Ticket ${this.ticketSelected.estado}, para estar enterado de nuestros sorteos, sigue nuestro canal de Whatsapp e Instagram abajo de dejo los links suerte. \n\n **Instagram** \nhttps://instagram.com/r_aurinegros \n\n **Whatsapp** \n https://whatsapp.com/channel/0029VbAM4QN5fM5hiVUOgQ0N`;
-          
 
           this.desc.nativeElement.value = '';
           this.monto.nativeElement.value = '';
@@ -2279,10 +2384,11 @@ export class RifaComponent implements OnInit {
   ==================================================================== */
   sendWhatsappOld(msg: string){
     
-    let text = msg.replaceAll(' ','+').replaceAll('\n' , '%0A');
+    const text = encodeURIComponent(msg || '');
+    const phone = String(this.ticketSelected?.telefono || '').replace(/[^\d]/g, '');
 
-    // window.open(`https://wa.me/${this.ticketSelected.telefono}?text=${text}`, '_blank')
-    window.open(`whatsapp://send?text=${text}&phone=${this.ticketSelected.telefono}`);
+    // window.open(`https://wa.me/${phone}?text=${text}`, '_blank')
+    window.open(`whatsapp://send?phone=${phone}&text=${text}`);
     
   }
 
@@ -5008,14 +5114,22 @@ export class RifaComponent implements OnInit {
         hora -= 12;
         forma = 'PM';
       }
-      this.ticketWhatsapp = `Hola, *${this.ticketSelected.nombre}* \n${this.rifa.admin.empresa} \n ${this.rifa.name} \n*Ticket:* ${this.ticketSelected.numero} \n*Valor:* $${this.ticketSelected.monto} \n*Pagado:* $${this.totalPaid} \n*Resta:* $${this.ticketSelected.monto - this.totalPaid} \n*Agencia:* ${this.rifa.loteria} \n*Fecha:* ${new Date(this.rifa.fecha).getDate()}/${new Date(this.rifa.fecha).getMonth()+1}/${new Date(this.rifa.fecha).getFullYear()} ${hora}:${new Date(this.rifa.fecha).getMinutes()} ${forma}  `;
+      const valorFmt = this.formatWhatsappAmount(this.ticketSelected.monto || 0);
+      const pagadoFmt = this.formatWhatsappAmount(this.totalPaid || 0);
+      const restaFmt = this.formatWhatsappAmount(Math.max(0, (this.ticketSelected.monto || 0) - (this.totalPaid || 0)));
+      const minutos = new Date(this.rifa.fecha).getMinutes().toString().padStart(2, '0');
+      this.ticketWhatsapp = `Hola, *${this.ticketSelected.nombre}* \n${this.rifa.admin.empresa} \n${this.rifa.name} \n*Ticket:* #${this.ticketSelected.numero} \n*Valor Total:* $${valorFmt} \n*Pagado:* $${pagadoFmt} \n*Resta:* $${restaFmt} \n*Agencia:* ${this.rifa.loteria} \n*Fecha:* ${new Date(this.rifa.fecha).getDate()}/${new Date(this.rifa.fecha).getMonth()+1}/${new Date(this.rifa.fecha).getFullYear()} ${hora}:${minutos} ${forma}`;
       
       this.cargarPagosDelTicket(this.ticketSelected.tid!);
 
       if (unique) {
+        this.ticketUpdate.patchValue({ estado: this.ticketSelected.estado }, { emitEvent: false });
         this.actualizarVistaTicket();
-        this.ticketUpdate.value.estado = this.ticketSelected.estado;
-        
+      }
+
+      const paidTicketId = this.ticketSelected.tid || this.ticketSelected._id;
+      if (paidTicketId) {
+        this.syncTicketAfterSave(paidTicketId, true);
       }
 
 

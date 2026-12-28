@@ -6,7 +6,16 @@
             <h4 class="app-table-title">
                 <i class="bi bi-people text-primary"></i>
                 <span>Lista de Clientes</span>
-                <span class="app-badge app-badge-neutral tabular-nums ms-1">{{ total }}</span>
+                <span class="app-badge app-badge-neutral tabular-nums ms-1" title="Total de clientes">
+                    {{ totalGeneral || total }} total
+                </span>
+                <span
+                    *ngIf="hasActiveFilters"
+                    class="app-badge app-badge-primary tabular-nums"
+                    title="Total encontrado con búsqueda o filtros actuales">
+                    {{ filteredTotal !== null ? (filteredTotal + ' resultado(s)') : (rangoFin + '+ resultados') }}
+                </span>
+                <span *ngIf="loadingClients" class="spinner-border spinner-border-sm text-primary ms-1" role="status" aria-label="Cargando clientes"></span>
             </h4>
             <p class="app-table-subtitle">Directorio de compradores, rutas asignadas y campañas masivas</p>
         </div>
@@ -114,55 +123,94 @@
         </div>
     </div>
 
-    <!-- Tabla -->
-    <div class="table-responsive">
-        <table id="demo-foo-addrow" class="table app-data-table align-middle" data-page-size="10">
-            <thead>
-                <tr>
-                    <th class="ps-4">Cliente</th>
-                    <th>Teléfono</th>
-                    <th>Cédula</th>
-                    <th>Dirección</th>
-                    <th>Ruta</th>
-                    <th class="text-center">Estado</th>
-                    <th class="text-end pe-4">Acciones</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr *ngIf="clients.length === 0">
-                    <td colspan="7" class="p-0">
-                        <div class="app-empty-state">
-                            <i class="bi bi-people"></i>
-                            <h6 class="mb-1">No existen registros de clientes</h6>
-                            <p class="small mb-0">Crea un cliente o ajusta los filtros de búsqueda.</p>
-                        </div>
-                    </td>
-                </tr>
+    <!-- Franja de resultados de búsqueda / filtro -->
+    <div *ngIf="hasActiveFilters" class="app-results-strip">
+        <div class="d-flex flex-wrap align-items-center gap-2 tabular-nums">
+            <i class="bi bi-funnel-fill text-primary"></i>
+            <span *ngIf="filteredTotal !== null">
+                Se encontraron <strong>{{ filteredTotal }}</strong> resultado(s)
+                <ng-container *ngIf="lastAppliedSearch"> para <strong>"{{ lastAppliedSearch }}"</strong></ng-container>
+                <ng-container *ngIf="totalGeneral > 0"> de <strong>{{ totalGeneral }}</strong> clientes registrados</ng-container>.
+            </span>
+            <span *ngIf="filteredTotal === null">
+                Mostrando <strong>{{ rangoInicio }}–{{ rangoFin }}</strong> resultados
+                <ng-container *ngIf="lastAppliedSearch"> para <strong>"{{ lastAppliedSearch }}"</strong></ng-container>
+                <ng-container *ngIf="totalGeneral > 0"> (de <strong>{{ totalGeneral }}</strong> clientes registrados)</ng-container>.
+            </span>
+        </div>
+        <button
+            *ngIf="searchTerm"
+            type="button"
+            class="btn btn-sm btn-default py-0 px-2 d-inline-flex align-items-center gap-1"
+            (click)="clearSearch()">
+            <i class="bi bi-x-lg"></i>
+            <span>Limpiar búsqueda</span>
+        </button>
+    </div>
 
-                <tr *ngFor="let cliente of clients">
-                    <td class="ps-4">
-                        <div class="app-cell-primary">{{ cliente.nombre }}</div>
-                        <div class="app-cell-secondary" *ngIf="cliente.correo">{{ cliente.correo }}</div>
-                    </td>
-                    <td class="tabular-nums text-nowrap">
+    <!-- Tabla con Virtual Scroll -->
+    <div class="app-vtable-scroll">
+        <div class="app-vtable-inner clients-vtable-inner">
+            <div class="app-vtable-head clients-vtable-grid">
+                <div class="app-vtable-th ps-4">Cliente</div>
+                <div class="app-vtable-th">Teléfono</div>
+                <div class="app-vtable-th">Cédula</div>
+                <div class="app-vtable-th">Dirección</div>
+                <div class="app-vtable-th">Ruta</div>
+                <div class="app-vtable-th text-center">Estado</div>
+                <div class="app-vtable-th text-end pe-4">Acciones</div>
+            </div>
+
+            <div *ngIf="clients.length === 0 && !loadingClients" class="app-empty-state">
+                <i class="bi bi-people"></i>
+                <h6 class="mb-1">No existen registros de clientes</h6>
+                <p class="small mb-0">
+                    {{ hasActiveFilters ? 'No hay coincidencias con la búsqueda o filtros aplicados.' : 'Crea un cliente o ajusta los filtros de búsqueda.' }}
+                </p>
+            </div>
+
+            <cdk-virtual-scroll-viewport
+                #clientsViewport
+                *ngIf="clients.length > 0"
+                class="app-vtable-viewport"
+                [itemSize]="clientRowHeight"
+                [minBufferPx]="400"
+                [maxBufferPx]="800"
+                [style.height.px]="clientViewportHeight">
+
+                <div
+                    *cdkVirtualFor="let cliente of clients; trackBy: trackByClientId"
+                    class="app-vtable-row clients-vtable-grid"
+                    [style.height.px]="clientRowHeight">
+
+                    <div class="app-vtable-td ps-4">
+                        <div class="app-cell-primary text-truncate" [title]="cliente.nombre">{{ cliente.nombre }}</div>
+                        <div class="app-cell-secondary text-truncate" *ngIf="cliente.correo" [title]="cliente.correo">{{ cliente.correo }}</div>
+                    </div>
+
+                    <div class="app-vtable-td tabular-nums text-nowrap">
                         <i class="bi bi-phone text-primary me-1"></i>{{ cliente.codigo + cliente.telefono }}
-                    </td>
-                    <td class="tabular-nums app-cell-secondary text-nowrap">
+                    </div>
+
+                    <div class="app-vtable-td tabular-nums app-cell-secondary text-nowrap">
                         {{ cliente.cedula || '—' }}
-                    </td>
-                    <td>
-                        <div class="app-cell-secondary text-truncate" style="max-width: 210px;" [title]="cliente.direccion || ''">
+                    </div>
+
+                    <div class="app-vtable-td">
+                        <div class="app-cell-secondary text-truncate" [title]="cliente.direccion || ''">
                             {{ cliente.direccion || 'Sin dirección' }}
                         </div>
-                    </td>
-                    <td>
+                    </div>
+
+                    <div class="app-vtable-td">
                         <span class="app-badge app-badge-info" *ngIf="cliente.ruta?.name">
                             <i class="bi bi-signpost-split"></i>
-                            {{ cliente.ruta.name }}
+                            <span class="text-truncate" style="max-width: 115px;">{{ cliente.ruta.name }}</span>
                         </span>
                         <span class="app-cell-secondary" *ngIf="!cliente.ruta?.name">—</span>
-                    </td>
-                    <td class="text-center">
+                    </div>
+
+                    <div class="app-vtable-td text-center">
                         <button
                             (click)="updateSttatus(cliente)"
                             type="button"
@@ -172,8 +220,9 @@
                             <span class="app-badge-dot"></span>
                             <span>{{ cliente.status ? 'Activo' : 'Deshabilitado' }}</span>
                         </button>
-                    </td>
-                    <td class="text-end pe-4">
+                    </div>
+
+                    <div class="app-vtable-td text-end pe-4">
                         <div class="d-inline-flex align-items-center justify-content-end gap-1">
                             <button
                                 type="button"
@@ -196,15 +245,31 @@
                                 <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
                             </button>
                         </div>
-                    </td>
-                </tr>
-            </tbody>
-        </table>
+                    </div>
+
+                </div>
+            </cdk-virtual-scroll-viewport>
+        </div>
     </div>
 
     <!-- Pie de paginación -->
     <div class="app-table-footer">
-        <span class="tabular-nums">Mostrando <strong>{{ clients.length }}</strong> de <strong>{{ total }}</strong> clientes</span>
+        <span class="tabular-nums">
+            <ng-container *ngIf="clients.length > 0; else sinClientesFooter">
+                Mostrando <strong>{{ rangoInicio }}–{{ rangoFin }}</strong>
+                <ng-container *ngIf="filteredTotal !== null; else resultadosPaginados">
+                    de <strong>{{ filteredTotal }}</strong> {{ hasActiveFilters ? 'resultado(s)' : 'clientes' }}
+                </ng-container>
+                <ng-template #resultadosPaginados>
+                    resultados en esta página
+                </ng-template>
+                <span *ngIf="hasActiveFilters && totalGeneral > 0" class="text-secondary"> (Total general: {{ totalGeneral }})</span>
+            </ng-container>
+            <ng-template #sinClientesFooter>
+                Mostrando <strong>0</strong> {{ hasActiveFilters ? 'resultados' : 'de ' + total + ' clientes' }}
+                <span *ngIf="hasActiveFilters && totalGeneral > 0" class="text-secondary"> (Total general: {{ totalGeneral }})</span>
+            </ng-template>
+        </span>
         <div class="d-flex align-items-center gap-2">
             <button
                 [disabled]="query.desde === 0"
@@ -215,7 +280,7 @@
                 <span>Anterior</span>
             </button>
             <button
-                [disabled]="(query.desde + query.hasta) >= total"
+                [disabled]="!hasNextPage"
                 (click)="cambiarPagina(query.hasta)"
                 type="button"
                 class="btn btn-sm btn-default d-inline-flex align-items-center gap-1">

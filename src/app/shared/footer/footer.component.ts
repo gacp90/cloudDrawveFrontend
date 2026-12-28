@@ -8,5 +8,6 @@ import { Component } from '@angular/core';
 export class FooterComponent {
 
   public year = new Date().getFullYear();
+  public readonly version = 'V2.4.1';
 
 }
